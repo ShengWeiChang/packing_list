@@ -356,7 +356,7 @@ import { draggableFor, useDraggableControls } from './typedDraggable';
 // Internationalization (i18n)
 // ------------------------------------------------------------------------------
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 
 const draggable = draggableFor<Readonly<CategoryDTO>>();
 const categoryDraggable = useDraggableControls();
@@ -1002,29 +1002,18 @@ function formatDateRange(startDate: unknown, endDate: unknown) {
   const start = parseLocalDate(startDate);
   const end = parseLocalDate(endDate);
 
-  if (!start || !end) return '';
+  if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '';
 
-  // If same date, just return one date
-  if (startDate === endDate) {
-    return start.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }
-
-  const crossesYear = start.getFullYear() !== end.getFullYear();
-
-  // Different dates
-  return `${start.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    ...(crossesYear ? { year: 'numeric' } : {}),
-  })} - ${end.toLocaleDateString('en-US', {
+  const formatter = new Intl.DateTimeFormat(locale.value, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-  })}`;
+  });
+  if (startDate === endDate) return formatter.format(start);
+  if (start > end || typeof formatter.formatRange !== 'function') {
+    return `${formatter.format(start)} – ${formatter.format(end)}`;
+  }
+  return formatter.formatRange(start, end);
 }
 
 // ------------------------------------------------------------------------------

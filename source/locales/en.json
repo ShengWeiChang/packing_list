@@ -48,11 +48,13 @@
     "skip": "Skip animation"
   },
   "sidebar": {
+    "region": "Sidebar",
     "title": "Checklists",
     "newChecklist": "New Checklist",
     "toggle": "Toggle sidebar"
   },
   "topbar": {
+    "closeNav": "Close sidebar",
     "toggleNav": "Open navigation",
     "newChecklist": "New checklist"
   },
@@ -77,7 +79,7 @@
     "newCategory": "New Category",
     "defaultName": "New Category",
     "shoppingList": "To Buy",
-    "itemsLeft": "items left",
+    "itemsLeft": "{count} item left | {count} items left",
     "expand": "Expand",
     "collapse": "Collapse",
     "packAll": "Pack all items in this category",

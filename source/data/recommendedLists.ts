@@ -10,6 +10,7 @@ Created: 2026-10-15
 
 import type { RecommendedList } from '../models/contracts';
 import { recommendedListContentEn } from './recommendedListContentEn';
+import { recommendedListContentEs } from './recommendedListContentEs';
 import { recommendedListContentZhTw } from './recommendedListContentZhTw';
 import {
   GENERAL_RECOMMENDED_LIST_ID,
@@ -18,6 +19,7 @@ import {
 
 const contentByLocale: Record<string, typeof recommendedListContentEn | undefined> = {
   en: recommendedListContentEn,
+  es: recommendedListContentEs,
   'zh-TW': recommendedListContentZhTw,
   zh: recommendedListContentZhTw,
 };

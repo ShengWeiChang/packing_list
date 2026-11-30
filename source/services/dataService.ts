@@ -248,17 +248,21 @@ export class DataService {
   }
 
   /** Duplicate a checklist and its content. */
-  async duplicateChecklist(_id: string): Promise<ChecklistDTO> {
+  async duplicateChecklist(_id: string, _copySuffix?: string): Promise<ChecklistDTO> {
     throw new Error('Not implemented');
   }
 
   /** Duplicate a category and its items. */
-  async duplicateCategory(_categoryId: string): Promise<CategoryDTO> {
+  async duplicateCategory(_categoryId: string, _copySuffix?: string): Promise<CategoryDTO> {
     throw new Error('Not implemented');
   }
 
   /** Duplicate one item within its checklist. */
-  async duplicateItem(_checklistId: string, _itemId: string): Promise<ItemDTO> {
+  async duplicateItem(
+    _checklistId: string,
+    _itemId: string,
+    _copySuffix?: string
+  ): Promise<ItemDTO> {
     throw new Error('Not implemented');
   }
 

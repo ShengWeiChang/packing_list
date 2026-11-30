@@ -10,13 +10,52 @@ Created: 2026-10-15
 
 import { describe, expect, it } from 'vitest';
 
+import { recommendedListContentEn } from '../../../source/data/recommendedListContentEn';
+import { recommendedListContentEs } from '../../../source/data/recommendedListContentEs';
+import { recommendedListContentZhTw } from '../../../source/data/recommendedListContentZhTw';
 import { recommendedListDefinitions } from '../../../source/data/recommendedListDefinitions';
 import { getRecommendedList, getRecommendedLists } from '../../../source/data/recommendedLists';
+import { AVAILABLE_LANGUAGES } from '../../../source/i18n';
+
+/**
+ * Return raw display-content leaf paths without invoking the fallback resolver.
+ * @param {object} content - Localized recommended-list content.
+ * @param {string} [prefix] - Parent key path.
+ * @returns {object} Display-content values by path.
+ */
+function flattenContent(content, prefix = '') {
+  return Object.fromEntries(
+    Object.entries(content).flatMap(([key, value]) => {
+      const path = prefix ? `${prefix}.${key}` : key;
+      return value && typeof value === 'object'
+        ? Object.entries(flattenContent(value, path))
+        : [[path, value]];
+    })
+  );
+}
 
 describe('recommendedLists', () => {
+  it('has raw content coverage for every registered language', () => {
+    expect(AVAILABLE_LANGUAGES.map(({ code }) => code).sort()).toEqual(
+      ['en', 'es', 'zh-TW'].sort()
+    );
+  });
+  it.each([
+    ['zh-TW', recommendedListContentZhTw],
+    ['es', recommendedListContentEs],
+  ])('has complete raw recommended content for %s before fallback', (_locale, content) => {
+    const source = flattenContent(recommendedListContentEn);
+    const localized = flattenContent(content);
+    expect(Object.keys(localized).sort()).toEqual(Object.keys(source).sort());
+    for (const [path, value] of Object.entries(localized)) {
+      expect(typeof value, path).toBe('string');
+      expect(value.trim(), path).not.toBe('');
+    }
+  });
+
   // Test Case 1: Should resolve complete localized recommended lists with valid references
   it('resolves complete localized recommended lists with valid category references', () => {
-    for (const locale of ['en', 'zh-TW']) {
+    for (const locale of ['en', 'zh-TW', 'es']) {
       const recommendedLists = getRecommendedLists(locale);
       expect(recommendedLists).toHaveLength(recommendedListDefinitions.length);
       expect(new Set(recommendedLists.map((list) => list.id)).size).toBe(recommendedLists.length);
@@ -31,6 +70,10 @@ describe('recommendedLists', () => {
         expect(recommendedList.items.every((item) => item.name && item.quantity > 0)).toBe(true);
       }
     }
+
+    expect(
+      getRecommendedList('general', 'es').categories.find((item) => item.id === 'documents').name
+    ).toBe('Documentos');
 
     for (const locale of ['en', 'zh-TW']) {
       const list = getRecommendedList('warm', locale);

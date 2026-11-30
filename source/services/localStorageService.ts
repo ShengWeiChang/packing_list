@@ -421,9 +421,11 @@ export class LocalStorageService extends DataService {
   /**
    * Duplicate an existing checklist with all its categories and items
    * @param {string} id - Checklist ID to duplicate
+   * @param {string} [suffix] - Copy suffix captured when the action starts.
    * @returns {Promise<object>} Duplicated checklist
    */
-  async duplicateChecklist(id: string): Promise<ChecklistDTO> {
+  async duplicateChecklist(id: string, suffix?: string): Promise<ChecklistDTO> {
+    const copySuffix = suffix ?? this._getCopySuffix();
     return this._withWriteLock(async () => {
       const data = await this.getData();
       const originalChecklist = (data.checklists || []).find((cl) => cl.id === id);
@@ -431,9 +433,6 @@ export class LocalStorageService extends DataService {
       if (!originalChecklist) {
         throw new Error(`Checklist with id ${id} not found`);
       }
-
-      // Get the copy suffix from i18n
-      const copySuffix = this._getCopySuffix();
 
       // Raw names remain optional: preserve the existing failure if one is absent.
       // Truncate name if necessary to fit within max length constraint
@@ -630,9 +629,11 @@ export class LocalStorageService extends DataService {
   /**
    * Duplicate an existing category with all its items
    * @param {string} categoryId - Category ID to duplicate
+   * @param {string} [suffix] - Copy suffix captured when the action starts.
    * @returns {Promise<object>} Duplicated category
    */
-  async duplicateCategory(categoryId: string): Promise<CategoryDTO> {
+  async duplicateCategory(categoryId: string, suffix?: string): Promise<CategoryDTO> {
+    const copySuffix = suffix ?? this._getCopySuffix();
     return this._withWriteLock(async () => {
       const data = await this.getData();
       const originalCategory = (data.categories || []).find((cat) => cat.id === categoryId);
@@ -640,9 +641,6 @@ export class LocalStorageService extends DataService {
       if (!originalCategory) {
         throw new Error(`Category with id ${categoryId} not found`);
       }
-
-      // Get the copy suffix from i18n
-      const copySuffix = this._getCopySuffix();
 
       // Raw names remain optional: preserve the existing failure if one is absent.
       // Truncate name if necessary to fit within max length constraint
@@ -924,9 +922,11 @@ export class LocalStorageService extends DataService {
    * Duplicate an existing item within the same category
    * @param {string} checklistId - Checklist ID
    * @param {string} itemId - Item ID to duplicate
+   * @param {string} [suffix] - Copy suffix captured when the action starts.
    * @returns {Promise<object>} Duplicated item
    */
-  async duplicateItem(checklistId: string, itemId: string): Promise<ItemDTO> {
+  async duplicateItem(checklistId: string, itemId: string, suffix?: string): Promise<ItemDTO> {
+    const copySuffix = suffix ?? this._getCopySuffix();
     return this._withWriteLock(async () => {
       const data = await this.getData();
       const originalItem = (data.items || []).find(
@@ -936,9 +936,6 @@ export class LocalStorageService extends DataService {
       if (!originalItem) {
         throw new Error(`Item with id ${itemId} not found in checklist ${checklistId}`);
       }
-
-      // Get the copy suffix from i18n
-      const copySuffix = this._getCopySuffix();
 
       // Raw names remain optional: preserve the existing failure if one is absent.
       // Truncate name if necessary to fit within max length constraint

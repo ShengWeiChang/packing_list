@@ -106,7 +106,7 @@ Checklist, Category, and Item are the three core data entities of the app. Below
     - The default name identifies the selected source so an accidental selection remains recognizable.
     - localStorage (key: `packingListApp`) contains the new data; persists after reload.
   - Edit: UI updates immediately and persists; dates are `YYYY-MM-DD`.
-  - Copy: Duplicated checklist appears right after the original with " (Copy)" suffix; all categories and items are duplicated with new IDs.
+  - Copy: Duplicated checklist appears right after the original with a suffix in the language active when the copy starts; all categories and items are duplicated with new IDs.
   - Delete: Checklist, categories, and items are all removed from localStorage; UI switches to another list or empty state.
   - Reorder: Drag checklists in sidebar to reorder; `order` values update continuously from 0; persists after reload.
   - Reload selection: Reload opens the last opened checklist; an unavailable saved checklist safely falls back to the sidebar's top checklist (highest `order`).
@@ -142,7 +142,7 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 - Included recommended lists: General Travel, Business Trip, Hot-Weather Travel, and Cold-Weather Travel.
 - Data design:
   - Locale-independent definitions contain stable recommended list/category/item IDs and membership.
-  - English and Traditional Chinese content files contain display names and descriptions only.
+  - English, Traditional Chinese, and Spanish content files contain display names and descriptions only.
   - Reused item IDs allow multiple recommended lists to reference one translated item without duplicating membership rules.
   - Every recommended list covers documents, payment, core clothing, personal care, health, electronics, and travel essentials; it then adds purpose- or climate-specific items instead of activity-specific equipment.
   - The Hot-Weather Travel description explicitly includes island and beach destinations in addition to heat, humidity, and strong sun.
@@ -326,17 +326,17 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 - Purpose: Provide a multi-language interface so users can switch languages with immediate effect, and persist their preference.
 - Key features:
   - Language switcher: Located in the Sidebar as a globe icon and visible label button with a dropdown menu.
-  - Supported languages: English (`en`), Traditional Chinese (`zh-TW`).
-  - Initial detection and fallback: Prefer the saved localStorage setting first; otherwise infer from the browser’s language; default fallback is English (`en`).
-  - Traditional Chinese variants mapping: Common variants (`zh`, `zh-Hant`, `zh-TW`, `zh-HK`, `zh-MO`) are normalized to `zh-TW`.
-  - Accessibility strings: Assistive texts like button `aria-label`/`title` switch with the current locale as well.
+  - Supported languages: English (`en`), Traditional Chinese (`zh-TW`), and Spanish (`es`).
+  - Initial detection and fallback: Prefer a valid saved localStorage setting; otherwise use the first supported browser language in preference order, then default to English (`en`).
+  - Browser language mapping: `zh` and `zh-*` map to `zh-TW`; `en` and `en-*` map to `en`; `es` and `es-*` map to `es`. Unsupported candidates are skipped.
+  - Accessibility strings: Assistive texts like button `aria-label`/`title` and the HTML document language follow the current locale.
   - String fallback: Missing keys fall back to English via `fallbackLocale: 'en'`.
 - Flow:
-  - User clicks the language button in the Sidebar and selects EN / Traditional Chinese; UI text updates immediately and the preference is stored (localStorage key: `user-locale`).
+  - User selects a language in the Sidebar; UI text updates immediately and the preference is stored under `user-locale`. Other open tabs apply a supported preference change; if storage is unavailable, the current tab retains its selection for the session.
 - Validation:
   - Interaction: After switching language from the Sidebar, buttons, titles, menus, and `aria-label/title` update immediately.
-  - Persistence: After a refresh, the previously selected language remains in effect (read from localStorage `user-locale`).
-  - Detection: With no prior preference, infer from the browser language; non-`zh` series defaults to English; `zh/zh-Hant/zh-TW/zh-HK/zh-MO` are mapped to `zh-TW`.
+  - Persistence and synchronization: After refresh, the saved language remains; supported preference changes update other open tabs, and a denied preference write leaves the current tab usable.
+  - Detection: With no valid prior preference, check browser languages in order using the mappings above; fall back to English only when none match.
   - Fallback: Temporarily remove a translation key to verify the app falls back to English (ensuring `fallbackLocale` takes effect).
 
 #### Accessibility
@@ -494,9 +494,11 @@ packing-list/
     │   └── index.ts                  # create vue-i18n, locale mapping, localStorage read/write
     ├── locales/                      # Translation files
     │   ├── en.json                   # English strings
+    │   ├── es.json                   # Spanish strings
     │   └── zh-TW.json                # Traditional Chinese strings
     ├── data/                         # Static data
     │   ├── recommendedListContentEn.ts  # English recommended list content
+    │   ├── recommendedListContentEs.ts  # Spanish recommended list content
     │   ├── recommendedListContentZhTw.ts # Traditional Chinese recommended list content
     │   ├── recommendedListDefinitions.ts # Locale-independent recommended list membership
     │   └── recommendedLists.ts          # Locale-aware recommended list resolver

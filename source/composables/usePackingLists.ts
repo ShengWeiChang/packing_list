@@ -16,6 +16,7 @@ Created: 2025-09-19
 import type { Ref } from 'vue';
 import { computed, getCurrentInstance, onMounted, onUnmounted, readonly, ref, watch } from 'vue';
 
+import i18n from '../i18n';
 import { Category } from '../models/Category';
 import { Checklist } from '../models/Checklist';
 import type {
@@ -521,8 +522,9 @@ export function usePackingLists() {
    * @returns {Promise<object|null>} Duplicated checklist or null on error
    */
   async function duplicateChecklist(checklistId: string): Promise<ChecklistDTO | null> {
+    const copySuffix = i18n.global.t('common.copySuffix');
     const result = await loadData(
-      () => dataService.duplicateChecklist(checklistId),
+      () => dataService.duplicateChecklist(checklistId, copySuffix),
       'Error duplicating checklist'
     );
     if (result) {
@@ -655,8 +657,9 @@ export function usePackingLists() {
    * @returns {Promise<object|null>} Duplicated category or null on error
    */
   async function duplicateCategory(categoryId: string): Promise<CategoryDTO | null> {
+    const copySuffix = i18n.global.t('common.copySuffix');
     const result = await loadData(
-      () => dataService.duplicateCategory(categoryId),
+      () => dataService.duplicateCategory(categoryId, copySuffix),
       'Error duplicating category'
     );
     if (result) {
@@ -890,8 +893,10 @@ export function usePackingLists() {
    */
   async function duplicateItem(itemId: string): Promise<ItemDTO | null> {
     if (!selectedChecklistId.value) return null;
+    const copySuffix = i18n.global.t('common.copySuffix');
+    const checklistId = selectedChecklistId.value;
     const result = await loadData(
-      () => dataService.duplicateItem(selectedChecklistId.value!, itemId),
+      () => dataService.duplicateItem(checklistId, itemId, copySuffix),
       'Error duplicating item'
     );
     if (result) {

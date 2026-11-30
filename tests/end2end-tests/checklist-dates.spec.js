@@ -26,6 +26,12 @@ const checklists = [
   },
 ];
 
+const crossYearDateLabels = {
+  en: /Nov 26, 2025\s*[–-]\s*Jan 5, 2026/,
+  'zh-TW': /2025\/11\/26\s*至\s*2026\/1\/5/,
+  es: /26 nov\.? 2025\s*[–-]\s*5 ene\.? 2026/i,
+};
+
 for (const locale of ['en', 'zh-TW']) {
   for (const width of [320, 390, 820, 1280]) {
     test(
@@ -54,9 +60,8 @@ for (const locale of ['en', 'zh-TW']) {
         await page.goto('/');
         const startLabel = locale === 'en' ? 'Start Date' : '開始日期';
         const endLabel = locale === 'en' ? 'End Date' : '結束日期';
-        await expect(
-          page.getByRole('button', { name: 'Nov 26, 2025 - Jan 5, 2026' })
-        ).toBeVisible();
+        const dateButton = page.getByRole('button', { name: crossYearDateLabels[locale] });
+        await expect(dateButton).toBeVisible();
         await expect(page.getByText(startLabel, { exact: true })).toHaveCount(0);
         await expect(page.getByText(endLabel, { exact: true })).toHaveCount(0);
         await page.evaluate(async () => {
@@ -80,9 +85,7 @@ for (const locale of ['en', 'zh-TW']) {
           };
         });
         expect(nameMetrics.lines, JSON.stringify(nameMetrics)).toBe(1);
-        const dateBefore = await page
-          .getByRole('button', { name: 'Nov 26, 2025 - Jan 5, 2026' })
-          .boundingBox();
+        const dateBefore = await dateButton.boundingBox();
         const contentBefore = await page.getByTestId('category-card').boundingBox();
         const trigger = page
           .getByRole('main')
@@ -216,6 +219,60 @@ for (const locale of ['en', 'zh-TW']) {
     );
   }
 }
+
+test.describe('localized dates when switching languages', () => {
+  test.use({ timezoneId: 'Pacific/Honolulu' });
+
+  test('preserves calendar dates across languages, reload, and same-day edits', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(
+      ({ initialChecklists }) => {
+        if (localStorage.getItem('packingListApp')) return;
+        localStorage.setItem('user-locale', 'en');
+        localStorage.setItem(
+          'packingListApp',
+          JSON.stringify({ checklists: initialChecklists, categories: [], items: [] })
+        );
+        localStorage.setItem('packingListLastOpenedChecklistId', 'date-checklist');
+      },
+      { initialChecklists: checklists }
+    );
+    await page.goto('/');
+
+    for (const locale of ['en', 'zh-TW', 'es']) {
+      if (locale !== 'en') {
+        await page.getByTestId('sidebar-language-button').click();
+        await page.getByTestId(`sidebar-language-option-${locale}`).click();
+      }
+      await expect(page.getByRole('button', { name: crossYearDateLabels[locale] })).toBeVisible();
+      expect(
+        await page.evaluate(() => {
+          const checklist = JSON.parse(localStorage.getItem('packingListApp')).checklists[0];
+          return [checklist.startDate, checklist.endDate];
+        })
+      ).toEqual(['2025-11-26', '2026-01-05']);
+    }
+
+    await page.getByTestId('checklist-name').click();
+    const start = page.getByLabel('Fecha de inicio', { exact: true });
+    const end = page.getByLabel('Fecha de fin', { exact: true });
+    await start.fill('2026-01-05');
+    await end.fill('2026-01-05');
+    await end.press('Enter');
+    await expect(page.getByRole('button', { name: /1 ene\.? 2026/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /5 ene\.? 2026/i })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', { name: /5 ene\.? 2026/i })).toBeVisible();
+    expect(
+      await page.evaluate(() => {
+        const checklist = JSON.parse(localStorage.getItem('packingListApp')).checklists[0];
+        return [checklist.startDate, checklist.endDate];
+      })
+    ).toEqual(['2026-01-05', '2026-01-05']);
+  });
+});
 
 test.describe('touch editing', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });

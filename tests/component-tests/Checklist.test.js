@@ -142,7 +142,7 @@ describe('Checklist', () => {
     // Test Case 2: Should display date range
     it('should display the formatted date range', () => {
       const wrapper = createWrapper();
-      expect(wrapper.text()).toContain('Mar 1 - Mar 15, 2026');
+      expect(wrapper.text()).toMatch(/Mar 1\s*[–-]\s*15, 2026/);
     });
 
     // Test Case 3: Should pass correct counts to ProgressBar
@@ -561,6 +561,31 @@ describe('Checklist', () => {
   // ---------------------------------------------------------------------------
 
   describe('date formatting', () => {
+    it('displays both dates when formatRange is unavailable', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        Intl.DateTimeFormat.prototype,
+        'formatRange'
+      );
+      Object.defineProperty(Intl.DateTimeFormat.prototype, 'formatRange', {
+        configurable: true,
+        value: undefined,
+      });
+      try {
+        expect(createWrapper().text()).toMatch(/Mar 1, 2026\s*[–-]\s*Mar 15, 2026/);
+      } finally {
+        Object.defineProperty(Intl.DateTimeFormat.prototype, 'formatRange', descriptor);
+      }
+    });
+    it('keeps invalid and reversed stored dates from crashing the checklist', () => {
+      const invalid = createWrapper({
+        checklist: createMockChecklist({ startDate: 'invalid', endDate: '2026-01-05' }),
+      });
+      expect(invalid.text()).toContain('Japan Trip');
+      const reversed = createWrapper({
+        checklist: createMockChecklist({ startDate: '2026-01-05', endDate: '2025-11-26' }),
+      });
+      expect(reversed.text()).toMatch(/Jan 5, 2026\s*[–-]\s*Nov 26, 2025/);
+    });
     // Test Case 34: Should format single-date and cross-year ranges
     it('should format single-date and cross-year ranges', () => {
       const singleDateWrapper = createWrapper({
@@ -578,7 +603,7 @@ describe('Checklist', () => {
           endDate: '2026-01-05',
         }),
       });
-      expect(crossYearWrapper.text()).toContain('Nov 26, 2025 - Jan 5, 2026');
+      expect(crossYearWrapper.text()).toMatch(/Nov 26, 2025\s*[–-]\s*Jan 5, 2026/);
     });
 
     // Test Case 35: Should handle empty dates gracefully

@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { usePackingLists } from '../../../source/composables/usePackingLists';
 import { useTemplates } from '../../../source/composables/useTemplates';
+import i18n, { setLocale } from '../../../source/i18n';
 import { LocalStorageService } from '../../../source/services/localStorageService';
 import { STORAGE_KEYS } from '../../../source/utils/constants';
 
@@ -52,6 +53,7 @@ describe('usePackingLists', () => {
   });
 
   afterEach(() => {
+    i18n.global.locale.value = 'en';
     vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -545,6 +547,55 @@ describe('usePackingLists', () => {
   // ---------------------------------------------------------------------------
 
   describe('duplicate operations', () => {
+    it('uses the active language for each copy even when its preference cannot be saved', async () => {
+      const api = usePackingLists();
+      await api.initialize();
+      const checklist = await api.createChecklist({ name: 'Trip' });
+      await flushPromises();
+      const category = api.categories.value[0];
+      const item = await api.createItem({ name: 'Shirt', categoryId: category.id });
+
+      mockStorage['user-locale'] = 'en';
+      const originalSetItem = localStorage.setItem;
+      localStorage.setItem = (key, value) => {
+        if (key === 'user-locale') throw new DOMException('Access denied', 'SecurityError');
+        originalSetItem(key, value);
+      };
+      setLocale('zh-TW');
+      expect(i18n.global.locale.value).toBe('zh-TW');
+
+      const categoryCopy = await api.duplicateCategory(category.id);
+      const itemCopy = await api.duplicateItem(item.id);
+      const checklistCopy = await api.duplicateChecklist(checklist.id);
+      expect(categoryCopy.name).toBe(`${category.name} (複製)`);
+      expect(itemCopy.name).toBe('Shirt (複製)');
+      expect(checklistCopy.name).toBe('Trip (複製)');
+      expect(mockStorage['user-locale']).toBe('en');
+    });
+
+    it('captures the copy language before waiting for the write lock', async () => {
+      const api = usePackingLists();
+      await api.initialize();
+      const checklist = await api.createChecklist({ name: 'Trip' });
+      const originalLock = LocalStorageService.prototype._withWriteLock;
+      let release;
+      const blocked = new Promise((resolve) => {
+        release = resolve;
+      });
+      vi.spyOn(LocalStorageService.prototype, '_withWriteLock').mockImplementation(
+        async function (operation) {
+          await blocked;
+          return originalLock.call(this, operation);
+        }
+      );
+
+      i18n.global.locale.value = 'zh-TW';
+      const copying = api.duplicateChecklist(checklist.id);
+      i18n.global.locale.value = 'en';
+      release();
+      expect((await copying).name).toBe('Trip (複製)');
+    });
+
     // Should duplicate a checklist
     // Test Case 21: should duplicate a checklist and refresh state.
     it('should duplicate a checklist and refresh state', async () => {
