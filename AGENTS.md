@@ -97,7 +97,7 @@ provider-specific copies unless a future host demonstrably requires one.
 - For every feature request, bug fix, or behavior change, use
   `$feature-workflow` from read-only discovery through handoff. Do this even
   when the user gives only a short description.
-- For verification of a reviewable implementation milestone or completed
+- For verification of a reviewable implementation phase or completed
   feature, use `$feature-completion`.
 - Within `$feature-workflow`, `$feature-completion` coordinates `$code-review`
   and any triggered `$test-analysis` review. Use either directly only for a
@@ -106,7 +106,7 @@ provider-specific copies unless a future host demonstrably requires one.
 
 ## Feature Delivery Controls
 
-`$feature-workflow` owns planning tiers, implementation milestones, and the
+`$feature-workflow` owns planning tiers, implementation phases, and the
 approval sequence. `$feature-completion` owns verification, independent review,
 evidence reuse, and repair cycles. Use the smallest justified tier;
 persistence, sensitive data, access control, external boundaries, irreversible
