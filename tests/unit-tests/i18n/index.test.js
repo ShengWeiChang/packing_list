@@ -13,8 +13,14 @@ Created: 2026-02-12
 // -----------------------------------------------------------------------------
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
 
 import en from '../../../source/locales/en.json';
+import es from '../../../source/locales/es.json';
+import fr from '../../../source/locales/fr.json';
+import ja from '../../../source/locales/ja.json';
+import ko from '../../../source/locales/ko.json';
+import ptBR from '../../../source/locales/pt-BR.json';
 import zhTW from '../../../source/locales/zh-TW.json';
 
 // -----------------------------------------------------------------------------
@@ -43,6 +49,25 @@ function getTranslationKeys(messages, prefix = '') {
       return value && typeof value === 'object' ? getTranslationKeys(value, path) : path;
     })
     .sort();
+}
+
+/**
+ * Get a message by its dotted path.
+ * @param {object} messages - Locale messages.
+ * @param {string} path - Dotted key path.
+ * @returns {string} Message at the path.
+ */
+function getMessage(messages, path) {
+  return path.split('.').reduce((value, key) => value[key], messages);
+}
+
+/**
+ * Collect named placeholders without imposing identical plural forms.
+ * @param {string} message - Localized message.
+ * @returns {string[]} Sorted unique placeholder names.
+ */
+function getPlaceholders(message) {
+  return [...new Set([...message.matchAll(/\{([\w]+)\}/g)].map((match) => match[1]))].sort();
 }
 
 // -----------------------------------------------------------------------------
@@ -142,7 +167,7 @@ describe('i18n locale selection and persistence', () => {
   it('should fallback to en for unsupported browser language', async () => {
     Object.defineProperty(window.navigator, 'languages', {
       configurable: true,
-      value: ['fr-FR'],
+      value: ['de-DE'],
     });
 
     const { getLocale } = await loadI18nModule();
@@ -192,11 +217,30 @@ describe('i18n locale selection and persistence', () => {
     expect(getLocale()).toBe('zh-TW');
   });
 
+  // Test Cases 8–18: Resolve ordered browser language preferences.
+  it.each([
+    [['de-DE', 'es-MX', 'zh-TW'], 'es'],
+    [['de-DE', 'zh-Hant', 'es'], 'zh-TW'],
+    [['en-GB', 'es'], 'en'],
+    [['zh-CN', 'en'], 'zh-TW'],
+    [['es-AR', 'en'], 'es'],
+    [['de-DE', 'it-IT'], 'en'],
+    [['ja-JP', 'en'], 'ja'],
+    [['ko-KR', 'en'], 'ko'],
+    [['fr-CA', 'en'], 'fr'],
+    [['pt-BR', 'en'], 'pt-BR'],
+    [['pt-PT', 'en'], 'pt-BR'],
+  ])('resolves browser preferences %j to %s', async (languages, expected) => {
+    Object.defineProperty(window.navigator, 'languages', { configurable: true, value: languages });
+    const { getLocale } = await loadI18nModule();
+    expect(getLocale()).toBe(expected);
+  });
+
   // ---------------------------------------------------------------------------
   // Test Group 2: Locale Update and Guard Behavior
   // ---------------------------------------------------------------------------
 
-  // Test Case 8: Should persist locale when setLocale receives supported value
+  // Test Case 19: Should persist locale when setLocale receives supported value
   it('should persist locale when setLocale receives a supported value', async () => {
     const { getLocale, setLocale } = await loadI18nModule();
 
@@ -206,35 +250,138 @@ describe('i18n locale selection and persistence', () => {
     expect(setItemSpy).toHaveBeenCalledWith('user-locale', 'zh-TW');
   });
 
-  // Test Case 9: Should reject unsupported locale values
+  // Test Case 20: Should reject unsupported locale values
   it('should ignore unsupported setLocale values and keep current locale', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { getLocale, setLocale } = await loadI18nModule();
 
-    setLocale('fr');
+    setLocale('de');
 
     expect(getLocale()).toBe('en');
-    expect(warnSpy).toHaveBeenCalledWith('Unsupported locale: fr');
+    expect(warnSpy).toHaveBeenCalledWith('Unsupported locale: de');
+  });
+
+  // Test Case 21: Update document language and persistence.
+  it('updates document language on initialization and explicit selection', async () => {
+    mockStorage['user-locale'] = 'zh-TW';
+    const { setLocale } = await loadI18nModule();
+    expect(document.documentElement.lang).toBe('zh-TW');
+    setLocale('es');
+    expect(document.documentElement.lang).toBe('es');
+    expect(mockStorage['user-locale']).toBe('es');
+  });
+
+  // Test Case 22: Apply cross-tab storage events.
+  it('applies supported storage events without writing the preference back', async () => {
+    const { getLocale } = await loadI18nModule();
+    setItemSpy.mockClear();
+    mockStorage['user-locale'] = 'es';
+    window.dispatchEvent(new StorageEvent('storage', { key: 'user-locale', newValue: 'es' }));
+    expect(getLocale()).toBe('es');
+    expect(document.documentElement.lang).toBe('es');
+    expect(setItemSpy).not.toHaveBeenCalled();
+    mockStorage['user-locale'] = 'de';
+    window.dispatchEvent(new StorageEvent('storage', { key: 'user-locale', newValue: 'de' }));
+    expect(getLocale()).toBe('es');
+    expect(document.documentElement.lang).toBe('es');
+  });
+
+  // Test Case 23: Reject stale cross-tab event values.
+  it('uses the latest saved locale when an older storage event arrives late', async () => {
+    const { getLocale } = await loadI18nModule();
+    mockStorage['user-locale'] = 'zh-TW';
+    window.dispatchEvent(new StorageEvent('storage', { key: 'user-locale', newValue: 'es' }));
+    expect(getLocale()).toBe('zh-TW');
+    expect(document.documentElement.lang).toBe('zh-TW');
   });
 });
 
 describe('locale message parity', () => {
+  // Test Case 24: Cover every registered language.
+  it('covers every language registered in the switcher', async () => {
+    const { AVAILABLE_LANGUAGES } = await loadI18nModule();
+    expect(AVAILABLE_LANGUAGES.map(({ code }) => code).sort()).toEqual(
+      ['en', 'es', 'fr', 'ja', 'ko', 'pt-BR', 'zh-TW'].sort()
+    );
+  });
   // ---------------------------------------------------------------------------
   // Test Group 3: Translation Parity
   // ---------------------------------------------------------------------------
 
-  // Test Case 10: Should keep English and Traditional Chinese translation keys aligned
-  it('should keep English and Traditional Chinese translation keys aligned', () => {
-    expect(getTranslationKeys(zhTW)).toEqual(getTranslationKeys(en));
-  });
+  // Test Cases 25–30: Check translated keys, values and placeholders.
+  it.each([
+    ['zh-TW', zhTW],
+    ['es', es],
+    ['fr', fr],
+    ['ja', ja],
+    ['ko', ko],
+    ['pt-BR', ptBR],
+  ])(
+    'keeps %s translation keys, non-empty messages, and placeholders aligned',
+    (_locale, messages) => {
+      const sourceKeys = getTranslationKeys(en);
+      expect(getTranslationKeys(messages)).toEqual(sourceKeys);
+      for (const key of sourceKeys) {
+        const translated = getMessage(messages, key);
+        expect(typeof translated, key).toBe('string');
+        expect(translated.trim(), key).not.toBe('');
+        expect(getPlaceholders(translated), key).toEqual(getPlaceholders(getMessage(en, key)));
+      }
+    }
+  );
 });
 
 describe('locale message rendering', () => {
+  // Test Cases 31–34: Render locale-specific plural counts.
+  it.each([
+    ['fr', ['0 catégorie', '1 catégorie', '2 catégories']],
+    ['pt-BR', ['0 categoria', '1 categoria', '2 categorias']],
+    ['ja', ['0カテゴリ', '1カテゴリ', '2カテゴリ']],
+    ['ko', ['분류 0개', '분류 1개', '분류 2개']],
+  ])('renders category counts in %s', async (locale, expected) => {
+    const { default: i18n, setLocale } = await loadI18nModule();
+    setLocale(locale);
+    expect([0, 1, 2].map((count) => i18n.global.t('template.categoryCount', count))).toEqual(
+      expected
+    );
+  });
   // ---------------------------------------------------------------------------
   // Test Group 4: Real Translation and Fallback
   // ---------------------------------------------------------------------------
 
-  // Test Case 11: Should render interpolated and pluralized messages in both locales
+  // Test Case 35: Compile all registered locale messages.
+  it('compiles every message of every registered language without a syntax error', async () => {
+    const { AVAILABLE_LANGUAGES, default: i18n, setLocale } = await loadI18nModule();
+    const referenceKeys = getTranslationKeys(en);
+
+    for (const { code } of AVAILABLE_LANGUAGES) {
+      const messages = i18n.global.getLocaleMessage(code);
+      expect(getTranslationKeys(messages), code).toEqual(referenceKeys);
+      setLocale(code);
+      for (const key of referenceKeys) {
+        const message = getMessage(messages, key);
+        const values = Object.fromEntries(
+          getPlaceholders(message).map((name) => [
+            name,
+            name === 'count' || name === 'n' ? 2 : 'test',
+          ])
+        );
+        expect(() => i18n.global.t(key, values), `${code}: ${key}`).not.toThrow();
+      }
+    }
+  });
+
+  // Test Case 36: Detect malformed message syntax.
+  it('detects malformed message syntax when a translation is evaluated', () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'en',
+      messages: { en: { malformed: 'Broken @' } },
+    });
+    expect(() => i18n.global.t('malformed')).toThrow(/Message compilation error/);
+  });
+
+  // Test Case 37: Should render interpolated and pluralized messages in both locales
   it('should render real interpolated and pluralized messages in both locales', async () => {
     const { default: i18n, setLocale } = await loadI18nModule();
 
@@ -248,9 +395,19 @@ describe('locale message rendering', () => {
     setLocale('zh-TW');
     expect(i18n.global.t('template.editingTemplate', { name: '旅行' })).toBe('正在編輯範本：旅行');
     expect(i18n.global.t('template.categoryCount', 2)).toBe('2 個分類');
+
+    setLocale('es');
+    expect(i18n.global.t('template.editingTemplate', { name: 'Viaje' })).toBe(
+      'Editando plantilla: Viaje'
+    );
+    expect(i18n.global.t('template.categoryCount', 0)).toBe('0 categorías');
+    expect(i18n.global.t('template.categoryCount', 1)).toBe('1 categoría');
+    expect(i18n.global.t('template.categoryCount', 2)).toBe('2 categorías');
+    expect(i18n.global.t('category.itemsLeft', 1)).toBe('1 artículo pendiente');
+    expect(i18n.global.t('category.itemsLeft', 2)).toBe('2 artículos pendientes');
   });
 
-  // Test Case 12: Should fall back to English when a message is missing in Chinese
+  // Test Case 38: Should fall back to English when a message is missing in Chinese
   it('should render the English fallback when a Chinese message is missing', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { default: i18n, setLocale } = await loadI18nModule();

@@ -1,0 +1,141 @@
+{
+  "common": {
+    "edit": "編集",
+    "copy": "コピー",
+    "delete": "削除",
+    "cancel": "キャンセル",
+    "back": "戻る",
+    "save": "保存",
+    "saveFailed": "保存できませんでした。選択内容または下書きは残っています。もう一度お試しください。",
+    "confirm": "確定",
+    "copySuffix": "（コピー）",
+    "moreOptions": "その他の操作"
+  },
+  "history": {
+    "undo": "元に戻す",
+    "redo": "やり直す",
+    "interrupted": "操作の状態が変わりました。もう一度、元に戻すかやり直してください。",
+    "undone": "元に戻しました",
+    "redone": "やり直しました",
+    "actions": "履歴の操作"
+  },
+  "storage": {
+    "mainHeading": "持ち物リスト",
+    "checklists": "チェックリストの保存データ",
+    "templates": "テンプレートの保存データ",
+    "corrupt": "保存データを読み取れません。データは置き換えられていません。元のデータをダウンロードし、このアプリの外で修復してから再試行してください。",
+    "unsupported": "このデータは対応していない形式です。データは置き換えられていません。元のデータをダウンロードし、対応するバージョンで開いてから再試行してください。",
+    "unavailable": "ブラウザーの保存データを読み取れません。ブラウザーの設定を確認して再試行してください。",
+    "conflict": "別のタブでデータが変更されました。変更は保存されていません。最新のデータを確認してから再試行してください。",
+    "quota": "保存領域がいっぱいのため、ブラウザーに保存できませんでした。空き容量を増やして再試行してください。",
+    "lock-unavailable": "このブラウザー環境では安全に書き込めません。対応する安全な環境でアプリを開いてください。",
+    "writeFailed": "変更を保存できませんでした。ブラウザーの保存領域を確認して再試行してください。",
+    "undoOtherChecklist": "{name}の変更を元に戻しました",
+    "redoOtherChecklist": "{name}の変更をやり直しました",
+    "undoOtherChecklistUnknown": "別のチェックリストの変更を元に戻しました",
+    "redoOtherChecklistUnknown": "別のチェックリストの変更をやり直しました",
+    "historyClearedByChange": "この変更はまだ元に戻せないため、元に戻す・やり直す操作の履歴が消去されました。",
+    "dismissHistoryNotice": "閉じる",
+    "savedRefreshFailed": "変更は保存されましたが、画面を更新できませんでした。同じ操作を繰り返さず、データの再読み込みをお試しください。",
+    "retry": "再読み込み",
+    "export": "元のデータをダウンロード",
+    "exportFailed": "元のデータをダウンロードできませんでした。ブラウザーの権限を確認して再試行してください。",
+    "displacedDraft": "エディターを閉じたときに、保存されていない下書きが残されました。この通知を閉じる前に内容をコピーしてください。",
+    "dismissDraft": "下書きの通知を閉じる"
+  },
+  "completion": {
+    "ready": "準備完了！",
+    "skip": "アニメーションをスキップ"
+  },
+  "sidebar": {
+    "region": "サイドバー",
+    "title": "チェックリスト",
+    "newChecklist": "新しいチェックリスト",
+    "toggle": "サイドバーの表示を切り替え"
+  },
+  "topbar": {
+    "closeNav": "サイドバーを閉じる",
+    "toggleNav": "ナビゲーションを開く",
+    "newChecklist": "新しいチェックリスト"
+  },
+  "checklist": {
+    "untitled": "無題のチェックリスト",
+    "name": "チェックリスト名",
+    "deleteConfirm": "このチェックリストを削除しますか？",
+    "cannotDeleteLast": "最後のチェックリストは削除できません",
+    "defaultName": "新しいチェックリスト",
+    "defaultNameFromEmpty": "新しいチェックリスト（空）",
+    "defaultNameFromTemplate": "新しいチェックリスト（{name}）",
+    "defaultNameFromRecommended": "新しいチェックリスト（{name}）",
+    "pleaseCreate": "先に新しいチェックリストを作成してください",
+    "startDate": "開始日",
+    "endDate": "終了日",
+    "dateFrom": "開始",
+    "dateTo": "終了",
+    "showUnpackedOnly": "荷造りが済んでいない項目のみ表示"
+  },
+  "category": {
+    "name": "カテゴリ名",
+    "newCategory": "新しいカテゴリ",
+    "defaultName": "新しいカテゴリ",
+    "shoppingList": "買うもの",
+    "itemsLeft": "残り{count}件",
+    "expand": "展開",
+    "collapse": "折りたたむ",
+    "packAll": "このカテゴリの項目をすべて荷造り済みにする",
+    "unpackAll": "このカテゴリの項目をすべて未荷造りにする"
+  },
+  "item": {
+    "editName": "名前を編集",
+    "pending": "買うもの",
+    "name": "項目名",
+    "newItem": "新しい項目",
+    "defaultName": "新しい項目",
+    "togglePacked": "この項目の荷造り状態を切り替え",
+    "markAsPending": "買うものに追加",
+    "markedAsPending": "買うものに追加済み",
+    "markAsBought": "購入済みにする",
+    "increaseQuantity": "数量を増やす",
+    "decreaseQuantity": "数量を減らす"
+  },
+  "progress": {
+    "label": "{completed} / {total}",
+    "percentage": "{percent}%"
+  },
+  "template": {
+    "saveAsTemplate": "テンプレートとして保存",
+    "myTemplates": "マイテンプレート",
+    "newChecklistFrom": "新しいチェックリストの作成方法",
+    "useTemplate": "マイテンプレート",
+    "useRecommended": "おすすめリスト",
+    "useEmpty": "空のチェックリスト",
+    "emptyDescription": "カテゴリや項目を含めずに始めます。",
+    "personalDescription": "保存したテンプレートを再利用します。",
+    "recommendedDescription": "旅行の種類に合ったリストを選びます。",
+    "selectTemplate": "テンプレートを選択",
+    "selectRecommendedList": "おすすめリストを選択",
+    "templateName": "テンプレート名",
+    "categoryCount": "{count}カテゴリ",
+    "nameRequired": "テンプレート名を入力してください。",
+    "editingTemplate": "テンプレートを編集中：{name}",
+    "unsavedTitle": "保存されていないテンプレートの変更",
+    "unsavedDescription": "このテンプレートから移動する前に、変更を保存または破棄してください。",
+    "destinationMissing": "移動先を利用できなくなりました。別の項目を選択してください。",
+    "continueEditing": "編集を続ける",
+    "discardAndLeave": "破棄して移動",
+    "saveAndLeave": "保存して移動",
+    "saveChanges": "テンプレートを保存",
+    "deleteTemplate": "テンプレートを削除",
+    "saveTemplateConfirm": "テンプレートとして保存",
+    "deleteConfirm": "このテンプレートを削除しますか？",
+    "discardFailedDraftConfirm": "テンプレートの変更は保存されませんでした。この下書きを破棄して別のテンプレートを開きますか？",
+    "noTemplates": "テンプレートはまだありません",
+    "rename": "名前を変更"
+  },
+  "language": {
+    "select": "言語",
+    "en": "English",
+    "zhTW": "繁體中文",
+    "switchLanguage": "言語を切り替え"
+  }
+}

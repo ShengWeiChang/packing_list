@@ -1,28 +1,28 @@
 ---
 name: feature-completion
-description: Verify a reviewable implementation milestone or completed user-facing feature with evidence and independent review. Use after an approved implementation milestone, not for planning or routine formatting; trivial documentation-only edits normally do not need it.
+description: Verify a reviewable implementation phase or completed user-facing feature with evidence and independent review. Use after an approved implementation phase, not for planning or routine formatting; trivial documentation-only edits normally do not need it.
 argument-hint: '[feature scope/path/acceptance criteria]'
 ---
 
 # Feature Completion Review
 
 Use this skill for the verification stage of `$feature-workflow`. It examines a
-reviewable implementation milestone or completed feature; it does not decide
+reviewable implementation phase or completed feature; it does not decide
 product scope, create the delivery plan, implement changes, or authorize Git
 actions.
 
 ## Entry and Exit
 
 Enter only after `$feature-workflow` has an approved plan and the implementation
-has reached a reviewable milestone or final gate. Read the selected T0–T3 tier,
+has reached a reviewable phase or final gate. Read the selected T0–T3 tier,
 observable finish conditions, state, reviewed scope or revision, and prior
 evidence before validating. Return an evidence-backed verdict so the workflow
 can update the plan and wait for the user's decision.
 
-For a milestone review, inspect the staged candidate with `git diff --cached`.
+For a phase review, inspect the staged candidate with `git diff --cached`.
 For a final review, inspect the aggregate feature range from the plan's feature
 base HEAD SHA through current `HEAD`, plus any staged final candidate. Do not
-review only the most recent milestone when earlier feature milestones have
+review only the most recent phase when earlier feature phases have
 already been committed.
 
 Do not alter product scope or implementation files. This skill never authorizes
@@ -50,20 +50,20 @@ Use the smallest applicable set of reviews; do not repeat their work here.
 | Independent test architecture, effectiveness, and missing-risk review     | `test-analysis`                                    |
 | Bilingual product, code-quality, or test-documentation parity             | Relevant `doc-audit-*` Skill during implementation |
 
-For a milestone gate, run the smallest relevant validation. Do not automatically
+For a phase gate, run the smallest relevant validation. Do not automatically
 obtain a fresh reviewer: T1 does not require an intermediate independent review;
 T2 and T3 require one at meaningful non-final integration boundaries. A user
 may explicitly request an intermediate review at any tier. The final-gate review satisfies
-the review requirement for the last integration-boundary milestone. Record an
+the review requirement for the last integration-boundary phase. Record an
 omitted intermediate review as `not required by tier/boundary`, rather than
 representing it as missing evidence. A fresh initial reviewer did not implement
 the reviewed scope and has not issued a verdict on that candidate. Reviewers must not edit implementation files. Record each
 review's scope, reviewer identity, candidate revision and evidence.
 
-Select milestone evidence from the changed boundary; do not replace relevant
+Select phase evidence from the changed boundary; do not replace relevant
 runtime proof with a cheaper unrelated command:
 
-| Changed boundary                                                                 | Minimum milestone evidence                                                  |
+| Changed boundary                                                                 | Minimum phase evidence                                                      |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Wording or formal documentation                                                  | `npm run validate`; `npm run docs:check-pairs` for paired docs              |
 | Pure model, transformation, ordering, or persistence logic                       | Relevant unit tests; coverage when the risk plan selects it                 |
@@ -72,7 +72,7 @@ runtime proof with a cheaper unrelated command:
 
 Run a targeted test file or scenario where it proves the changed behavior. Do
 not run the whole Playwright suite, full coverage suite, inventory audit, or
-production build at every milestone unless the boundary or plan requires it.
+production build at every phase unless the boundary or plan requires it.
 
 At a final gate, select evidence and review from the approved tier:
 
@@ -189,7 +189,7 @@ Use targeted repository searches rather than broad cleanup. A clean lint result 
 
 ## 5. Validation and Handoff
 
-At a milestone, run the smallest relevant commands and report every skipped
+At a phase, run the smallest relevant commands and report every skipped
 layer and its reason. At a final gate, follow the tier table above; for a T2/T3
 documentation-only or agent-instruction-only candidate, run
 `npm run verify:feature -- --docs` and obtain any separate evidence the changed

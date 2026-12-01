@@ -14,13 +14,13 @@
 
 | Metric                        | Value  |
 | ----------------------------- | ------ |
-| Total tests 總測試數          | 929    |
-| Unit tests 單元測試           | 348    |
-| Component tests 組件測試      | 338    |
-| E2E tests E2E 測試            | 243    |
-| Line coverage 行覆蓋率        | 87.75% |
-| Statement coverage 語句覆蓋率 | 85.82% |
-| Branch coverage 分支覆蓋率    | 76.27% |
+| Total tests 總測試數          | 984    |
+| Unit tests 單元測試           | 391    |
+| Component tests 組件測試      | 340    |
+| E2E tests E2E 測試            | 253    |
+| Line coverage 行覆蓋率        | 87.87% |
+| Statement coverage 語句覆蓋率 | 85.95% |
+| Branch coverage 分支覆蓋率    | 76.65% |
 | Pass rate 測試通過率          | 100%   |
 
 ## 2. Test Architecture 測試架構
@@ -29,30 +29,30 @@
 
 | Layer     | Tool                           | Tests | Purpose                                     |
 | --------- | ------------------------------ | ----- | ------------------------------------------- |
-| Unit      | Vitest                         | 348   | models、services、composables、utils 純邏輯 |
-| Component | Vitest + @vue/test-utils       | 338   | Vue 組件渲染、事件、狀態                    |
-| E2E       | Playwright + Chromium / WebKit | 243   | 在瀏覽器中檢查完整使用者流程                |
+| Unit      | Vitest                         | 391   | models、services、composables、utils 純邏輯 |
+| Component | Vitest + @vue/test-utils       | 340   | Vue 組件渲染、事件、狀態                    |
+| E2E       | Playwright + Chromium / WebKit | 253   | 在瀏覽器中檢查完整使用者流程                |
 
 ### Platform Verification Matrix 平台驗證矩陣
 
 | 在哪裡跑              | Unit／Component                                       | E2E                                                               | 怎麼跑                                                                                                   |
 | --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 本機 macOS            | 可在本機跑全部 348 個 Unit 和 338 個 Component 測試。 | 可跑全部 243 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
-| 本機 Linux container  | 全部 348 個 Unit 和 338 個 Component 測試。           | 全部 243 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
+| 本機 macOS            | 可在本機跑全部 391 個 Unit 和 340 個 Component 測試。 | 可跑全部 253 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
+| 本機 Linux container  | 全部 391 個 Unit 和 340 個 Component 測試。           | 全部 253 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
 | GitHub Linux CI       | Node 容器／報告契約測試。                             | Chromium 的 6 個共用核心 smoke 案例。                             | 每個 PR 以 Docker 執行 `sh scripts/ci-container.sh smoke`。                                              |
-| GitHub Windows runner | 全部 348 個 Unit 和 338 個 Component 測試。           | 全部 243 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
-| GitHub macOS runner   | 全部 348 個 Unit 和 338 個 Component 測試。           | 全部 243 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
+| GitHub Windows runner | 全部 391 個 Unit 和 340 個 Component 測試。           | 全部 253 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
+| GitHub macOS runner   | 全部 391 個 Unit 和 340 個 Component 測試。           | 全部 253 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
 | Android 與 iOS 裝置   | 不適用。                                              | 沒有手機實機測試；Chromium 與 WebKit 模擬手機畫面及部分觸控操作。 | 瀏覽器模擬不提供手機作業系統。                                                                           |
 
 PR 的 `macos-full` 和 `windows-full` 執行完整 gate；`linux-smoke` 執行六個共用核心案例。各完整 gate 分別上傳執行時已產生的測試報告、失敗附件、checkout 資訊及 Playwright 瀏覽器版本。Linux smoke 不包含編輯中拖曳另一物品的回歸案例；要在 Linux 檢查此情境，可使用下方 focused 或 full container 指令。獨立的 failure-artifact probe 只在 workflow、Docker、測試腳本、依賴清單、patch 或 Playwright 設定變更時執行。路徑篩選維護於 `.github/workflows/failure-artifact-probe.yml`；該 workflow 存在於預設分支後也可手動執行。probe 檢查受控失敗與附件上傳，不測試產品行為。變更平台 check 名稱時，先確認新 check 能執行，再同步更新 GitHub required status checks；不要將路徑篩選的 probe 設為全域 required。
 
 Linux smoke 以固定清單及執行報告拒絕漏收、多收、skip、flaky 或 runner error。`node scripts/windowsSmoke.js` 可在本機執行相同六個案例，結果屬執行時的作業系統。每個平台 job 將已產生的 checkout 資訊與診斷檔上傳至獨立 artifact。
 
-243 次 E2E 執行包含 Chromium 的 233 次、Playwright WebKit 核心案例（`webkit-core`）6 次，以及 Playwright WebKit 響應式案例（`webkit-rwd`）4 次。同一原始案例在多個 project 執行時，每次執行分別計數。Chromium 執行一般 E2E 基準，包含相同的四個響應式案例；WebKit 額外執行選定的核心與響應式檢查，並非完整 Chromium 套件。Playwright Chromium 和 WebKit 並非 Google Chrome 或原生 Safari。
+253 次 E2E 執行包含 Chromium 的 243 次、Playwright WebKit 核心案例（`webkit-core`）6 次，以及 Playwright WebKit 響應式案例（`webkit-rwd`）4 次。同一原始案例在多個 project 執行時，每次執行分別計數。Chromium 執行一般 E2E 基準，包含相同的四個響應式案例；WebKit 額外執行選定的核心與響應式檢查，並非完整 Chromium 套件。Playwright Chromium 和 WebKit 並非 Google Chrome 或原生 Safari。
 
 六個核心案例涵蓋物品建立、編輯、數量、待處理及打包狀態、重載與刪除；兩種視窗寬度的日期編輯；儲存失敗與草稿恢復；鍵盤選單焦點；以及滑鼠排序後重載。五個選自既有案例，另一個串接原先缺少完整重載證據的物品生命週期。四個響應式案例涵蓋觸控模擬操作、短畫面 dialog 與日期、平板版面及短畫面手機導覽。
 
-Unit 與 Component 測試在 Vitest 的 Node／jsdom 環境執行，並非實際瀏覽器或作業系統介面。完整功能 gate 另檢查格式、lint、生成色彩、TypeScript、清冊與 production build。Node 容器／報告契約測試由 Linux container 入口另外執行，不計入 862 個測試總數。總數與平台次數描述目前的測試清冊。
+Unit 與 Component 測試在 Vitest 的 Node／jsdom 環境執行，並非實際瀏覽器或作業系統介面。完整功能 gate 另檢查格式、lint、生成色彩、TypeScript、清冊與 production build。Node 容器／報告契約測試由 Linux container 入口另外執行，不計入測試總數。總數與平台次數描述目前的測試清冊。
 
 ### Toolchain 測試工具鏈
 
@@ -93,9 +93,9 @@ tests/
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 348 tests
-│   ├── data/                            #  4  tests
-│   │   └── recommendedLists.test.js        #  4  tests
+├── unit-tests/                          # 391 tests
+│   ├── data/                            # 19  tests
+│   │   └── recommendedLists.test.js        # 19  tests
 │   ├── models/                          # 40  tests
 │   │   ├── Item.test.js                 # 17  tests
 │   │   ├── Category.test.js             #  9  tests
@@ -106,14 +106,14 @@ tests/
 │   │   ├── templateService.test.js      # 15  tests
 │   │   ├── storageTransaction.test.js  # 27  tests
 │   │   └── recommendedListService.test.js  #  4  tests
-│   ├── composables/                     # 95  tests
+│   ├── composables/                     # 97  tests
 │   │   ├── useUndoHistory.test.js       # 6   tests
-│   │   ├── usePackingLists.test.js      # 71  tests
+│   │   ├── usePackingLists.test.js      # 73  tests
 │   │   └── useTemplates.test.js         # 16  tests
 │   │   └── useTouchLayout.test.js       #  1  test
 │   │   └── useVisualViewport.test.js    #  1  test
-│   ├── i18n/                            # 12  tests
-│   │   └── index.test.js                # 12  tests
+│   ├── i18n/                            # 38  tests
+│   │   └── index.test.js                # 38  tests
 │   ├── utils/                           # 41  tests
 │       ├── operationErrors.test.js    #  3  tests
 │       ├── helpers.test.js              # 21  tests
@@ -128,11 +128,11 @@ tests/
 │       ├── cssVars.test.js              #  5  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
-├── component-tests/                     # 338 tests
+├── component-tests/                     # 340 tests
 │   ├── App.test.js                      # 81  tests
 │   ├── PackingCompletionOverlay.test.js # 10  tests
 │   ├── AppIcon.test.js                  #  4  tests
-│   ├── Checklist.test.js                # 44  tests
+│   ├── Checklist.test.js                # 46  tests
 │   ├── Item.test.js                     # 37  tests
 │   ├── Sidebar.test.js                  # 36  tests
 │   ├── typedDraggable.test.js           #  7  tests
@@ -147,7 +147,7 @@ tests/
 │   ├── TemplateEditor.test.js           # 16  tests
 │   └── SaveTemplateDialog.test.js       # 10  tests
 │
-└── end2end-tests/                       # 243 tests
+└── end2end-tests/                       # 253 tests
     ├── touchDragHelpers.js              # 長按微動與原生捲動手勢
     ├── mobile-workflow.spec.js          # 10  tests
     ├── rwd-phone.spec.js                #  8  tests
@@ -155,7 +155,7 @@ tests/
     ├── rwd-webkit.spec.js               #  8  tests
     ├── sidebar-presentation.spec.js     #  12  tests
     ├── item-packing.spec.js             # 10  tests
-    ├── language-switch.spec.js          #  6  tests
+    ├── language-switch.spec.js          # 15  tests
     ├── app-loading.spec.js              #  5  tests
     ├── checklist-management.spec.js     #  6  tests
     ├── category-crud.spec.js            #  3  tests
@@ -167,7 +167,7 @@ tests/
     ├── interaction-feedback.spec.js      #  10  tests
     ├── multi-tab-sync.spec.js           #  10  tests
     ├── core-smoke.spec.js               #  2  tests
-    ├── checklist-dates.spec.js          # 18  tests
+    ├── checklist-dates.spec.js          # 19  tests
     ├── template-navigation.spec.js      # 23  tests
     ├── template-management.spec.js      #  8  tests
     ├── recommended-lists.spec.js        #  1  test
@@ -198,29 +198,30 @@ tests/
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
 | scripts/     | 83.16%     | 73.33% | 82.59% |
-| source/      | 75.57%     | 65.51% | 79.32% |
-| components/  | 81.2%      | 73.48% | 83.97% |
-| composables/ | 96.29%     | 88.56% | 97.28% |
+| source/      | 75.63%     | 65.83% | 79.48% |
+| components/  | 81.36%     | 73.74% | 84.04% |
+| composables/ | 96.32%     | 88.56% | 97.3%  |
+| i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
-| services/    | 95.04%     | 84.98% | 95.41% |
+| services/    | 95.04%     | 85.17% | 95.41% |
 | utils/       | 96.96%     | 87.4%  | 96.62% |
 
 ### By Component 各組件覆蓋率
 
 | Component                    | Statements | Lines  | Tests |
 | ---------------------------- | ---------- | ------ | ----- |
-| App.vue                      | 75.57%     | 79.32% | 81    |
+| App.vue                      | 75.63%     | 79.48% | 81    |
 | AppIcon.vue                  | 100%       | 100%   | 4     |
 | AddCategoryButton.vue        | 100%       | 100%   | 2     |
 | AddItemButton.vue            | 100%       | 100%   | 8     |
 | ProgressBar.vue              | 100%       | 100%   | 8     |
 | Topbar.vue                   | 57.14%     | 57.14% | 2     |
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
-| Sidebar.vue                  | 82.58%     | 84.23% | 36    |
+| Sidebar.vue                  | 82.41%     | 84.06% | 36    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
 | Category.vue                 | 80%        | 83.48% | 32    |
-| Checklist.vue                | 71.54%     | 75.47% | 44    |
-| Item.vue                     | 88.43%     | 92.46% | 37    |
+| Checklist.vue                | 71.98%     | 75.55% | 46    |
+| Item.vue                     | 88.65%     | 92.49% | 37    |
 | NewChecklistDialog.vue       | 95%        | 95.94% | 12    |
 | PackingCompletionOverlay.vue | 97.14%     | 100%   | 10    |
 | SaveTemplateDialog.vue       | 92.72%     | 93.87% | 10    |
@@ -322,7 +323,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 
 ## 8. Complete Test Inventory 完整測試案例清單
 
-### 8.1 Unit Tests（348）
+### 8.1 Unit Tests（391）
 
 #### 8.1.1 Models（40）
 
@@ -541,9 +542,9 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 26  | 保留範本巢狀欄位並隔離新建立的 runtime 狀態                                   | Snapshot 保留與全新狀態      |
 | 27  | 複製原始資料時不偷偷修復缺漏的舊名稱                                          | 既有失敗行為與原文保留       |
 
-#### 8.1.3 Composables（95）
+#### 8.1.3 Composables（97）
 
-##### 8.1.3.1 usePackingLists.test.js（71）
+##### 8.1.3.1 usePackingLists.test.js（73）
 
 | #   | Test                                                                                      |
 | --- | ----------------------------------------------------------------------------------------- |
@@ -567,57 +568,59 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 18  | should calculate progress correctly                                                       |
 | 19  | should return 0 progress for empty checklist                                              |
 | 20  | should handle storage errors gracefully during initialization                             |
-| 21  | should duplicate a checklist and refresh state                                            |
-| 22  | should duplicate a category and refresh state                                             |
-| 23  | should duplicate an item and refresh state                                                |
-| 24  | should delete a category and refresh both categories and items                            |
-| 25  | should delete an item and refresh items                                                   |
-| 26  | should update multiple checklists and refresh state                                       |
-| 27  | should return null when creating item without selected checklist                          |
-| 28  | should return null when duplicating item without selected checklist                       |
-| 29  | should return null when updating item without selected checklist                          |
-| 30  | should return empty array when getting categories without selected checklist              |
-| 31  | should return empty array when getting items without selected checklist                   |
-| 32  | should return early when deleting item without selected checklist                         |
-| 33  | should return null when createItem service call fails (with checklist)                    |
-| 34  | should return null when duplicateCategory service call fails (with checklist)             |
-| 35  | should return null when updateItem service call fails (with checklist)                    |
-| 36  | should return null when duplicateItem service call fails (with checklist)                 |
-| 37  | should return null when createCategory service call fails (with checklist)                |
-| 38  | should return null when duplicateChecklist service call fails (no checklist)              |
-| 39  | should return null when updateCategory service call fails (no checklist)                  |
-| 40  | should return null when updateCategory service returns undefined                          |
-| 41  | should return null when updateMultipleChecklists service returns undefined                |
-| 42  | should return null when updateCategory throws (real service)                              |
-| 43  | should refresh categories and return updated category on success                          |
-| 44  | should preserve valid selection and recover deleted selection on app data refresh         |
-| 45  | restores a deleted checklist subtree with the same IDs and values, then redoes deletion   |
-| 46  | undoes and redoes item edits, pending status, duplication and deletion as separate steps  |
-| 47  | restores a category deletion with its items and reverses a cross-category move            |
-| 48  | rejects undoing a cross-category move when the destination membership changed             |
-| 49  | undoes and redoes category duplication with its complete item subtree                     |
-| 50  | rejects undoing a created checklist if another tab added a descendant before its event    |
-| 51  | undoes and redoes checklist, category and item reorder as separate steps                  |
-| 52  | rejects undo of a reorder after another tab changes membership, preserving the other edit |
-| 53  | reverses an edit without overwriting an unrelated external field change                   |
-| 54  | rejects undo if a different tab changed the saved status before its event arrives         |
-| 55  | keeps history for a no-op and undoes a later edit before the packing change               |
-| 56  | preserves a committed batch in history if the following refresh fails                     |
-| 57  | does not redirect an in-flight undo when the selected checklist changes                   |
-| 58  | preserves newer redo when an older item update refresh finishes later                     |
-| 59  | keeps the committed batch version even when its refresh finishes after undo               |
-| 60  | retains a newer action committed while an undo refresh is pending                         |
-| 61  | prevents an older undo from committing after a newer packing action                       |
-| 62  | clears history only when a template change actually commits                               |
-| 63  | does not clear history when a stale delete changes no data                                |
-| 64  | keeps history and visible data when item or category deletion fails                       |
-| 65  | retains visible categories and items if a later refresh fails                             |
-| 66  | reports a committed change separately when the subsequent refresh fails                   |
-| 67  | clears the previous checklist data when switching and the new read fails                  |
-| 68  | should treat a category pack-all as one undoable action and restore mixed state           |
-| 69  | undoes and redoes a batch on its owning checklist after switching                         |
-| 70  | preserves remote item edits when committing a stale drag payload                          |
-| 71  | rejects stale drag membership without overwriting a remotely added item                   |
+| 21  | uses the active language for each copy even when its preference cannot be saved           |
+| 22  | captures the copy language before waiting for the write lock                              |
+| 23  | should duplicate a checklist and refresh state                                            |
+| 24  | should duplicate a category and refresh state                                             |
+| 25  | should duplicate an item and refresh state                                                |
+| 26  | should delete a category and refresh both categories and items                            |
+| 27  | should delete an item and refresh items                                                   |
+| 28  | should update multiple checklists and refresh state                                       |
+| 29  | should return null when creating item without selected checklist                          |
+| 30  | should return null when duplicating item without selected checklist                       |
+| 31  | should return null when updating item without selected checklist                          |
+| 32  | should return empty array when getting categories without selected checklist              |
+| 33  | should return empty array when getting items without selected checklist                   |
+| 34  | should return early when deleting item without selected checklist                         |
+| 35  | should return null when createItem service call fails (with checklist)                    |
+| 36  | should return null when duplicateCategory service call fails (with checklist)             |
+| 37  | should return null when updateItem service call fails (with checklist)                    |
+| 38  | should return null when duplicateItem service call fails (with checklist)                 |
+| 39  | should return null when createCategory service call fails (with checklist)                |
+| 40  | should return null when duplicateChecklist service call fails (no checklist)              |
+| 41  | should return null when updateCategory service call fails (no checklist)                  |
+| 42  | should return null when updateCategory service returns undefined                          |
+| 43  | should return null when updateMultipleChecklists service returns undefined                |
+| 44  | should return null when updateCategory throws (real service)                              |
+| 45  | should refresh categories and return updated category on success                          |
+| 46  | should preserve valid selection and recover deleted selection on app data refresh         |
+| 47  | restores a deleted checklist subtree with the same IDs and values, then redoes deletion   |
+| 48  | undoes and redoes item edits, pending status, duplication and deletion as separate steps  |
+| 49  | restores a category deletion with its items and reverses a cross-category move            |
+| 50  | rejects undoing a cross-category move when the destination membership changed             |
+| 51  | undoes and redoes category duplication with its complete item subtree                     |
+| 52  | rejects undoing a created checklist if another tab added a descendant before its event    |
+| 53  | undoes and redoes checklist, category and item reorder as separate steps                  |
+| 54  | rejects undo of a reorder after another tab changes membership, preserving the other edit |
+| 55  | reverses an edit without overwriting an unrelated external field change                   |
+| 56  | rejects undo if a different tab changed the saved status before its event arrives         |
+| 57  | keeps history for a no-op and undoes a later edit before the packing change               |
+| 58  | preserves a committed batch in history if the following refresh fails                     |
+| 59  | does not redirect an in-flight undo when the selected checklist changes                   |
+| 60  | preserves newer redo when an older item update refresh finishes later                     |
+| 61  | keeps the committed batch version even when its refresh finishes after undo               |
+| 62  | retains a newer action committed while an undo refresh is pending                         |
+| 63  | prevents an older undo from committing after a newer packing action                       |
+| 64  | clears history only when a template change actually commits                               |
+| 65  | does not clear history when a stale delete changes no data                                |
+| 66  | keeps history and visible data when item or category deletion fails                       |
+| 67  | retains visible categories and items if a later refresh fails                             |
+| 68  | reports a committed change separately when the subsequent refresh fails                   |
+| 69  | clears the previous checklist data when switching and the new read fails                  |
+| 70  | should treat a category pack-all as one undoable action and restore mixed state           |
+| 71  | undoes and redoes a batch on its owning checklist after switching                         |
+| 72  | preserves remote item edits when committing a stale drag payload                          |
+| 73  | rejects stale drag membership without overwriting a remotely added item                   |
 
 ##### 8.1.3.2 useTemplates.test.js（16）
 
@@ -663,24 +666,50 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 5   | does not commit queued undo when an editor begins saving before the lock is acquired |
 | 6   | retains only the most recent actions within the limit                                |
 
-#### 8.1.4 i18n（12）
+#### 8.1.4 i18n（38）
 
-##### 8.1.4.1 index.test.js（12）
+##### 8.1.4.1 index.test.js（38）
 
-| #   | Test                                                                    | 測試重點           |
-| --- | ----------------------------------------------------------------------- | ------------------ |
-| 1   | should use saved locale when it is supported                            | 儲存語系還原       |
-| 2   | should map zh-HK browser language to zh-TW and persist                  | 瀏覽器語系正規化   |
-| 3   | should fallback to en for unsupported browser language                  | 不支援語系後備     |
-| 4   | should ignore invalid saved locale and detect from browser              | 無效儲存語系防禦   |
-| 5   | should use navigator.language when navigator.languages is empty         | 空 languages 後備  |
-| 6   | should map bare "zh" browser language to zh-TW                          | 裸 zh 對應         |
-| 7   | should persist locale when setLocale receives a supported value         | 語系持久化         |
-| 8   | should ignore unsupported setLocale values and keep current locale      | setter 防禦        |
-| 9   | should keep English and Traditional Chinese translation keys aligned    | 翻譯 key 一致性    |
-| 10  | should render real interpolated and pluralized messages in both locales | 實際插值與複數形式 |
-| 11  | should render the English fallback when a Chinese message is missing    | 執行時英文後備顯示 |
-| 12  | storage 拒絕存取時維持 session 語言                                     | 偏好後備           |
+| #   | Test                                                                       | 測試重點             |
+| --- | -------------------------------------------------------------------------- | -------------------- |
+| 1   | should use saved locale when it is supported                               | 儲存語系還原         |
+| 2   | continues with a session locale when browser storage is denied             | 語言偵測、切換與保存 |
+| 3   | should map zh-HK browser language to zh-TW and persist initial locale      | 語言偵測、切換與保存 |
+| 4   | should fallback to en for unsupported browser language                     | 不支援語系後備       |
+| 5   | should ignore invalid saved locale and detect from browser                 | 無效儲存語系防禦     |
+| 6   | should use navigator.language when navigator.languages is empty            | 空 languages 後備    |
+| 7   | should map bare "zh" browser language to zh-TW                             | 裸 zh 對應           |
+| 8   | resolves browser preferences ["de-DE","es-MX","zh-TW"] to es               | 語言偵測、切換與保存 |
+| 9   | resolves browser preferences ["de-DE","zh-Hant","es"] to zh-TW             | 語言偵測、切換與保存 |
+| 10  | resolves browser preferences ["en-GB","es"] to en                          | 語言偵測、切換與保存 |
+| 11  | resolves browser preferences ["zh-CN","en"] to zh-TW                       | 語言偵測、切換與保存 |
+| 12  | resolves browser preferences ["es-AR","en"] to es                          | 語言偵測、切換與保存 |
+| 13  | resolves browser preferences ["de-DE","it-IT"] to en                       | 語言偵測、切換與保存 |
+| 14  | resolves browser preferences ["ja-JP","en"] to ja                          | 語言偵測、切換與保存 |
+| 15  | resolves browser preferences ["ko-KR","en"] to ko                          | 語言偵測、切換與保存 |
+| 16  | resolves browser preferences ["fr-CA","en"] to fr                          | 語言偵測、切換與保存 |
+| 17  | resolves browser preferences ["pt-BR","en"] to pt-BR                       | 語言偵測、切換與保存 |
+| 18  | resolves browser preferences ["pt-PT","en"] to pt-BR                       | 語言偵測、切換與保存 |
+| 19  | should persist locale when setLocale receives a supported value            | 語系持久化           |
+| 20  | should ignore unsupported setLocale values and keep current locale         | setter 防禦          |
+| 21  | updates document language on initialization and explicit selection         | 語言偵測、切換與保存 |
+| 22  | applies supported storage events without writing the preference back       | 語言偵測、切換與保存 |
+| 23  | uses the latest saved locale when an older storage event arrives late      | 語言偵測、切換與保存 |
+| 24  | covers every language registered in the switcher                           | 語言偵測、切換與保存 |
+| 25  | keeps zh-TW translation keys, non-empty messages, and placeholders aligned | 翻譯完整性與訊息語法 |
+| 26  | keeps es translation keys, non-empty messages, and placeholders aligned    | 翻譯完整性與訊息語法 |
+| 27  | keeps fr translation keys, non-empty messages, and placeholders aligned    | 翻譯完整性與訊息語法 |
+| 28  | keeps ja translation keys, non-empty messages, and placeholders aligned    | 翻譯完整性與訊息語法 |
+| 29  | keeps ko translation keys, non-empty messages, and placeholders aligned    | 翻譯完整性與訊息語法 |
+| 30  | keeps pt-BR translation keys, non-empty messages, and placeholders aligned | 翻譯完整性與訊息語法 |
+| 31  | renders category counts in fr                                              | 在地化數量與複數顯示 |
+| 32  | renders category counts in pt-BR                                           | 在地化數量與複數顯示 |
+| 33  | renders category counts in ja                                              | 在地化數量與複數顯示 |
+| 34  | renders category counts in ko                                              | 在地化數量與複數顯示 |
+| 35  | compiles every message of every registered language without a syntax error | 語言偵測、切換與保存 |
+| 36  | detects malformed message syntax when a translation is evaluated           | 翻譯完整性與訊息語法 |
+| 37  | should render real interpolated and pluralized messages in both locales    | 實際插值與複數形式   |
+| 38  | should render the English fallback when a Chinese message is missing       | 執行時英文後備顯示   |
 
 #### 8.1.5 Utils（41）
 
@@ -755,16 +784,31 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 2   | Service errors與error-like records保留支援的storage類別 | 穩定錯誤碼  |
 | 3   | 不信任未知失敗的任意code值                              | Unknown縮窄 |
 
-#### 8.1.6 Data（4）
+#### 8.1.6 Data（19）
 
-##### 8.1.6.1 recommendedLists.test.js（4）
+##### 8.1.6.1 recommendedLists.test.js（19）
 
 | #   | Test                                                                         | 測試重點                     |
 | --- | ---------------------------------------------------------------------------- | ---------------------------- |
-| 1   | resolves complete localized recommended lists with valid category references | 在地化資料與炎熱防曬物品歸屬 |
-| 2   | includes core clothing in every recommended list                             | 基本衣物涵蓋                 |
-| 3   | falls back to English for unsupported locales                                | 語系後備                     |
-| 4   | returns isolated resolved data                                               | 解析結果隔離                 |
+| 1   | has raw content coverage for every registered language                       | 語言偵測、切換與保存         |
+| 2   | has complete raw recommended content for en before fallback                  | 多語推薦清單與備援           |
+| 3   | has complete raw recommended content for zh-TW before fallback               | 多語推薦清單與備援           |
+| 4   | has complete raw recommended content for es before fallback                  | 多語推薦清單與備援           |
+| 5   | has complete raw recommended content for fr before fallback                  | 多語推薦清單與備援           |
+| 6   | has complete raw recommended content for ja before fallback                  | 多語推薦清單與備援           |
+| 7   | has complete raw recommended content for ko before fallback                  | 多語推薦清單與備援           |
+| 8   | has complete raw recommended content for pt-BR before fallback               | 多語推薦清單與備援           |
+| 9   | resolves the actual en content without falling back                          | 功能行為與回歸               |
+| 10  | resolves the actual zh-TW content without falling back                       | 功能行為與回歸               |
+| 11  | resolves the actual es content without falling back                          | 功能行為與回歸               |
+| 12  | resolves the actual fr content without falling back                          | 功能行為與回歸               |
+| 13  | resolves the actual ja content without falling back                          | 功能行為與回歸               |
+| 14  | resolves the actual ko content without falling back                          | 功能行為與回歸               |
+| 15  | resolves the actual pt-BR content without falling back                       | 功能行為與回歸               |
+| 16  | resolves complete localized recommended lists with valid category references | 在地化資料與炎熱防曬物品歸屬 |
+| 17  | includes core clothing in every recommended list                             | 基本衣物涵蓋                 |
+| 18  | falls back to English for unsupported locales                                | 語系後備                     |
+| 19  | returns isolated resolved data                                               | 解析結果隔離                 |
 
 #### 8.1.7 Scripts（23）
 
@@ -816,7 +860,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 4   | protects manual CSS outside the marked region and fails for missing markers                | 保留 CSS 區域與標記            |
 | 5   | CLI check is read-only and returns a useful failure for a drifted fixture                  | 唯讀檢查與命令列重新生成       |
 
-### 8.2 Component Tests（338）
+### 8.2 Component Tests（340）
 
 #### 8.2.1 App.test.js（81）
 
@@ -1062,7 +1106,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 31  | should expose a mixed category checkbox and request packing all items               | 三態批次意圖                 |
 | 32  | should expose checked, unchecked, and disabled category checkbox states             | 狀態渲染                     |
 
-#### 8.2.10 Checklist.test.js（44）
+#### 8.2.10 Checklist.test.js（46）
 
 | #   | Test                                                                           | 測試重點                 |
 | --- | ------------------------------------------------------------------------------ | ------------------------ |
@@ -1099,17 +1143,19 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 31  | should forward "create:item" from Category component                           | 物品新增轉發             |
 | 32  | should forward "update:category" from Category component                       | 分類更新轉發             |
 | 33  | should forward "move:item" from Category component                             | 物品移動轉發             |
-| 34  | should format single-date and cross-year ranges                                | 單日／跨年顯示           |
-| 35  | should handle empty dates gracefully                                           | 無日期顯示               |
-| 36  | associates visible start and end labels with their date inputs                 | 日期標籤與輸入欄位關聯   |
-| 37  | should forward "update:item" from PendingItemsCategory                         | pending 更新轉發         |
-| 38  | should set isDraggingCategory on drag start                                    | 拖曳狀態                 |
-| 39  | should clear drag state on category drag end                                   | 拖曳清理                 |
-| 40  | should emit "reorder:categories" with renumbered order when v-model changes    | 分類重排事件             |
-| 41  | should save when focus leaves all editing inputs                               | 全域 blur 儲存           |
-| 42  | switches across categories with one click and does not swallow outside actions | 共用展開與外部操作       |
-| 43  | uses the same rename flow and restores the trigger only for Escape             | 改名與焦點責任           |
-| 44  | clears invalid actions on collapse, removal and checklist switch               | 失效展開清理             |
+| 34  | displays both dates when formatRange is unavailable                            | 在地化日曆日期行為       |
+| 35  | keeps invalid and reversed stored dates from crashing the checklist            | 在地化日曆日期行為       |
+| 36  | should format single-date and cross-year ranges                                | 單日／跨年顯示           |
+| 37  | should handle empty dates gracefully                                           | 無日期顯示               |
+| 38  | associates visible start and end labels with their date inputs                 | 日期標籤與輸入欄位關聯   |
+| 39  | should forward "update:item" from PendingItemsCategory                         | pending 更新轉發         |
+| 40  | should set isDraggingCategory on drag start                                    | 拖曳狀態                 |
+| 41  | should clear drag state on category drag end                                   | 拖曳清理                 |
+| 42  | should emit "reorder:categories" with renumbered order when v-model changes    | 分類重排事件             |
+| 43  | should save when focus leaves all editing inputs                               | 全域 blur 儲存           |
+| 44  | switches across categories with one click and does not swallow outside actions | 共用展開與外部操作       |
+| 45  | uses the same rename flow and restores the trigger only for Escape             | 改名與焦點責任           |
+| 46  | clears invalid actions on collapse, removal and checklist switch               | 失效展開清理             |
 
 #### 8.2.11 Sidebar.test.js（36）
 
@@ -1241,7 +1287,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 6   | preserves vuedraggable add/remove semantics for touchend                      | 觸控跨清單正常新增／移除              |
 | 7   | preserves vuedraggable add/remove semantics for drop                          | 滑鼠跨清單正常新增／移除              |
 
-### 8.3 E2E Tests（243）
+### 8.3 E2E Tests（253）
 
 #### 8.3.1 app-loading.spec.js（5）
 
@@ -1300,16 +1346,25 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 9   | should fit localized sticker copy in a narrow reduced-motion scene                | 窄版、i18n、資產與減少動態 |
 | 10  | should persist data after page reload                                             | localStorage 持久化        |
 
-#### 8.3.6 language-switch.spec.js（6）
+#### 8.3.6 language-switch.spec.js（15）
 
-| #   | Test                                                           | 測試重點     |
-| --- | -------------------------------------------------------------- | ------------ |
-| 1   | should update sidebar title after switching to zh-TW           | 中文側邊欄   |
-| 2   | should update new checklist button text after language switch  | 中文按鈕標籤 |
-| 3   | should update empty state text after language switch           | 中文空狀態   |
-| 4   | should show Chinese labels in categories after language switch | 中文分類標籤 |
-| 5   | should revert all labels to English after switching back       | 語言復原     |
-| 6   | should persist language selection after page reload            | 語言持久化   |
+| #   | Test                                                                                | 測試重點             |
+| --- | ----------------------------------------------------------------------------------- | -------------------- |
+| 1   | should update sidebar title after switching to zh-TW                                | 中文側邊欄           |
+| 2   | should update new checklist button text after language switch                       | 中文按鈕標籤         |
+| 3   | should update empty state text after language switch                                | 中文空狀態           |
+| 4   | should show Chinese labels in categories after language switch                      | 中文分類標籤         |
+| 5   | should revert all labels to English after switching back from zh-TW                 | 功能行為與回歸       |
+| 6   | should persist language selection after page reload                                 | 語言持久化           |
+| 7   | switches through all supported languages and retains each choice after reload       | 語言偵測、切換與保存 |
+| 8   | creates and preserves ja recommended content                                        | 多語推薦清單與備援   |
+| 9   | creates and preserves ko recommended content                                        | 多語推薦清單與備援   |
+| 10  | creates and preserves fr recommended content                                        | 多語推薦清單與備援   |
+| 11  | creates and preserves pt-BR recommended content                                     | 多語推薦清單與備援   |
+| 12  | operates the expanded language menu by keyboard                                     | 語言偵測、切換與保存 |
+| 13  | creates localized recommended content without changing existing checklist snapshots | 多語推薦清單與備援   |
+| 14  | synchronizes the active language across open tabs                                   | 語言偵測、切換與保存 |
+| 15  | switches language and creates a recommended checklist without clipped controls      | 語言偵測、切換與保存 |
 
 #### 8.3.7 mobile-workflow.spec.js（10）
 
@@ -1527,28 +1582,29 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | --- | -------------------------------------------------------------------- | ------------------------------------- |
 | 1   | refreshes a stale drag instead of persisting duplicate target orders | 真實雙分頁拖曳衝突、原子storage與重載 |
 
-#### 8.3.21 checklist-dates.spec.js (18 tests)
+#### 8.3.21 checklist-dates.spec.js (19 tests)
 
-| #   | Test                                                                        | 測試重點                     |
-| --- | --------------------------------------------------------------------------- | ---------------------------- |
-| 1   | edits labeled dates and confirms changes at 320px in en                     | 日期編輯與確認               |
-| 2   | edits labeled dates and confirms changes at 390px in en                     | 日期編輯與確認               |
-| 3   | edits labeled dates and confirms changes at 820px in en                     | 日期編輯與確認               |
-| 4   | edits labeled dates and confirms changes at 1280px in en                    | 日期編輯與確認               |
-| 5   | edits labeled dates and confirms changes at 320px in zh-TW                  | 日期編輯與確認               |
-| 6   | edits labeled dates and confirms changes at 390px in zh-TW                  | 日期編輯與確認               |
-| 7   | edits labeled dates and confirms changes at 820px in zh-TW                  | 日期編輯與確認               |
-| 8   | edits labeled dates and confirms changes at 1280px in zh-TW                 | 日期編輯與確認               |
-| 9   | touch editing › saves checklist and category through their confirm controls | 觸控確認清單與分類           |
-| 10  | keeps 10-character name within the main viewport at 320px                   | 不同寬度的清單名稱版面       |
-| 11  | keeps 100-character name within the main viewport at 320px                  | 不同寬度的清單名稱版面       |
-| 12  | keeps 10-character name within the main viewport at 820px                   | 不同寬度的清單名稱版面       |
-| 13  | keeps 100-character name within the main viewport at 820px                  | 不同寬度的清單名稱版面       |
-| 14  | keeps 10-character name within the main viewport at 1280px                  | 不同寬度的清單名稱版面       |
-| 15  | keeps 100-character name within the main viewport at 1280px                 | 不同寬度的清單名稱版面       |
-| 16  | saves another category when its focus moves to a failed draft confirmation  | 儲存失敗草稿與跨分類焦點切換 |
-| 17  | edits labeled dates and confirms changes at 320px in en [webkit-core]       | 相同核心行為，另一引擎執行   |
-| 18  | edits labeled dates and confirms changes at 1280px in en [webkit-core]      | 相同核心行為，另一引擎執行   |
+| #   | Test                                                                       | 測試重點                     |
+| --- | -------------------------------------------------------------------------- | ---------------------------- |
+| 1   | edits labeled dates and confirms changes at 320px in en                    | 日期編輯與確認               |
+| 2   | edits labeled dates and confirms changes at 390px in en                    | 日期編輯與確認               |
+| 3   | edits labeled dates and confirms changes at 820px in en                    | 日期編輯與確認               |
+| 4   | edits labeled dates and confirms changes at 1280px in en                   | 日期編輯與確認               |
+| 5   | edits labeled dates and confirms changes at 320px in zh-TW                 | 日期編輯與確認               |
+| 6   | edits labeled dates and confirms changes at 390px in zh-TW                 | 日期編輯與確認               |
+| 7   | edits labeled dates and confirms changes at 820px in zh-TW                 | 日期編輯與確認               |
+| 8   | edits labeled dates and confirms changes at 1280px in zh-TW                | 日期編輯與確認               |
+| 9   | preserves calendar dates across languages, reload, and same-day edits      | 語言偵測、切換與保存         |
+| 10  | saves checklist and category through their confirm controls                | 功能行為與回歸               |
+| 11  | keeps 10-character name within the main viewport at 320px                  | 不同寬度的清單名稱版面       |
+| 12  | keeps 100-character name within the main viewport at 320px                 | 不同寬度的清單名稱版面       |
+| 13  | keeps 10-character name within the main viewport at 820px                  | 不同寬度的清單名稱版面       |
+| 14  | keeps 100-character name within the main viewport at 820px                 | 不同寬度的清單名稱版面       |
+| 15  | keeps 10-character name within the main viewport at 1280px                 | 不同寬度的清單名稱版面       |
+| 16  | keeps 100-character name within the main viewport at 1280px                | 不同寬度的清單名稱版面       |
+| 17  | saves another category when its focus moves to a failed draft confirmation | 儲存失敗草稿與跨分類焦點切換 |
+| 18  | edits labeled dates and confirms changes at 320px in en [webkit-core]      | 相同核心行為，另一引擎執行   |
+| 19  | edits labeled dates and confirms changes at 1280px in en [webkit-core]     | 相同核心行為，另一引擎執行   |
 
 #### 8.3.22 template-navigation.spec.js (23 tests)
 

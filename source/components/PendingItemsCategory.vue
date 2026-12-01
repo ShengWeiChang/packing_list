@@ -33,7 +33,7 @@ Created: 2025-11-01
         class="font-medium"
         :style="{ color: THEME_COLORS.pendingAccent }"
       >
-        {{ pendingItems.length }} {{ $t('category.itemsLeft') }}
+        {{ $t('category.itemsLeft', pendingItems.length) }}
       </span>
     </div>
 

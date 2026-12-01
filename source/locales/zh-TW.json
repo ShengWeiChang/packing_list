@@ -48,11 +48,13 @@
     "skip": "略過動畫"
   },
   "sidebar": {
+    "region": "側邊欄",
     "title": "清單列表",
     "newChecklist": "新增清單",
     "toggle": "切換側邊欄"
   },
   "topbar": {
+    "closeNav": "關閉側邊欄",
     "toggleNav": "開啟導覽選單",
     "newChecklist": "新增清單"
   },
@@ -77,7 +79,7 @@
     "newCategory": "新增分類",
     "defaultName": "新分類",
     "shoppingList": "待買",
-    "itemsLeft": "項待處理",
+    "itemsLeft": "{count} 項待處理",
     "expand": "展開",
     "collapse": "收合",
     "packAll": "打包此分類的所有物品",

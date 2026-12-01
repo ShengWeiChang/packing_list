@@ -1,6 +1,6 @@
 ---
 name: feature-workflow
-description: Plan and deliver every feature, bug fix, or behavior change through read-only investigation, human-approved milestones, plan updates, and explicit Git controls. Use at the start of such a request, even when the user provides only a short description.
+description: Plan and deliver every feature, bug fix, or behavior change through read-only investigation, human-approved phases, plan updates, and explicit Git controls. Use at the start of such a request, even when the user provides only a short description.
 argument-hint: '[feature or bug request]'
 ---
 
@@ -8,10 +8,10 @@ argument-hint: '[feature or bug request]'
 
 Coordinate the delivery lifecycle for every feature, bug fix, or behavior
 change. `$feature-completion` owns verification and independent review; this
-skill owns planning, implementation milestones, progress reporting, and human
+skill owns planning, implementation phases, progress reporting, and human
 approval boundaries. Use `$feature-learning` when the user requests learning or
 when a substantive conceptual explanation materially helps the user evaluate
-the milestone; ordinary handoff still explains behavior and evidence. Do not
+the phase; ordinary handoff still explains behavior and evidence. Do not
 require users to remember workflow prompt keywords.
 
 ## 1. Read-Only Discovery and Plan
@@ -44,13 +44,13 @@ require users to remember workflow prompt keywords.
    testing-guide as affected or not affected, with reasons, and record confirmed
    facts, conflicts and unresolved decisions. Name the applicable doc-audit skill
    for any paired document update. Reconcile this assessment with the final diff.
-   Use the states in the delivery steps below, recording milestone numbers where
-   relevant. Include a clearly visible progress section with numbered milestones
-   (`M1`, `M2`, ...) and Markdown checkboxes (`[ ]` / `[x]`) for meaningful
-   work, applicable evidence, and user acceptance. Mark a milestone complete
+   Use the states in the delivery steps below, recording phase numbers where
+   relevant. Include a clearly visible progress section with numbered phases
+   (`P1`, `P2`, ...) and Markdown checkboxes (`[ ]` / `[x]`) for meaningful
+   work, applicable evidence, and user acceptance. Mark a phase complete
    only when its required work, verification, and acceptance are complete;
    distinguish planning progress from implementation not yet started. Update
-   the checkboxes after each meaningful milestone.
+   the checkboxes after each meaningful phase.
 
    For potential T0, read-only discovery comes first. The user may explicitly
    agree that the scope is trivial and approve its implementation in the same
@@ -63,18 +63,18 @@ require users to remember workflow prompt keywords.
    also authorizes the ordinary push needed for that PR. T0
    reduces planning and independent-review work only.
 
-   | Tier         | Required planning actions                                                                                              | Milestone evidence and independent review                                                                       | Final local gate                                                       |
+   | Tier         | Required planning actions                                                                                              | Phase evidence and independent review                                                                           | Final local gate                                                       |
    | ------------ | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
    | T0: trivial  | Reduced record and relevant minimal validation; explicit implementation and Git approvals                              | Only the explicitly agreed reduced path; no council or independent reviewer                                     | Reduced path only                                                      |
    | T1: small    | Compact plan, assumptions, observable finish condition, targeted validation; at most one material question             | Focused proof for each changed boundary; no intermediate independent review                                     | Focused final evidence + one fresh code review                         |
    | T2: standard | Normal plan; select planning specialists for concrete unresolved risks; one bounded decision round                     | Focused proof for each changed boundary; add a fresh review only at a meaningful non-final integration boundary | `verify:feature` once + one fresh code review; triggered test analysis |
    | T3: complex  | Full plan and decision ledger; select complementary specialists for distinct risks; resolve blocking decision frontier | Focused proof for each changed boundary; fresh review at each meaningful non-final integration boundary         | `verify:feature` once + fresh code review + fresh test analysis        |
 
-   A milestone is a user-observable behavior or integration boundary, not an
-   arbitrary file slice. Do not repeat a full final gate at every milestone.
+   A phase is a user-observable behavior or integration boundary, not an
+   arbitrary file slice. Do not repeat a full final gate at every phase.
    T1 uses focused local final evidence; T2/T3 run the full
    `$feature-completion` gate once after the feature's last implementation
-   milestone; for documentation-only or agent-instruction-only candidates use
+   phase; for documentation-only or agent-instruction-only candidates use
    its `--docs` gate and any separate evidence required by the changed content.
    For T2/T3, source, test, execution-script or configuration changes require
    the full gate; T1 uses the focused final evidence specified in the table.
@@ -115,7 +115,7 @@ require users to remember workflow prompt keywords.
    authorize a commit, push, pull request, merge, dependency installation, or
    unrelated cleanup.
 
-## 2. Approved Milestones
+## 2. Approved Phases
 
 1. Before changing tracked files, inspect the current branch and worktree. For a
    new feature branch, follow `AGENTS.md`: switch to `main`, fast-forward pull
@@ -124,9 +124,9 @@ require users to remember workflow prompt keywords.
    or update is unsafe or fails. Record starting branch, feature branch, and
    branch-point HEAD in the plan. Obtain authorization for branch creation or
    switching unless already provided by the user's request.
-2. Implement only an approved checklist milestone. One implementation agent
+2. Implement only an approved checklist phase. One implementation agent
    owns any given file at a time.
-3. After each meaningful milestone, update the plan with completed checklist
+3. After each meaningful phase, update the plan with completed checklist
    items, changed scope, commands or manual evidence, unresolved questions,
    reviewed scope or revision, reviewer role and verdict, and user decision.
 4. Select and run the targeted validation required by `$feature-completion` for
@@ -134,7 +134,7 @@ require users to remember workflow prompt keywords.
    integration boundary: T1 does not require an intermediate independent review;
    T2 and T3 do. Also review when the user explicitly requests it. Otherwise,
    record the review as not required. The final-gate review satisfies the review
-   requirement for the last integration-boundary milestone.
+   requirement for the last integration-boundary phase.
 5. Stage exactly the candidate scope when it will be reviewed independently or
    presented as a commit candidate, then run
    `npm run fingerprint:candidate -- <scoped files>`. The helper reports renames
@@ -149,20 +149,27 @@ require users to remember workflow prompt keywords.
    reason. Freeze the candidate after focused checks and known repairs before
    dispatching final reviews when practical; do not wait to investigate an
    issue that requires an independent perspective.
-7. Explain the milestone's behavior, evidence and risks concisely. Invoke
+7. Explain the phase's behavior, evidence and risks concisely. Include a
+   short, practical manual test checklist in every phase handoff,
+   tailored to the changed behavior. Give any necessary setup, specific actions,
+   and observable expected results so the user can reproduce the checks. If no
+   meaningful manual test applies, state why and give an appropriate verification
+   alternative. Distinguish suggested user checks from checks actually performed;
+   these suggestions do not replace required agent validation or imply acceptance.
+   Invoke
    `$feature-learning` in conversational mode when the user requests learning or
    a substantive conceptual explanation materially helps their decision; ground
    it in the reviewed implementation and tests. Do not duplicate the handoff or
    create a learning document or exercises unless requested. Record the scope
    when learning is used.
-8. Set status to `awaiting milestone review` and present the changed scope,
+8. Set status to `awaiting phase review` and present the changed scope,
    validation evidence, fingerprint when staged, reviewer verdict or explicit
    reason it was not required, and any requested conceptual explanation. Begin every
    status update by naming the current state and the one user decision needed.
-   Wait for the user's response before continuing to a dependent milestone or
-   commit. If this is the final milestone, a user acceptance moves it to
+   Wait for the user's response before continuing to a dependent phase or
+   commit. If this is the final phase, a user acceptance moves it to
    `final verification` and runs the tier's final gate; do not present a normal
-   milestone commit candidate first.
+   phase commit candidate first.
 9. Treat partial, truncated, or still-running command output as **unknown**, not
    as a pass. Record a completed command's exit result and its applicable
    success marker before reporting validation as passed. For
@@ -179,10 +186,10 @@ an intermediate gate or a prior blocking or important finding requires it.
 escalation; record its verdict and the candidate revision in the plan.
 
 Only after required validation passes and any tier-required reviewer verdict is
-`ready` may a user accept a milestone's content. If validation fails, evidence
+`ready` may a user accept a phase's content. If validation fails, evidence
 is insufficient, or a required review requests changes, return to the approved
 repair loop; do not present a commit candidate. A non-blocking remaining risk
-requires the user's explicit recorded acceptance. For a non-final milestone,
+requires the user's explicit recorded acceptance. For a non-final phase,
 then set status to `awaiting commit approval` and present its commit candidate.
 When the user approves that candidate, first recompute its recorded fingerprint.
 The approval/evidence log must include the review's base HEAD SHA when review
@@ -190,12 +197,12 @@ was required, scoped file list, `git status --short`, and the output of `npm run
 fingerprint:candidate -- <scoped files>`, which binds the staged index candidate.
 If its fingerprint differs, return to the applicable review gate. Create only
 the approved files in that commit and record its SHA, candidate revision, and
-approval in the plan. Set status to `implementing milestone N+1` when checklist
+approval in the plan. Set status to `implementing phase N+1` when checklist
 work remains. A commit approval does not authorize push, pull request, merge,
-or other Git state changes. For a final milestone, acceptance transitions to the
-final-verification flow instead of a normal milestone commit.
+or other Git state changes. For a final phase, acceptance transitions to the
+final-verification flow instead of a normal phase commit.
 
-After the user accepts the final milestone in `awaiting milestone review`, enter
+After the user accepts the final phase in `awaiting phase review`, enter
 `final verification` and run the tier-selected `$feature-completion` handoff
 before presenting a final decision. Do not require the user to restate each
 validation or review instruction. T1 uses focused final evidence; T2/T3 run the

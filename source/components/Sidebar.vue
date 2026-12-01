@@ -25,7 +25,8 @@ Created: 2025-09-19
     ]"
     :data-expanded="isExpanded || isMobile"
     :data-sidebar-desktop="!isMobile ? '' : undefined"
-    aria-label="Sidebar"
+    :aria-label="$t('sidebar.region')"
+    data-sidebar-root
   >
     <div class="mb-2 flex items-center">
       <!-- Toggle Button -->
@@ -327,6 +328,8 @@ Created: 2025-09-19
                 ? 'bg-interactive-hover-light font-medium text-primary'
                 : 'text-primary'
             "
+            :aria-pressed="currentLocale === lang.code"
+            :lang="lang.code"
             :data-testid="`sidebar-language-option-${lang.code}`"
             @click="selectLanguage(lang.code)"
           >
@@ -354,6 +357,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useTouchLayout } from '../composables/useTouchLayout';
+import { AVAILABLE_LANGUAGES, setLocale } from '../i18n';
 import type { ChecklistDTO } from '../models/contracts';
 import AppIcon from './AppIcon.vue';
 import type { DragStart, TemplateView } from './componentContracts';
@@ -368,12 +372,7 @@ import { draggableFor, useDraggableControls } from './typedDraggable';
 const { locale } = useI18n();
 const { touchControls } = useTouchLayout();
 
-// Available languages configuration
-// TODO: Expand this array when adding more language support
-const availableLanguages = [
-  { code: 'en', label: 'English' },
-  { code: 'zh-TW', label: '繁體中文' },
-];
+const availableLanguages = AVAILABLE_LANGUAGES;
 
 const draggable = draggableFor<Readonly<ChecklistDTO>>();
 const checklistDraggable = useDraggableControls();
@@ -470,12 +469,7 @@ const draggingChecklistId = ref<string | null>(null);
 const currentLocale = computed({
   get: () => locale.value,
   set: (val) => {
-    locale.value = val;
-    try {
-      localStorage.setItem('user-locale', val);
-    } catch {
-      // Keep the selected locale for this session if the preference cannot be stored.
-    }
+    setLocale(val);
   },
 });
 
@@ -608,7 +602,7 @@ function closeSettingsMenusOnScroll(event: Event) {
   if (event.target instanceof Node && settingsRoot.value?.contains(event.target)) return;
   if (
     event.target instanceof HTMLElement &&
-    event.target.matches('aside[aria-label="Sidebar"]') &&
+    event.target.matches('aside[data-sidebar-root]') &&
     window.matchMedia('(max-width: 767px) and (max-height: 32rem)').matches
   )
     return;
@@ -868,18 +862,18 @@ aside[data-expanded='true'] [data-sidebar-initial] {
 
 /* Keep every control reachable when the fixed sections exceed viewport height. */
 @media (max-width: 767px) and (max-height: 32rem) {
-  aside[aria-label='Sidebar'] {
+  aside[data-sidebar-root] {
     overflow-y: auto;
   }
-  aside[aria-label='Sidebar'] > * {
+  aside[data-sidebar-root] > * {
     flex-shrink: 0;
   }
-  aside[aria-label='Sidebar'] [data-testid='sidebar-checklists-scrollport'] {
+  aside[data-sidebar-root] [data-testid='sidebar-checklists-scrollport'] {
     flex: none;
     overflow: visible;
   }
-  aside[aria-label='Sidebar'] [data-testid='sidebar-templates-dropdown'],
-  aside[aria-label='Sidebar'] [data-testid='sidebar-language-dropdown'] {
+  aside[data-sidebar-root] [data-testid='sidebar-templates-dropdown'],
+  aside[data-sidebar-root] [data-testid='sidebar-language-dropdown'] {
     position: static;
     max-height: 40dvh;
     margin-bottom: 0;

@@ -14,13 +14,13 @@ Applies to this project's stack: Vue 3 + Vite + Vitest + @vue/test-utils + Playw
 
 | Metric             | Value  |
 | ------------------ | ------ |
-| Total tests        | 929    |
-| Unit tests         | 348    |
-| Component tests    | 338    |
-| E2E tests          | 243    |
-| Line coverage      | 87.75% |
-| Statement coverage | 85.82% |
-| Branch coverage    | 76.27% |
+| Total tests        | 984    |
+| Unit tests         | 391    |
+| Component tests    | 340    |
+| E2E tests          | 253    |
+| Line coverage      | 87.87% |
+| Statement coverage | 85.95% |
+| Branch coverage    | 76.65% |
 | Pass rate          | 100%   |
 
 ## 2. Test Architecture
@@ -29,30 +29,30 @@ Applies to this project's stack: Vue 3 + Vite + Vitest + @vue/test-utils + Playw
 
 | Layer     | Tool                           | Tests | Purpose                                            |
 | --------- | ------------------------------ | ----- | -------------------------------------------------- |
-| Unit      | Vitest                         | 348   | Pure logic in models, services, composables, utils |
-| Component | Vitest + @vue/test-utils       | 338   | Vue component rendering, events, state             |
-| E2E       | Playwright + Chromium / WebKit | 243   | Full user flows in browser engines                 |
+| Unit      | Vitest                         | 391   | Pure logic in models, services, composables, utils |
+| Component | Vitest + @vue/test-utils       | 340   | Vue component rendering, events, state             |
+| E2E       | Playwright + Chromium / WebKit | 253   | Full user flows in browser engines                 |
 
 ### Platform Verification Matrix
 
 | Where                   | Unit / Component                                      | E2E                                                                                                   | How                                                                                                                   |
 | ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Local macOS             | All 348 Unit and 338 Component tests can run locally. | All 243 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
-| Local Linux container   | All 348 Unit and 338 Component tests.                 | All 243 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
+| Local macOS             | All 391 Unit and 340 Component tests can run locally. | All 253 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
+| Local Linux container   | All 391 Unit and 340 Component tests.                 | All 253 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
 | GitHub Linux CI         | Node container/report contract tests.                 | Six shared Chromium core smoke cases.                                                                 | `sh scripts/ci-container.sh smoke` runs in Docker on each PR.                                                         |
-| GitHub Windows runner   | All 348 Unit and 338 Component tests.                 | All 243 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
-| GitHub macOS runner     | All 348 Unit and 338 Component tests.                 | All 243 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
+| GitHub Windows runner   | All 391 Unit and 340 Component tests.                 | All 253 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
+| GitHub macOS runner     | All 391 Unit and 340 Component tests.                 | All 253 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
 | Android and iOS devices | Not applicable.                                       | No tests on mobile devices; Chromium and WebKit emulate mobile viewports and some touch interactions. | Browser emulation does not provide a mobile operating system.                                                         |
 
 The PR checks `macos-full` and `windows-full` run the full gates; `linux-smoke` runs the six shared core cases. Each full gate uploads available test reports, failure attachments, checkout metadata and Playwright browser versions in its own artifact. Linux smoke does not include the edit-while-dragging regression; use the focused or full container command below to check that scenario on Linux. A separate failure-artifact probe runs when workflows, Docker, test scripts, dependency manifests, patches or Playwright configuration change. Its path filters are maintained in `.github/workflows/failure-artifact-probe.yml`; the workflow can also be run manually after it exists on the default branch. The probe checks a controlled failure and attachment upload, not product behavior. When renaming platform checks, verify the new checks run and update GitHub required status checks; do not make the path-filtered probe globally required.
 
 The Linux smoke uses a fixed list and execution report to reject missing, extra, skipped, flaky or runner-error cases. `node scripts/windowsSmoke.js` can exercise the same six cases locally; its result belongs to the host OS. Each platform job uploads available checkout metadata and diagnostics to a separate artifact.
 
-The 243 E2E executions are 233 in Chromium, 6 selected core cases in Playwright WebKit (`webkit-core`), and 4 responsive cases in Playwright WebKit (`webkit-rwd`). A source case executed in multiple projects counts once per execution. Chromium runs the general E2E baseline, including the same four responsive cases; WebKit adds the selected core and responsive checks, not the full Chromium suite. Playwright Chromium and WebKit are not branded Google Chrome or native Safari.
+The 253 E2E executions are 243 in Chromium, 6 selected core cases in Playwright WebKit (`webkit-core`), and 4 responsive cases in Playwright WebKit (`webkit-rwd`). A source case executed in multiple projects counts once per execution. Chromium runs the general E2E baseline, including the same four responsive cases; WebKit adds the selected core and responsive checks, not the full Chromium suite. Playwright Chromium and WebKit are not branded Google Chrome or native Safari.
 
 The six core cases cover item creation, editing, quantity, pending and packed status, reload and deletion; two viewport sizes for date editing; storage failure and draft recovery; keyboard menu focus; and mouse sorting with reload. Five are selected existing cases and one joins an item lifecycle that previously lacked complete reload evidence. The four responsive cases cover touch-emulated actions, short dialogs and dates, tablet layout, and short mobile navigation.
 
-Unit and Component tests run in Vitest's Node/jsdom environment, not in the actual browser or operating system UI. The full feature gate also checks formatting, lint, generated colors, TypeScript, inventory and production build. Node container/report contract tests run separately through the Linux container entrypoint and are not included in the 862 test total. The totals and platform counts describe the current test inventory.
+Unit and Component tests run in Vitest's Node/jsdom environment, not in the actual browser or operating system UI. The full feature gate also checks formatting, lint, generated colors, TypeScript, inventory and production build. Node container/report contract tests run separately through the Linux container entrypoint and are not included in the test total. The totals and platform counts describe the current test inventory.
 
 ### Toolchain
 
@@ -93,9 +93,9 @@ tests/
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 348 tests
-│   ├── data/                            #  4  tests
-│   │   └── recommendedLists.test.js        #  4  tests
+├── unit-tests/                          # 391 tests
+│   ├── data/                            # 19  tests
+│   │   └── recommendedLists.test.js        # 19  tests
 │   ├── models/                          # 40  tests
 │   │   ├── Item.test.js                 # 17  tests
 │   │   ├── Category.test.js             #  9  tests
@@ -106,14 +106,14 @@ tests/
 │   │   ├── templateService.test.js      # 15  tests
 │   │   ├── storageTransaction.test.js  # 27  tests
 │   │   └── recommendedListService.test.js  #  4  tests
-│   ├── composables/                     # 95  tests
+│   ├── composables/                     # 97  tests
 │   │   ├── useUndoHistory.test.js       # 6   tests
-│   │   ├── usePackingLists.test.js      # 71  tests
+│   │   ├── usePackingLists.test.js      # 73  tests
 │   │   └── useTemplates.test.js         # 16  tests
 │   │   └── useTouchLayout.test.js       #  1  test
 │   │   └── useVisualViewport.test.js    #  1  test
-│   ├── i18n/                            # 12  tests
-│   │   └── index.test.js                # 12  tests
+│   ├── i18n/                            # 38  tests
+│   │   └── index.test.js                # 38  tests
 │   ├── utils/                           # 41  tests
 │       ├── operationErrors.test.js    #  3  tests
 │       ├── helpers.test.js              # 21  tests
@@ -128,11 +128,11 @@ tests/
 │       ├── cssVars.test.js              #  5  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
-├── component-tests/                     # 338 tests
+├── component-tests/                     # 340 tests
 │   ├── App.test.js                      # 81  tests
 │   ├── PackingCompletionOverlay.test.js # 10  tests
 │   ├── AppIcon.test.js                  #  4  tests
-│   ├── Checklist.test.js                # 44  tests
+│   ├── Checklist.test.js                # 46  tests
 │   ├── Item.test.js                     # 37  tests
 │   ├── Sidebar.test.js                  # 36  tests
 │   ├── typedDraggable.test.js           #  7  tests
@@ -147,7 +147,7 @@ tests/
 │   ├── TemplateEditor.test.js           # 16  tests
 │   └── SaveTemplateDialog.test.js       # 10  tests
 │
-└── end2end-tests/                       # 243 tests
+└── end2end-tests/                       # 253 tests
     ├── touchDragHelpers.js              # Hold-motion and native-scroll gestures
     ├── mobile-workflow.spec.js          # 10  tests
     ├── rwd-phone.spec.js                #  8  tests
@@ -155,7 +155,7 @@ tests/
     ├── rwd-webkit.spec.js               #  8  tests
     ├── sidebar-presentation.spec.js     #  12  tests
     ├── item-packing.spec.js             # 10  tests
-    ├── language-switch.spec.js          #  6  tests
+    ├── language-switch.spec.js          # 15  tests
     ├── app-loading.spec.js              #  5  tests
     ├── checklist-management.spec.js     #  6  tests
     ├── category-crud.spec.js            #  3  tests
@@ -167,7 +167,7 @@ tests/
     ├── interaction-feedback.spec.js      #  10  tests
     ├── multi-tab-sync.spec.js           #  10  tests
     ├── core-smoke.spec.js               #  2  tests
-    ├── checklist-dates.spec.js          # 18  tests
+    ├── checklist-dates.spec.js          # 19  tests
     ├── template-navigation.spec.js      # 23  tests
     ├── template-management.spec.js      #  8  tests
     ├── recommended-lists.spec.js        #  1  test
@@ -198,29 +198,30 @@ Validation: Local `npm run test:inventory` executes Vitest and Playwright, then 
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
 | scripts/     | 83.16%     | 73.33% | 82.59% |
-| source/      | 75.57%     | 65.51% | 79.32% |
-| components/  | 81.2%      | 73.48% | 83.97% |
-| composables/ | 96.29%     | 88.56% | 97.28% |
+| source/      | 75.63%     | 65.83% | 79.48% |
+| components/  | 81.36%     | 73.74% | 84.04% |
+| composables/ | 96.32%     | 88.56% | 97.3%  |
+| i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
-| services/    | 95.04%     | 84.98% | 95.41% |
+| services/    | 95.04%     | 85.17% | 95.41% |
 | utils/       | 96.96%     | 87.4%  | 96.62% |
 
 ### By Component
 
 | Component                    | Statements | Lines  | Tests |
 | ---------------------------- | ---------- | ------ | ----- |
-| App.vue                      | 75.57%     | 79.32% | 81    |
+| App.vue                      | 75.63%     | 79.48% | 81    |
 | AppIcon.vue                  | 100%       | 100%   | 4     |
 | AddCategoryButton.vue        | 100%       | 100%   | 2     |
 | AddItemButton.vue            | 100%       | 100%   | 8     |
 | ProgressBar.vue              | 100%       | 100%   | 8     |
 | Topbar.vue                   | 57.14%     | 57.14% | 2     |
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
-| Sidebar.vue                  | 82.58%     | 84.23% | 36    |
+| Sidebar.vue                  | 82.41%     | 84.06% | 36    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
 | Category.vue                 | 80%        | 83.48% | 32    |
-| Checklist.vue                | 71.54%     | 75.47% | 44    |
-| Item.vue                     | 88.43%     | 92.46% | 37    |
+| Checklist.vue                | 71.98%     | 75.55% | 46    |
+| Item.vue                     | 88.65%     | 92.49% | 37    |
 | NewChecklistDialog.vue       | 95%        | 95.94% | 12    |
 | PackingCompletionOverlay.vue | 97.14%     | 100%   | 10    |
 | SaveTemplateDialog.vue       | 92.72%     | 93.87% | 10    |
@@ -322,7 +323,7 @@ This project uses three layers to balance speed and reliability.
 
 ## 8. Complete Test Inventory
 
-### 8.1 Unit Tests (348 tests)
+### 8.1 Unit Tests (391 tests)
 
 #### 8.1.1 Models (40 tests)
 
@@ -541,9 +542,9 @@ This project uses three layers to balance speed and reliability.
 | 26  | preserves nested template fields and isolates newly materialized runtime state              | Snapshot preservation and fresh state        |
 | 27  | does not silently repair missing legacy names when duplicating raw records                  | Existing failure and byte preservation       |
 
-#### 8.1.3 Composables (95 tests)
+#### 8.1.3 Composables (97 tests)
 
-##### 8.1.3.1 usePackingLists.test.js (71 tests)
+##### 8.1.3.1 usePackingLists.test.js (73 tests)
 
 | #   | Test                                                                                      |
 | --- | ----------------------------------------------------------------------------------------- |
@@ -567,57 +568,59 @@ This project uses three layers to balance speed and reliability.
 | 18  | should calculate progress correctly                                                       |
 | 19  | should return 0 progress for empty checklist                                              |
 | 20  | should handle storage errors gracefully during initialization                             |
-| 21  | should duplicate a checklist and refresh state                                            |
-| 22  | should duplicate a category and refresh state                                             |
-| 23  | should duplicate an item and refresh state                                                |
-| 24  | should delete a category and refresh both categories and items                            |
-| 25  | should delete an item and refresh items                                                   |
-| 26  | should update multiple checklists and refresh state                                       |
-| 27  | should return null when creating item without selected checklist                          |
-| 28  | should return null when duplicating item without selected checklist                       |
-| 29  | should return null when updating item without selected checklist                          |
-| 30  | should return empty array when getting categories without selected checklist              |
-| 31  | should return empty array when getting items without selected checklist                   |
-| 32  | should return early when deleting item without selected checklist                         |
-| 33  | should return null when createItem service call fails (with checklist)                    |
-| 34  | should return null when duplicateCategory service call fails (with checklist)             |
-| 35  | should return null when updateItem service call fails (with checklist)                    |
-| 36  | should return null when duplicateItem service call fails (with checklist)                 |
-| 37  | should return null when createCategory service call fails (with checklist)                |
-| 38  | should return null when duplicateChecklist service call fails (no checklist)              |
-| 39  | should return null when updateCategory service call fails (no checklist)                  |
-| 40  | should return null when updateCategory service returns undefined                          |
-| 41  | should return null when updateMultipleChecklists service returns undefined                |
-| 42  | should return null when updateCategory throws (real service)                              |
-| 43  | should refresh categories and return updated category on success                          |
-| 44  | should preserve valid selection and recover deleted selection on app data refresh         |
-| 45  | restores a deleted checklist subtree with the same IDs and values, then redoes deletion   |
-| 46  | undoes and redoes item edits, pending status, duplication and deletion as separate steps  |
-| 47  | restores a category deletion with its items and reverses a cross-category move            |
-| 48  | rejects undoing a cross-category move when the destination membership changed             |
-| 49  | undoes and redoes category duplication with its complete item subtree                     |
-| 50  | rejects undoing a created checklist if another tab added a descendant before its event    |
-| 51  | undoes and redoes checklist, category and item reorder as separate steps                  |
-| 52  | rejects undo of a reorder after another tab changes membership, preserving the other edit |
-| 53  | reverses an edit without overwriting an unrelated external field change                   |
-| 54  | rejects undo if a different tab changed the saved status before its event arrives         |
-| 55  | keeps history for a no-op and undoes a later edit before the packing change               |
-| 56  | preserves a committed batch in history if the following refresh fails                     |
-| 57  | does not redirect an in-flight undo when the selected checklist changes                   |
-| 58  | preserves newer redo when an older item update refresh finishes later                     |
-| 59  | keeps the committed batch version even when its refresh finishes after undo               |
-| 60  | retains a newer action committed while an undo refresh is pending                         |
-| 61  | prevents an older undo from committing after a newer packing action                       |
-| 62  | clears history only when a template change actually commits                               |
-| 63  | does not clear history when a stale delete changes no data                                |
-| 64  | keeps history and visible data when item or category deletion fails                       |
-| 65  | retains visible categories and items if a later refresh fails                             |
-| 66  | reports a committed change separately when the subsequent refresh fails                   |
-| 67  | clears the previous checklist data when switching and the new read fails                  |
-| 68  | should treat a category pack-all as one undoable action and restore mixed state           |
-| 69  | undoes and redoes a batch on its owning checklist after switching                         |
-| 70  | preserves remote item edits when committing a stale drag payload                          |
-| 71  | rejects stale drag membership without overwriting a remotely added item                   |
+| 21  | uses the active language for each copy even when its preference cannot be saved           |
+| 22  | captures the copy language before waiting for the write lock                              |
+| 23  | should duplicate a checklist and refresh state                                            |
+| 24  | should duplicate a category and refresh state                                             |
+| 25  | should duplicate an item and refresh state                                                |
+| 26  | should delete a category and refresh both categories and items                            |
+| 27  | should delete an item and refresh items                                                   |
+| 28  | should update multiple checklists and refresh state                                       |
+| 29  | should return null when creating item without selected checklist                          |
+| 30  | should return null when duplicating item without selected checklist                       |
+| 31  | should return null when updating item without selected checklist                          |
+| 32  | should return empty array when getting categories without selected checklist              |
+| 33  | should return empty array when getting items without selected checklist                   |
+| 34  | should return early when deleting item without selected checklist                         |
+| 35  | should return null when createItem service call fails (with checklist)                    |
+| 36  | should return null when duplicateCategory service call fails (with checklist)             |
+| 37  | should return null when updateItem service call fails (with checklist)                    |
+| 38  | should return null when duplicateItem service call fails (with checklist)                 |
+| 39  | should return null when createCategory service call fails (with checklist)                |
+| 40  | should return null when duplicateChecklist service call fails (no checklist)              |
+| 41  | should return null when updateCategory service call fails (no checklist)                  |
+| 42  | should return null when updateCategory service returns undefined                          |
+| 43  | should return null when updateMultipleChecklists service returns undefined                |
+| 44  | should return null when updateCategory throws (real service)                              |
+| 45  | should refresh categories and return updated category on success                          |
+| 46  | should preserve valid selection and recover deleted selection on app data refresh         |
+| 47  | restores a deleted checklist subtree with the same IDs and values, then redoes deletion   |
+| 48  | undoes and redoes item edits, pending status, duplication and deletion as separate steps  |
+| 49  | restores a category deletion with its items and reverses a cross-category move            |
+| 50  | rejects undoing a cross-category move when the destination membership changed             |
+| 51  | undoes and redoes category duplication with its complete item subtree                     |
+| 52  | rejects undoing a created checklist if another tab added a descendant before its event    |
+| 53  | undoes and redoes checklist, category and item reorder as separate steps                  |
+| 54  | rejects undo of a reorder after another tab changes membership, preserving the other edit |
+| 55  | reverses an edit without overwriting an unrelated external field change                   |
+| 56  | rejects undo if a different tab changed the saved status before its event arrives         |
+| 57  | keeps history for a no-op and undoes a later edit before the packing change               |
+| 58  | preserves a committed batch in history if the following refresh fails                     |
+| 59  | does not redirect an in-flight undo when the selected checklist changes                   |
+| 60  | preserves newer redo when an older item update refresh finishes later                     |
+| 61  | keeps the committed batch version even when its refresh finishes after undo               |
+| 62  | retains a newer action committed while an undo refresh is pending                         |
+| 63  | prevents an older undo from committing after a newer packing action                       |
+| 64  | clears history only when a template change actually commits                               |
+| 65  | does not clear history when a stale delete changes no data                                |
+| 66  | keeps history and visible data when item or category deletion fails                       |
+| 67  | retains visible categories and items if a later refresh fails                             |
+| 68  | reports a committed change separately when the subsequent refresh fails                   |
+| 69  | clears the previous checklist data when switching and the new read fails                  |
+| 70  | should treat a category pack-all as one undoable action and restore mixed state           |
+| 71  | undoes and redoes a batch on its owning checklist after switching                         |
+| 72  | preserves remote item edits when committing a stale drag payload                          |
+| 73  | rejects stale drag membership without overwriting a remotely added item                   |
 
 ##### 8.1.3.2 useTemplates.test.js (16 tests)
 
@@ -663,24 +666,50 @@ This project uses three layers to balance speed and reliability.
 | 5   | does not commit queued undo when an editor begins saving before the lock is acquired |
 | 6   | retains only the most recent actions within the limit                                |
 
-#### 8.1.4 i18n (12 tests)
+#### 8.1.4 i18n (38 tests)
 
-##### 8.1.4.1 index.test.js (12 tests)
+##### 8.1.4.1 index.test.js (38 tests)
 
-| #   | Test                                                                    | What it verifies                     |
-| --- | ----------------------------------------------------------------------- | ------------------------------------ |
-| 1   | should use saved locale when it is supported                            | Saved locale restore                 |
-| 2   | should map zh-HK browser language to zh-TW and persist                  | Browser locale normalization         |
-| 3   | should fallback to en for unsupported browser language                  | Unsupported locale fallback          |
-| 4   | should ignore invalid saved locale and detect from browser              | Invalid saved locale defense         |
-| 5   | should use navigator.language when navigator.languages is empty         | Empty languages fallback             |
-| 6   | should map bare "zh" browser language to zh-TW                          | Bare zh mapping                      |
-| 7   | should persist locale when setLocale receives a supported value         | Locale persistence                   |
-| 8   | should ignore unsupported setLocale values and keep current locale      | Setter guard                         |
-| 9   | should keep English and Traditional Chinese translation keys aligned    | Translation key parity               |
-| 10  | should render real interpolated and pluralized messages in both locales | Real interpolation and pluralization |
-| 11  | should render the English fallback when a Chinese message is missing    | Runtime fallback rendering           |
-| 12  | continues with a session locale when storage is denied                  | Preference fallback                  |
+| #   | Test                                                                       | What it verifies                              |
+| --- | -------------------------------------------------------------------------- | --------------------------------------------- |
+| 1   | should use saved locale when it is supported                               | Saved locale restore                          |
+| 2   | continues with a session locale when browser storage is denied             | Language detection, switching and persistence |
+| 3   | should map zh-HK browser language to zh-TW and persist initial locale      | Language detection, switching and persistence |
+| 4   | should fallback to en for unsupported browser language                     | Unsupported locale fallback                   |
+| 5   | should ignore invalid saved locale and detect from browser                 | Invalid saved locale defense                  |
+| 6   | should use navigator.language when navigator.languages is empty            | Empty languages fallback                      |
+| 7   | should map bare "zh" browser language to zh-TW                             | Bare zh mapping                               |
+| 8   | resolves browser preferences ["de-DE","es-MX","zh-TW"] to es               | Language detection, switching and persistence |
+| 9   | resolves browser preferences ["de-DE","zh-Hant","es"] to zh-TW             | Language detection, switching and persistence |
+| 10  | resolves browser preferences ["en-GB","es"] to en                          | Language detection, switching and persistence |
+| 11  | resolves browser preferences ["zh-CN","en"] to zh-TW                       | Language detection, switching and persistence |
+| 12  | resolves browser preferences ["es-AR","en"] to es                          | Language detection, switching and persistence |
+| 13  | resolves browser preferences ["de-DE","it-IT"] to en                       | Language detection, switching and persistence |
+| 14  | resolves browser preferences ["ja-JP","en"] to ja                          | Language detection, switching and persistence |
+| 15  | resolves browser preferences ["ko-KR","en"] to ko                          | Language detection, switching and persistence |
+| 16  | resolves browser preferences ["fr-CA","en"] to fr                          | Language detection, switching and persistence |
+| 17  | resolves browser preferences ["pt-BR","en"] to pt-BR                       | Language detection, switching and persistence |
+| 18  | resolves browser preferences ["pt-PT","en"] to pt-BR                       | Language detection, switching and persistence |
+| 19  | should persist locale when setLocale receives a supported value            | Locale persistence                            |
+| 20  | should ignore unsupported setLocale values and keep current locale         | Setter guard                                  |
+| 21  | updates document language on initialization and explicit selection         | Language detection, switching and persistence |
+| 22  | applies supported storage events without writing the preference back       | Language detection, switching and persistence |
+| 23  | uses the latest saved locale when an older storage event arrives late      | Language detection, switching and persistence |
+| 24  | covers every language registered in the switcher                           | Language detection, switching and persistence |
+| 25  | keeps zh-TW translation keys, non-empty messages, and placeholders aligned | Translation integrity and message syntax      |
+| 26  | keeps es translation keys, non-empty messages, and placeholders aligned    | Translation integrity and message syntax      |
+| 27  | keeps fr translation keys, non-empty messages, and placeholders aligned    | Translation integrity and message syntax      |
+| 28  | keeps ja translation keys, non-empty messages, and placeholders aligned    | Translation integrity and message syntax      |
+| 29  | keeps ko translation keys, non-empty messages, and placeholders aligned    | Translation integrity and message syntax      |
+| 30  | keeps pt-BR translation keys, non-empty messages, and placeholders aligned | Translation integrity and message syntax      |
+| 31  | renders category counts in fr                                              | Localized count and plural rendering          |
+| 32  | renders category counts in pt-BR                                           | Localized count and plural rendering          |
+| 33  | renders category counts in ja                                              | Localized count and plural rendering          |
+| 34  | renders category counts in ko                                              | Localized count and plural rendering          |
+| 35  | compiles every message of every registered language without a syntax error | Language detection, switching and persistence |
+| 36  | detects malformed message syntax when a translation is evaluated           | Translation integrity and message syntax      |
+| 37  | should render real interpolated and pluralized messages in both locales    | Real interpolation and pluralization          |
+| 38  | should render the English fallback when a Chinese message is missing       | Runtime fallback rendering                    |
 
 #### 8.1.5 Utils (41 tests)
 
@@ -755,16 +784,31 @@ This project uses three layers to balance speed and reliability.
 | 2   | preserves storage categories on service errors and error-like records | Stable error codes |
 | 3   | handles unknown failures without trusting arbitrary codes             | Unknown narrowing  |
 
-#### 8.1.6 Data (4 tests)
+#### 8.1.6 Data (19 tests)
 
-##### 8.1.6.1 recommendedLists.test.js (4 tests)
+##### 8.1.6.1 recommendedLists.test.js (19 tests)
 
 | #   | Test                                                                         | What it verifies                                   |
 | --- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
-| 1   | resolves complete localized recommended lists with valid category references | Localized data and hot-weather sun care membership |
-| 2   | includes core clothing in every recommended list                             | Core wardrobe coverage                             |
-| 3   | falls back to English for unsupported locales                                | Locale fallback                                    |
-| 4   | returns isolated resolved data                                               | Resolver output isolation                          |
+| 1   | has raw content coverage for every registered language                       | Language detection, switching and persistence      |
+| 2   | has complete raw recommended content for en before fallback                  | Localized recommended content and fallback         |
+| 3   | has complete raw recommended content for zh-TW before fallback               | Localized recommended content and fallback         |
+| 4   | has complete raw recommended content for es before fallback                  | Localized recommended content and fallback         |
+| 5   | has complete raw recommended content for fr before fallback                  | Localized recommended content and fallback         |
+| 6   | has complete raw recommended content for ja before fallback                  | Localized recommended content and fallback         |
+| 7   | has complete raw recommended content for ko before fallback                  | Localized recommended content and fallback         |
+| 8   | has complete raw recommended content for pt-BR before fallback               | Localized recommended content and fallback         |
+| 9   | resolves the actual en content without falling back                          | Behavior and regression coverage                   |
+| 10  | resolves the actual zh-TW content without falling back                       | Behavior and regression coverage                   |
+| 11  | resolves the actual es content without falling back                          | Behavior and regression coverage                   |
+| 12  | resolves the actual fr content without falling back                          | Behavior and regression coverage                   |
+| 13  | resolves the actual ja content without falling back                          | Behavior and regression coverage                   |
+| 14  | resolves the actual ko content without falling back                          | Behavior and regression coverage                   |
+| 15  | resolves the actual pt-BR content without falling back                       | Behavior and regression coverage                   |
+| 16  | resolves complete localized recommended lists with valid category references | Localized data and hot-weather sun care membership |
+| 17  | includes core clothing in every recommended list                             | Core wardrobe coverage                             |
+| 18  | falls back to English for unsupported locales                                | Locale fallback                                    |
+| 19  | returns isolated resolved data                                               | Resolver output isolation                          |
 
 #### 8.1.7 Scripts (23 tests)
 
@@ -816,7 +860,7 @@ This project uses three layers to balance speed and reliability.
 | 4   | protects manual CSS outside the marked region and fails for missing markers                | CSS region preservation and markers         |
 | 5   | CLI check is read-only and returns a useful failure for a drifted fixture                  | Read-only check and CLI regeneration        |
 
-### 8.2 Component Tests (338 tests)
+### 8.2 Component Tests (340 tests)
 
 #### 8.2.1 App.test.js (81 tests)
 
@@ -1062,7 +1106,7 @@ This project uses three layers to balance speed and reliability.
 | 31  | should expose a mixed category checkbox and request packing all items               | Tri-state batch intent                         |
 | 32  | should expose checked, unchecked, and disabled category checkbox states             | State rendering                                |
 
-#### 8.2.10 Checklist.test.js (44 tests)
+#### 8.2.10 Checklist.test.js (46 tests)
 
 | #   | Test                                                                           | What it verifies                        |
 | --- | ------------------------------------------------------------------------------ | --------------------------------------- |
@@ -1099,17 +1143,19 @@ This project uses three layers to balance speed and reliability.
 | 31  | should forward "create:item" from Category component                           | Item creation forward                   |
 | 32  | should forward "update:category" from Category component                       | Category update forward                 |
 | 33  | should forward "move:item" from Category component                             | Item move forward                       |
-| 34  | should format single-date and cross-year ranges                                | Single/cross-year display               |
-| 35  | should handle empty dates gracefully                                           | No-date display                         |
-| 36  | associates visible start and end labels with their date inputs                 | Date labels and input associations      |
-| 37  | should forward "update:item" from PendingItemsCategory                         | Pending item update forward             |
-| 38  | should set isDraggingCategory on drag start                                    | Drag state                              |
-| 39  | should clear drag state on category drag end                                   | Drag cleanup                            |
-| 40  | should emit "reorder:categories" with renumbered order when v-model changes    | Category reorder event                  |
-| 41  | should save when focus leaves all editing inputs                               | Global blur-save                        |
-| 42  | switches across categories with one click and does not swallow outside actions | Shared expansion and outside activation |
-| 43  | uses the same rename flow and restores the trigger only for Escape             | Rename and focus ownership              |
-| 44  | clears invalid actions on collapse, removal and checklist switch               | Invalid expansion cleanup               |
+| 34  | displays both dates when formatRange is unavailable                            | Localized calendar date behavior        |
+| 35  | keeps invalid and reversed stored dates from crashing the checklist            | Localized calendar date behavior        |
+| 36  | should format single-date and cross-year ranges                                | Single/cross-year display               |
+| 37  | should handle empty dates gracefully                                           | No-date display                         |
+| 38  | associates visible start and end labels with their date inputs                 | Date labels and input associations      |
+| 39  | should forward "update:item" from PendingItemsCategory                         | Pending item update forward             |
+| 40  | should set isDraggingCategory on drag start                                    | Drag state                              |
+| 41  | should clear drag state on category drag end                                   | Drag cleanup                            |
+| 42  | should emit "reorder:categories" with renumbered order when v-model changes    | Category reorder event                  |
+| 43  | should save when focus leaves all editing inputs                               | Global blur-save                        |
+| 44  | switches across categories with one click and does not swallow outside actions | Shared expansion and outside activation |
+| 45  | uses the same rename flow and restores the trigger only for Escape             | Rename and focus ownership              |
+| 46  | clears invalid actions on collapse, removal and checklist switch               | Invalid expansion cleanup               |
 
 #### 8.2.11 Sidebar.test.js (36 tests)
 
@@ -1241,7 +1287,7 @@ This project uses three layers to balance speed and reliability.
 | 6   | preserves vuedraggable add/remove semantics for touchend                      | Completed touch cross-list add/remove                         |
 | 7   | preserves vuedraggable add/remove semantics for drop                          | Completed mouse cross-list add/remove                         |
 
-### 8.3 E2E Tests (243 tests)
+### 8.3 E2E Tests (253 tests)
 
 #### 8.3.1 app-loading.spec.js (5 tests)
 
@@ -1300,16 +1346,25 @@ This project uses three layers to balance speed and reliability.
 | 9   | should fit localized sticker copy in a narrow reduced-motion scene                | Narrow layout, i18n, assets, reduced motion |
 | 10  | should persist data after page reload                                             | localStorage persistence                    |
 
-#### 8.3.6 language-switch.spec.js (6 tests)
+#### 8.3.6 language-switch.spec.js (15 tests)
 
-| #   | Test                                                           | What it verifies              |
-| --- | -------------------------------------------------------------- | ----------------------------- |
-| 1   | should update sidebar title after switching to zh-TW           | Chinese sidebar title         |
-| 2   | should update new checklist button text after language switch  | Chinese button labels         |
-| 3   | should update empty state text after language switch           | Chinese empty state           |
-| 4   | should show Chinese labels in categories after language switch | Chinese category labels       |
-| 5   | should revert all labels to English after switching back       | Language revert               |
-| 6   | should persist language selection after page reload            | Language preference persisted |
+| #   | Test                                                                                | What it verifies                              |
+| --- | ----------------------------------------------------------------------------------- | --------------------------------------------- |
+| 1   | should update sidebar title after switching to zh-TW                                | Chinese sidebar title                         |
+| 2   | should update new checklist button text after language switch                       | Chinese button labels                         |
+| 3   | should update empty state text after language switch                                | Chinese empty state                           |
+| 4   | should show Chinese labels in categories after language switch                      | Chinese category labels                       |
+| 5   | should revert all labels to English after switching back from zh-TW                 | Behavior and regression coverage              |
+| 6   | should persist language selection after page reload                                 | Language preference persisted                 |
+| 7   | switches through all supported languages and retains each choice after reload       | Language detection, switching and persistence |
+| 8   | creates and preserves ja recommended content                                        | Localized recommended content and fallback    |
+| 9   | creates and preserves ko recommended content                                        | Localized recommended content and fallback    |
+| 10  | creates and preserves fr recommended content                                        | Localized recommended content and fallback    |
+| 11  | creates and preserves pt-BR recommended content                                     | Localized recommended content and fallback    |
+| 12  | operates the expanded language menu by keyboard                                     | Language detection, switching and persistence |
+| 13  | creates localized recommended content without changing existing checklist snapshots | Localized recommended content and fallback    |
+| 14  | synchronizes the active language across open tabs                                   | Language detection, switching and persistence |
+| 15  | switches language and creates a recommended checklist without clipped controls      | Language detection, switching and persistence |
 
 #### 8.3.7 mobile-workflow.spec.js (10 tests)
 
@@ -1527,28 +1582,29 @@ This project uses three layers to balance speed and reliability.
 | --- | -------------------------------------------------------------------- | ----------------------------------------------------- |
 | 1   | refreshes a stale drag instead of persisting duplicate target orders | Real two-tab drag conflict, atomic storage and reload |
 
-#### 8.3.21 checklist-dates.spec.js (18 tests)
+#### 8.3.21 checklist-dates.spec.js (19 tests)
 
-| #   | Test                                                                        | What it verifies                                 |
-| --- | --------------------------------------------------------------------------- | ------------------------------------------------ |
-| 1   | edits labeled dates and confirms changes at 320px in en                     | Date editing and confirmation                    |
-| 2   | edits labeled dates and confirms changes at 390px in en                     | Date editing and confirmation                    |
-| 3   | edits labeled dates and confirms changes at 820px in en                     | Date editing and confirmation                    |
-| 4   | edits labeled dates and confirms changes at 1280px in en                    | Date editing and confirmation                    |
-| 5   | edits labeled dates and confirms changes at 320px in zh-TW                  | Date editing and confirmation                    |
-| 6   | edits labeled dates and confirms changes at 390px in zh-TW                  | Date editing and confirmation                    |
-| 7   | edits labeled dates and confirms changes at 820px in zh-TW                  | Date editing and confirmation                    |
-| 8   | edits labeled dates and confirms changes at 1280px in zh-TW                 | Date editing and confirmation                    |
-| 9   | touch editing › saves checklist and category through their confirm controls | Touch confirmation for checklist and category    |
-| 10  | keeps 10-character name within the main viewport at 320px                   | Checklist name layout across viewport widths     |
-| 11  | keeps 100-character name within the main viewport at 320px                  | Checklist name layout across viewport widths     |
-| 12  | keeps 10-character name within the main viewport at 820px                   | Checklist name layout across viewport widths     |
-| 13  | keeps 100-character name within the main viewport at 820px                  | Checklist name layout across viewport widths     |
-| 14  | keeps 10-character name within the main viewport at 1280px                  | Checklist name layout across viewport widths     |
-| 15  | keeps 100-character name within the main viewport at 1280px                 | Checklist name layout across viewport widths     |
-| 16  | saves another category when its focus moves to a failed draft confirmation  | Failed draft and cross-category focus transition |
-| 17  | edits labeled dates and confirms changes at 320px in en [webkit-core]       | Same core behavior executed in the other engine  |
-| 18  | edits labeled dates and confirms changes at 1280px in en [webkit-core]      | Same core behavior executed in the other engine  |
+| #   | Test                                                                       | What it verifies                                 |
+| --- | -------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1   | edits labeled dates and confirms changes at 320px in en                    | Date editing and confirmation                    |
+| 2   | edits labeled dates and confirms changes at 390px in en                    | Date editing and confirmation                    |
+| 3   | edits labeled dates and confirms changes at 820px in en                    | Date editing and confirmation                    |
+| 4   | edits labeled dates and confirms changes at 1280px in en                   | Date editing and confirmation                    |
+| 5   | edits labeled dates and confirms changes at 320px in zh-TW                 | Date editing and confirmation                    |
+| 6   | edits labeled dates and confirms changes at 390px in zh-TW                 | Date editing and confirmation                    |
+| 7   | edits labeled dates and confirms changes at 820px in zh-TW                 | Date editing and confirmation                    |
+| 8   | edits labeled dates and confirms changes at 1280px in zh-TW                | Date editing and confirmation                    |
+| 9   | preserves calendar dates across languages, reload, and same-day edits      | Language detection, switching and persistence    |
+| 10  | saves checklist and category through their confirm controls                | Behavior and regression coverage                 |
+| 11  | keeps 10-character name within the main viewport at 320px                  | Checklist name layout across viewport widths     |
+| 12  | keeps 100-character name within the main viewport at 320px                 | Checklist name layout across viewport widths     |
+| 13  | keeps 10-character name within the main viewport at 820px                  | Checklist name layout across viewport widths     |
+| 14  | keeps 100-character name within the main viewport at 820px                 | Checklist name layout across viewport widths     |
+| 15  | keeps 10-character name within the main viewport at 1280px                 | Checklist name layout across viewport widths     |
+| 16  | keeps 100-character name within the main viewport at 1280px                | Checklist name layout across viewport widths     |
+| 17  | saves another category when its focus moves to a failed draft confirmation | Failed draft and cross-category focus transition |
+| 18  | edits labeled dates and confirms changes at 320px in en [webkit-core]      | Same core behavior executed in the other engine  |
+| 19  | edits labeled dates and confirms changes at 1280px in en [webkit-core]     | Same core behavior executed in the other engine  |
 
 #### 8.3.22 template-navigation.spec.js (23 tests)
 

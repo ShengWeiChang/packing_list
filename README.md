@@ -8,7 +8,7 @@
 - **Categorized packing** — Organize items by category with quantity tracking
 - **Undo and redo** — Recover recent checklist changes within the current tab
 - **Progress visualization** — Real-time packing progress with visual indicators
-- **i18n support** — English and Traditional Chinese
+- **i18n support** — English, Traditional Chinese, Spanish, Japanese, Korean, French, and Portuguese
 - **Responsive design** — Touch item actions and desktop hover controls
 - **Accessibility features** — Keyboard operation and labelled controls
 - **Offline-first** — Local storage with cross-tab synchronization

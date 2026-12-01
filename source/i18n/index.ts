@@ -15,6 +15,11 @@ Created: 2025-10-18
 import { createI18n } from 'vue-i18n';
 
 import en from '../locales/en.json';
+import es from '../locales/es.json';
+import fr from '../locales/fr.json';
+import ja from '../locales/ja.json';
+import ko from '../locales/ko.json';
+import ptBR from '../locales/pt-BR.json';
 import zhTW from '../locales/zh-TW.json';
 
 // -----------------------------------------------------------------------------
@@ -25,20 +30,22 @@ import zhTW from '../locales/zh-TW.json';
 const LOCALE_STORAGE_KEY = 'user-locale';
 
 // Supported locales
-const SUPPORTED_LOCALES = ['en', 'zh-TW'] as const;
-export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
+export const AVAILABLE_LANGUAGES = [
+  { code: 'en', label: 'English' },
+  { code: 'zh-TW', label: '繁體中文' },
+  { code: 'es', label: 'Español' },
+  { code: 'ja', label: '日本語' },
+  { code: 'ko', label: '한국어' },
+  { code: 'fr', label: 'Français' },
+  { code: 'pt-BR', label: 'Português' },
+] as const;
+export type SupportedLocale = (typeof AVAILABLE_LANGUAGES)[number]['code'];
 type MessageSchema = typeof en;
 
 /** Check a preference before using it as a message locale. */
 function isSupportedLocale(value: string): value is SupportedLocale {
-  return SUPPORTED_LOCALES.some((locale) => locale === value);
+  return AVAILABLE_LANGUAGES.some((locale) => locale.code === value);
 }
-
-// TODO: Add support for more languages (e.g., zh-CN, ja, ko, es, fr)
-// - Update SUPPORTED_LOCALES array
-// - Add corresponding locale JSON files in ../locales/
-// - Update mapToSupportedLocale() to handle new language mappings
-// - Add recommended-list content for the new locale
 
 // -----------------------------------------------------------------------------
 // Functions
@@ -47,28 +54,23 @@ function isSupportedLocale(value: string): value is SupportedLocale {
 /**
  * Map browser language to supported locale
  * @param {string} lang - Browser language code
- * @returns {string} Mapped locale ('en' or 'zh-TW')
+ * @returns {string|null} Supported locale, or null when no match exists.
  */
-function mapToSupportedLocale(lang: unknown): SupportedLocale {
-  if (!lang) return 'en';
+function mapToSupportedLocale(lang: unknown): SupportedLocale | null {
+  if (typeof lang !== 'string' || !lang) return null;
 
   const lower = String(lang).toLowerCase();
 
   // Match all Traditional Chinese variants to zh-TW
   // Covers: zh, zh-TW, zh-Hant, zh-HK, zh-MO
-  if (
-    lower === 'zh' ||
-    lower.startsWith('zh-') ||
-    lower.includes('hant') ||
-    lower.includes('tw') ||
-    lower.includes('hk') ||
-    lower.includes('mo')
-  ) {
-    return 'zh-TW';
-  }
-
-  // Default to English for all other cases
-  return 'en';
+  if (lower === 'zh' || lower.startsWith('zh-')) return 'zh-TW';
+  if (lower === 'es' || lower.startsWith('es-')) return 'es';
+  if (lower === 'ja' || lower.startsWith('ja-')) return 'ja';
+  if (lower === 'ko' || lower.startsWith('ko-')) return 'ko';
+  if (lower === 'fr' || lower.startsWith('fr-')) return 'fr';
+  if (lower === 'pt' || lower.startsWith('pt-')) return 'pt-BR';
+  if (lower === 'en' || lower.startsWith('en-')) return 'en';
+  return null;
 }
 
 /**
@@ -76,7 +78,7 @@ function mapToSupportedLocale(lang: unknown): SupportedLocale {
  * 1) Saved preference in localStorage
  * 2) Browser language detection
  * 3) Fallback to English
- * @returns {string} Locale string ('en' or 'zh-TW')
+ * @returns {string} Preferred supported locale.
  */
 function getPreferredLocale(): SupportedLocale {
   // 1. Check saved preference first
@@ -99,7 +101,7 @@ function getPreferredLocale(): SupportedLocale {
   // Try each browser language candidate
   for (const lang of browserLangs) {
     const mapped = mapToSupportedLocale(lang);
-    if (SUPPORTED_LOCALES.includes(mapped)) {
+    if (mapped) {
       return mapped;
     }
   }
@@ -118,10 +120,29 @@ const i18n = createI18n<[MessageSchema], SupportedLocale, false>({
   fallbackLocale: 'en',
   messages: {
     en: en,
+    es: es,
+    fr: fr,
+    ja: ja,
+    ko: ko,
+    'pt-BR': ptBR,
     'zh-TW': zhTW,
-    // TODO: Add messages for additional locales here
-    // Example: 'zh-CN': zhCN, 'ja': ja, 'ko': ko
   },
+});
+
+document.documentElement.lang = initialLocale;
+
+// Keep open tabs in sync without writing the received preference back to storage.
+window.addEventListener('storage', (event) => {
+  if (event.key !== LOCALE_STORAGE_KEY) return;
+  let latestValue = event.newValue;
+  try {
+    latestValue = localStorage.getItem(LOCALE_STORAGE_KEY);
+  } catch {
+    // If storage cannot be read, use the received event for this session.
+  }
+  if (!latestValue || !isSupportedLocale(latestValue)) return;
+  i18n.global.locale.value = latestValue;
+  document.documentElement.lang = latestValue;
 });
 
 // Persist initial detection to localStorage if not already saved
@@ -145,6 +166,7 @@ export function setLocale(newLocale: string) {
 
   if (i18n.global.locale) {
     i18n.global.locale.value = newLocale;
+    document.documentElement.lang = newLocale;
     try {
       localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
     } catch {

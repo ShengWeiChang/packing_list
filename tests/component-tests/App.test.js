@@ -156,6 +156,7 @@ const i18n = createI18n({
   locale: 'en',
   messages: {
     en: {
+      topbar: { closeNav: 'Close sidebar' },
       checklist: {
         defaultName: 'New Checklist',
         defaultNameFromEmpty: 'New Checklist (Empty)',
@@ -288,6 +289,7 @@ describe('App', () => {
     return shallowMount(App, {
       global: {
         plugins: [i18n],
+        mocks: { $t: (key) => (key === 'topbar.closeNav' ? 'Close sidebar' : key) },
         stubs: {
           Sidebar: {
             name: 'Sidebar',

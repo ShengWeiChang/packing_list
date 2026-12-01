@@ -1,0 +1,141 @@
+{
+  "common": {
+    "edit": "Editar",
+    "copy": "Copiar",
+    "delete": "Eliminar",
+    "cancel": "Cancelar",
+    "back": "Volver",
+    "save": "Guardar",
+    "saveFailed": "No se pudo guardar. Tu selección o borrador sigue aquí; inténtalo de nuevo.",
+    "confirm": "Confirmar",
+    "copySuffix": " (Copia)",
+    "moreOptions": "Más opciones"
+  },
+  "history": {
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "interrupted": "La acción cambió; intenta deshacer o rehacer de nuevo.",
+    "undone": "Cambio deshecho",
+    "redone": "Cambio rehecho",
+    "actions": "Acciones del historial"
+  },
+  "storage": {
+    "mainHeading": "Lista de equipaje",
+    "checklists": "Almacenamiento de listas",
+    "templates": "Almacenamiento de plantillas",
+    "corrupt": "No se pueden leer los datos guardados. No se han reemplazado. Descarga los datos originales antes de repararlos fuera de la aplicación y vuelve a intentarlo.",
+    "unsupported": "Estos datos usan un formato incompatible. No se han reemplazado. Descarga los datos originales y ábrelos con una versión compatible; después, vuelve a intentarlo.",
+    "unavailable": "No se pudo leer el almacenamiento del navegador. Revisa la configuración del navegador y vuelve a intentarlo.",
+    "conflict": "Los datos cambiaron en otra pestaña. No se guardaron tus cambios; revisa los datos más recientes y vuelve a intentarlo.",
+    "quota": "El navegador no pudo guardar porque el almacenamiento está lleno. Libera espacio y vuelve a intentarlo.",
+    "lock-unavailable": "No se puede escribir de forma segura en este contexto del navegador. Abre la aplicación en un contexto seguro y compatible.",
+    "writeFailed": "No se pudo guardar el cambio. Revisa el almacenamiento del navegador y vuelve a intentarlo.",
+    "undoOtherChecklist": "Se deshizo un cambio en {name}",
+    "redoOtherChecklist": "Se rehízo un cambio en {name}",
+    "undoOtherChecklistUnknown": "Se deshizo un cambio en otra lista",
+    "redoOtherChecklistUnknown": "Se rehízo un cambio en otra lista",
+    "historyClearedByChange": "Se borró el historial de acciones para deshacer y rehacer porque este cambio aún no se puede deshacer.",
+    "dismissHistoryNotice": "Cerrar",
+    "savedRefreshFailed": "Se guardó tu cambio, pero no se pudo actualizar la pantalla. Vuelve a leer los datos en lugar de repetir el cambio.",
+    "retry": "Volver a leer los datos",
+    "export": "Descargar los datos originales",
+    "exportFailed": "No se pudieron descargar los datos originales. Revisa los permisos del navegador y vuelve a intentarlo.",
+    "displacedDraft": "Quedó un borrador sin guardar al cerrar el editor. Copia estos valores antes de cerrar este aviso.",
+    "dismissDraft": "Cerrar aviso del borrador"
+  },
+  "completion": {
+    "ready": "¡Todo listo para viajar!",
+    "skip": "Omitir animación"
+  },
+  "sidebar": {
+    "region": "Barra lateral",
+    "title": "Listas",
+    "newChecklist": "Nueva lista",
+    "toggle": "Mostrar u ocultar barra lateral"
+  },
+  "topbar": {
+    "closeNav": "Cerrar barra lateral",
+    "toggleNav": "Abrir navegación",
+    "newChecklist": "Nueva lista"
+  },
+  "checklist": {
+    "untitled": "Lista sin título",
+    "name": "Nombre de la lista",
+    "deleteConfirm": "¿Quieres eliminar esta lista?",
+    "cannotDeleteLast": "No se puede eliminar la última lista",
+    "defaultName": "Nueva lista",
+    "defaultNameFromEmpty": "Nueva lista (vacía)",
+    "defaultNameFromTemplate": "Nueva lista ({name})",
+    "defaultNameFromRecommended": "Nueva lista ({name})",
+    "pleaseCreate": "Primero crea una lista nueva",
+    "startDate": "Fecha de inicio",
+    "endDate": "Fecha de fin",
+    "dateFrom": "Inicio",
+    "dateTo": "Fin",
+    "showUnpackedOnly": "Mostrar solo artículos que faltan por incluir en el equipaje"
+  },
+  "category": {
+    "name": "Nombre de la categoría",
+    "newCategory": "Nueva categoría",
+    "defaultName": "Nueva categoría",
+    "shoppingList": "Por comprar",
+    "itemsLeft": "{count} artículo pendiente | {count} artículos pendientes",
+    "expand": "Expandir",
+    "collapse": "Contraer",
+    "packAll": "Marcar todos los artículos de esta categoría como incluidos en el equipaje",
+    "unpackAll": "Marcar todos los artículos de esta categoría como no incluidos en el equipaje"
+  },
+  "item": {
+    "editName": "Editar nombre",
+    "pending": "Por comprar",
+    "name": "Nombre del artículo",
+    "newItem": "Nuevo artículo",
+    "defaultName": "Nuevo artículo",
+    "togglePacked": "Cambiar si el artículo está incluido en el equipaje",
+    "markAsPending": "Agregar a la lista «Por comprar»",
+    "markedAsPending": "En la lista «Por comprar»",
+    "markAsBought": "Marcar como comprado",
+    "increaseQuantity": "Aumentar cantidad",
+    "decreaseQuantity": "Reducir cantidad"
+  },
+  "progress": {
+    "label": "{completed} / {total}",
+    "percentage": "{percent}%"
+  },
+  "template": {
+    "saveAsTemplate": "Guardar como plantilla",
+    "myTemplates": "Mis plantillas",
+    "newChecklistFrom": "Crear lista a partir de",
+    "useTemplate": "Mis plantillas",
+    "useRecommended": "Listas recomendadas",
+    "useEmpty": "Lista vacía",
+    "emptyDescription": "Empieza sin categorías ni artículos.",
+    "personalDescription": "Vuelve a usar una de tus plantillas guardadas.",
+    "recommendedDescription": "Elige una lista preparada para tu tipo de viaje.",
+    "selectTemplate": "Selecciona una plantilla",
+    "selectRecommendedList": "Elige una lista recomendada",
+    "templateName": "Nombre de la plantilla",
+    "categoryCount": "{count} categoría | {count} categorías",
+    "nameRequired": "Introduce un nombre para la plantilla.",
+    "editingTemplate": "Editando plantilla: {name}",
+    "unsavedTitle": "Cambios sin guardar en la plantilla",
+    "unsavedDescription": "Guarda o descarta los cambios antes de salir de esta plantilla.",
+    "destinationMissing": "Esa opción ya no está disponible. Selecciona otra.",
+    "continueEditing": "Seguir editando",
+    "discardAndLeave": "Descartar y salir",
+    "saveAndLeave": "Guardar y salir",
+    "saveChanges": "Guardar plantilla",
+    "deleteTemplate": "Eliminar plantilla",
+    "saveTemplateConfirm": "Guardar como plantilla",
+    "deleteConfirm": "¿Quieres eliminar esta plantilla?",
+    "discardFailedDraftConfirm": "No se guardaron los cambios de la plantilla. ¿Quieres descartar este borrador y abrir otra plantilla?",
+    "noTemplates": "Aún no hay plantillas",
+    "rename": "Cambiar nombre"
+  },
+  "language": {
+    "select": "Idioma",
+    "en": "English",
+    "zhTW": "繁體中文",
+    "switchLanguage": "Cambiar idioma"
+  }
+}

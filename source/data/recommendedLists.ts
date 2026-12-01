@@ -10,6 +10,11 @@ Created: 2026-10-15
 
 import type { RecommendedList } from '../models/contracts';
 import { recommendedListContentEn } from './recommendedListContentEn';
+import { recommendedListContentEs } from './recommendedListContentEs';
+import { recommendedListContentFr } from './recommendedListContentFr';
+import { recommendedListContentJa } from './recommendedListContentJa';
+import { recommendedListContentKo } from './recommendedListContentKo';
+import { recommendedListContentPtBr } from './recommendedListContentPtBr';
 import { recommendedListContentZhTw } from './recommendedListContentZhTw';
 import {
   GENERAL_RECOMMENDED_LIST_ID,
@@ -18,6 +23,11 @@ import {
 
 const contentByLocale: Record<string, typeof recommendedListContentEn | undefined> = {
   en: recommendedListContentEn,
+  es: recommendedListContentEs,
+  fr: recommendedListContentFr,
+  ja: recommendedListContentJa,
+  ko: recommendedListContentKo,
+  'pt-BR': recommendedListContentPtBr,
   'zh-TW': recommendedListContentZhTw,
   zh: recommendedListContentZhTw,
 };
