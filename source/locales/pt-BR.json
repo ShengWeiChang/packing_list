@@ -1,0 +1,141 @@
+{
+  "common": {
+    "edit": "Editar",
+    "copy": "Copiar",
+    "delete": "Excluir",
+    "cancel": "Cancelar",
+    "back": "Voltar",
+    "save": "Salvar",
+    "saveFailed": "Não foi possível salvar. Sua seleção ou rascunho continua aqui; tente novamente.",
+    "confirm": "Confirmar",
+    "copySuffix": " (Cópia)",
+    "moreOptions": "Mais opções"
+  },
+  "history": {
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "interrupted": "A ação mudou; tente desfazer ou refazer novamente.",
+    "undone": "Desfeito",
+    "redone": "Refeito",
+    "actions": "Ações do histórico"
+  },
+  "storage": {
+    "mainHeading": "Lista de bagagem",
+    "checklists": "Armazenamento de listas",
+    "templates": "Armazenamento de modelos",
+    "corrupt": "Não foi possível ler os dados armazenados. Eles não foram substituídos. Exporte os dados originais antes de repará-los fora do aplicativo e tente novamente.",
+    "unsupported": "Estes dados usam um formato não suportado. Eles não foram substituídos. Exporte os dados originais e abra-os em uma versão compatível; depois tente novamente.",
+    "unavailable": "Não foi possível ler o armazenamento do navegador. Verifique as configurações do navegador e tente novamente.",
+    "conflict": "Estes dados foram alterados em outra aba. Sua alteração não foi salva; confira os dados mais recentes antes de tentar novamente.",
+    "quota": "O navegador não conseguiu salvar porque o armazenamento está cheio. Libere espaço e tente novamente.",
+    "lock-unavailable": "Não é possível salvar com segurança neste contexto do navegador. Abra o aplicativo em um contexto seguro e compatível.",
+    "writeFailed": "Não foi possível salvar a alteração. Verifique o armazenamento do navegador e tente novamente.",
+    "undoOtherChecklist": "Alteração desfeita em {name}",
+    "redoOtherChecklist": "Alteração refeita em {name}",
+    "undoOtherChecklistUnknown": "Alteração desfeita em outra lista",
+    "redoOtherChecklistUnknown": "Alteração refeita em outra lista",
+    "historyClearedByChange": "O histórico de desfazer e refazer foi apagado porque esta alteração ainda não pode ser desfeita.",
+    "dismissHistoryNotice": "Dispensar",
+    "savedRefreshFailed": "Sua alteração foi salva, mas não foi possível atualizar a tela. Tente ler os dados novamente em vez de repetir a alteração.",
+    "retry": "Ler novamente",
+    "export": "Baixar dados originais",
+    "exportFailed": "Não foi possível baixar os dados originais. Verifique as permissões do navegador e tente novamente.",
+    "displacedDraft": "Um rascunho não salvo ficou para trás quando o editor foi fechado. Copie estes valores antes de dispensar o aviso.",
+    "dismissDraft": "Dispensar rascunho"
+  },
+  "completion": {
+    "ready": "Tudo pronto para viajar!",
+    "skip": "Pular animação"
+  },
+  "sidebar": {
+    "region": "Barra lateral",
+    "title": "Listas",
+    "newChecklist": "Nova lista",
+    "toggle": "Alternar barra lateral"
+  },
+  "topbar": {
+    "closeNav": "Fechar barra lateral",
+    "toggleNav": "Abrir navegação",
+    "newChecklist": "Nova lista"
+  },
+  "checklist": {
+    "untitled": "Lista sem título",
+    "name": "Nome da lista",
+    "deleteConfirm": "Tem certeza de que deseja excluir esta lista?",
+    "cannotDeleteLast": "Não é possível excluir a última lista",
+    "defaultName": "Nova lista",
+    "defaultNameFromEmpty": "Nova lista (vazia)",
+    "defaultNameFromTemplate": "Nova lista ({name})",
+    "defaultNameFromRecommended": "Nova lista ({name})",
+    "pleaseCreate": "Primeiro crie uma nova lista",
+    "startDate": "Data de início",
+    "endDate": "Data de término",
+    "dateFrom": "Início",
+    "dateTo": "Término",
+    "showUnpackedOnly": "Mostrar apenas itens que ainda não estão na bagagem"
+  },
+  "category": {
+    "name": "Nome da categoria",
+    "newCategory": "Nova categoria",
+    "defaultName": "Nova categoria",
+    "shoppingList": "A comprar",
+    "itemsLeft": "{count} item restante | {count} item restante | {count} itens restantes",
+    "expand": "Expandir",
+    "collapse": "Recolher",
+    "packAll": "Marcar todos os itens desta categoria como incluídos na bagagem",
+    "unpackAll": "Marcar todos os itens desta categoria como não incluídos na bagagem"
+  },
+  "item": {
+    "editName": "Editar nome",
+    "pending": "A comprar",
+    "name": "Nome do item",
+    "newItem": "Novo item",
+    "defaultName": "Novo item",
+    "togglePacked": "Alterar se o item está incluído na bagagem",
+    "markAsPending": "Adicionar à lista de compras",
+    "markedAsPending": "Na lista de compras",
+    "markAsBought": "Marcar como comprado",
+    "increaseQuantity": "Aumentar quantidade",
+    "decreaseQuantity": "Diminuir quantidade"
+  },
+  "progress": {
+    "label": "{completed} / {total}",
+    "percentage": "{percent}%"
+  },
+  "template": {
+    "saveAsTemplate": "Salvar como modelo",
+    "myTemplates": "Meus modelos",
+    "newChecklistFrom": "Criar lista a partir de",
+    "useTemplate": "Meus modelos",
+    "useRecommended": "Listas recomendadas",
+    "useEmpty": "Lista vazia",
+    "emptyDescription": "Comece sem categorias ou itens.",
+    "personalDescription": "Reutilize um dos seus modelos salvos.",
+    "recommendedDescription": "Escolha uma lista pronta para seu tipo de viagem.",
+    "selectTemplate": "Selecione um modelo",
+    "selectRecommendedList": "Escolha uma lista recomendada",
+    "templateName": "Nome do modelo",
+    "categoryCount": "{count} categoria | {count} categoria | {count} categorias",
+    "nameRequired": "Digite o nome do modelo.",
+    "editingTemplate": "Editando modelo: {name}",
+    "unsavedTitle": "Alterações não salvas no modelo",
+    "unsavedDescription": "Salve ou descarte suas alterações antes de sair deste modelo.",
+    "destinationMissing": "A opção não está mais disponível. Escolha outra.",
+    "continueEditing": "Continuar editando",
+    "discardAndLeave": "Descartar e sair",
+    "saveAndLeave": "Salvar e sair",
+    "saveChanges": "Salvar modelo",
+    "deleteTemplate": "Excluir modelo",
+    "saveTemplateConfirm": "Salvar como modelo",
+    "deleteConfirm": "Tem certeza de que deseja excluir este modelo?",
+    "discardFailedDraftConfirm": "As alterações no modelo não foram salvas. Deseja descartar este rascunho e abrir outro modelo?",
+    "noTemplates": "Ainda não há modelos",
+    "rename": "Renomear"
+  },
+  "language": {
+    "select": "Idioma",
+    "en": "English",
+    "zhTW": "繁體中文",
+    "switchLanguage": "Alterar idioma"
+  }
+}

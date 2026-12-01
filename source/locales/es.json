@@ -92,8 +92,8 @@
     "newItem": "Nuevo artículo",
     "defaultName": "Nuevo artículo",
     "togglePacked": "Cambiar si el artículo está incluido en el equipaje",
-    "markAsPending": "Agregar a Por comprar",
-    "markedAsPending": "En Por comprar",
+    "markAsPending": "Agregar a la lista «Por comprar»",
+    "markedAsPending": "En la lista «Por comprar»",
     "markAsBought": "Marcar como comprado",
     "increaseQuantity": "Aumentar cantidad",
     "decreaseQuantity": "Reducir cantidad"

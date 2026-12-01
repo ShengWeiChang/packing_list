@@ -1,0 +1,141 @@
+{
+  "common": {
+    "edit": "편집",
+    "copy": "복사",
+    "delete": "삭제",
+    "cancel": "취소",
+    "back": "뒤로",
+    "save": "저장",
+    "saveFailed": "저장하지 못했습니다. 선택 항목 또는 초안이 그대로 남아 있으니 다시 시도해 주세요.",
+    "confirm": "확인",
+    "copySuffix": " (복사본)",
+    "moreOptions": "더보기"
+  },
+  "history": {
+    "undo": "실행 취소",
+    "redo": "다시 실행",
+    "interrupted": "작업이 변경되었습니다. 실행 취소 또는 다시 실행을 다시 시도해 주세요.",
+    "undone": "실행을 취소했습니다",
+    "redone": "다시 실행했습니다",
+    "actions": "작업 기록"
+  },
+  "storage": {
+    "mainHeading": "여행 준비물 목록",
+    "checklists": "체크리스트 저장소",
+    "templates": "템플릿 저장소",
+    "corrupt": "저장된 데이터를 읽을 수 없습니다. 데이터는 대체되지 않았습니다. 원본 데이터를 먼저 내보낸 뒤 앱 외부에서 복구하고 다시 시도해 주세요.",
+    "unsupported": "지원되지 않는 데이터 형식입니다. 데이터는 대체되지 않았습니다. 원본 데이터를 내보내고 호환되는 버전에서 연 후 다시 시도해 주세요.",
+    "unavailable": "브라우저 저장소를 읽을 수 없습니다. 브라우저 설정을 확인하고 다시 시도해 주세요.",
+    "conflict": "다른 탭에서 데이터가 변경되어 저장되지 않았습니다. 최신 데이터를 확인한 후 다시 시도해 주세요.",
+    "quota": "브라우저 저장 공간이 부족하여 저장하지 못했습니다. 공간을 확보한 후 다시 시도해 주세요.",
+    "lock-unavailable": "현재 브라우저 환경에서는 안전하게 저장할 수 없습니다. 지원되는 보안 브라우저 환경에서 앱을 열어 주세요.",
+    "writeFailed": "변경 사항을 저장하지 못했습니다. 브라우저 저장소를 확인한 후 다시 시도해 주세요.",
+    "undoOtherChecklist": "{name}의 변경 사항을 실행 취소했습니다",
+    "redoOtherChecklist": "{name}의 변경 사항을 다시 실행했습니다",
+    "undoOtherChecklistUnknown": "다른 체크리스트의 변경 사항을 실행 취소했습니다",
+    "redoOtherChecklistUnknown": "다른 체크리스트의 변경 사항을 다시 실행했습니다",
+    "historyClearedByChange": "이 변경 사항은 아직 실행 취소할 수 없어 실행 취소 및 다시 실행 기록이 지워졌습니다.",
+    "dismissHistoryNotice": "닫기",
+    "savedRefreshFailed": "변경 사항은 저장되었지만 화면을 새로고침하지 못했습니다. 같은 작업을 반복하지 말고 데이터를 다시 읽어 주세요.",
+    "retry": "다시 읽기",
+    "export": "원본 데이터 다운로드",
+    "exportFailed": "원본 데이터를 다운로드하지 못했습니다. 브라우저 권한을 확인한 후 다시 시도해 주세요.",
+    "displacedDraft": "편집기가 닫힐 때 저장되지 않은 초안이 남았습니다. 이 알림을 닫기 전에 내용을 복사해 주세요.",
+    "dismissDraft": "초안 알림 닫기"
+  },
+  "completion": {
+    "ready": "여행 준비 완료!",
+    "skip": "애니메이션 건너뛰기"
+  },
+  "sidebar": {
+    "region": "사이드바",
+    "title": "체크리스트",
+    "newChecklist": "새 체크리스트",
+    "toggle": "사이드바 열기 또는 닫기"
+  },
+  "topbar": {
+    "closeNav": "사이드바 닫기",
+    "toggleNav": "탐색 메뉴 열기",
+    "newChecklist": "새 체크리스트"
+  },
+  "checklist": {
+    "untitled": "제목 없는 체크리스트",
+    "name": "체크리스트 이름",
+    "deleteConfirm": "이 체크리스트를 삭제하시겠습니까?",
+    "cannotDeleteLast": "마지막 체크리스트는 삭제할 수 없습니다",
+    "defaultName": "새 체크리스트",
+    "defaultNameFromEmpty": "새 체크리스트 (빈 목록)",
+    "defaultNameFromTemplate": "새 체크리스트 ({name})",
+    "defaultNameFromRecommended": "새 체크리스트 ({name})",
+    "pleaseCreate": "먼저 새 체크리스트를 만들어 주세요",
+    "startDate": "시작일",
+    "endDate": "종료일",
+    "dateFrom": "시작",
+    "dateTo": "종료",
+    "showUnpackedOnly": "아직 챙기지 않은 항목만 표시"
+  },
+  "category": {
+    "name": "분류 이름",
+    "newCategory": "새 분류",
+    "defaultName": "새 분류",
+    "shoppingList": "구매할 항목",
+    "itemsLeft": "남은 항목 {count}개",
+    "expand": "펼치기",
+    "collapse": "접기",
+    "packAll": "이 분류의 모든 항목을 챙긴 것으로 표시",
+    "unpackAll": "이 분류의 모든 항목을 챙기지 않은 것으로 표시"
+  },
+  "item": {
+    "editName": "이름 편집",
+    "pending": "구매 예정",
+    "name": "항목 이름",
+    "newItem": "새 항목",
+    "defaultName": "새 항목",
+    "togglePacked": "챙김 상태 변경",
+    "markAsPending": "구매할 항목에 추가",
+    "markedAsPending": "구매할 항목에 포함됨",
+    "markAsBought": "구매 완료로 표시",
+    "increaseQuantity": "수량 늘리기",
+    "decreaseQuantity": "수량 줄이기"
+  },
+  "progress": {
+    "label": "{completed} / {total}",
+    "percentage": "{percent}%"
+  },
+  "template": {
+    "saveAsTemplate": "템플릿으로 저장",
+    "myTemplates": "내 템플릿",
+    "newChecklistFrom": "다음으로 새 체크리스트 만들기",
+    "useTemplate": "내 템플릿",
+    "useRecommended": "추천 목록",
+    "useEmpty": "빈 체크리스트",
+    "emptyDescription": "분류나 항목 없이 시작합니다.",
+    "personalDescription": "저장한 템플릿을 다시 사용합니다.",
+    "recommendedDescription": "여행 유형에 맞는 준비된 목록을 선택합니다.",
+    "selectTemplate": "템플릿 선택",
+    "selectRecommendedList": "추천 목록 선택",
+    "templateName": "템플릿 이름",
+    "categoryCount": "분류 {count}개",
+    "nameRequired": "템플릿 이름을 입력해 주세요.",
+    "editingTemplate": "템플릿 편집 중: {name}",
+    "unsavedTitle": "저장하지 않은 템플릿 변경 사항",
+    "unsavedDescription": "이 템플릿을 나가기 전에 변경 사항을 저장하거나 버려 주세요.",
+    "destinationMissing": "해당 항목을 더 이상 사용할 수 없습니다. 다른 항목을 선택해 주세요.",
+    "continueEditing": "계속 편집",
+    "discardAndLeave": "버리고 나가기",
+    "saveAndLeave": "저장하고 나가기",
+    "saveChanges": "템플릿 저장",
+    "deleteTemplate": "템플릿 삭제",
+    "saveTemplateConfirm": "템플릿으로 저장",
+    "deleteConfirm": "이 템플릿을 삭제하시겠습니까?",
+    "discardFailedDraftConfirm": "템플릿 변경 사항이 저장되지 않았습니다. 이 초안을 버리고 다른 템플릿을 여시겠습니까?",
+    "noTemplates": "아직 템플릿이 없습니다",
+    "rename": "이름 바꾸기"
+  },
+  "language": {
+    "select": "언어",
+    "en": "English",
+    "zhTW": "繁體中文",
+    "switchLanguage": "언어 변경"
+  }
+}

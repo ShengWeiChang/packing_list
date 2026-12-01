@@ -153,12 +153,17 @@ test.describe('Language Switch', () => {
     });
   });
 
+  // Test Case 7: Switch and reload every supported language.
   test('switches through all supported languages and retains each choice after reload', async ({
     page,
   }) => {
     for (const { locale, sidebarTitle } of [
       { locale: 'zh-TW', sidebarTitle: '清單列表' },
       { locale: 'es', sidebarTitle: 'Listas' },
+      { locale: 'ja', sidebarTitle: 'チェックリスト' },
+      { locale: 'ko', sidebarTitle: '체크리스트' },
+      { locale: 'fr', sidebarTitle: 'Listes' },
+      { locale: 'pt-BR', sidebarTitle: 'Listas' },
       { locale: 'en', sidebarTitle: 'Checklists' },
     ]) {
       await switchLanguage(page, locale);
@@ -170,6 +175,63 @@ test.describe('Language Switch', () => {
     }
   });
 
+  // Test Cases 8–11: Create localized recommended content for each new language.
+  for (const { locale, expectedCategory, expectedItem } of [
+    { locale: 'ja', expectedCategory: '書類', expectedItem: 'パスポート・身分証明書' },
+    { locale: 'ko', expectedCategory: '서류', expectedItem: '여권 / 신분증' },
+    { locale: 'fr', expectedCategory: 'Documents', expectedItem: 'Passeport / pièce d’identité' },
+    {
+      locale: 'pt-BR',
+      expectedCategory: 'Documentos',
+      expectedItem: 'Passaporte / documento de identidade',
+    },
+  ]) {
+    test(`creates and preserves ${locale} recommended content`, async ({ page }) => {
+      await createAndConfirmChecklist(page, 'Existing English trip');
+      const categoriesBefore = await page.getByTestId('category-name').allTextContents();
+      const itemsBefore = await page.getByTestId('item-name').allTextContents();
+
+      await switchLanguage(page, locale);
+      await expect(page.getByTestId('category-name')).toHaveText(categoriesBefore);
+      await expect(page.getByTestId('item-name')).toHaveText(itemsBefore);
+
+      await createAndConfirmChecklist(page, `Trip ${locale}`);
+      await expect(page.getByTestId('category-name').first()).toHaveText(expectedCategory);
+      await expect(page.getByTestId('item-name').first()).toHaveText(expectedItem);
+      const localizedItems = await page.getByTestId('item-name').allTextContents();
+      expect(localizedItems.length).toBeGreaterThan(0);
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await expect(page.getByTestId('category-name').first()).toHaveText(expectedCategory);
+      await expect(page.getByTestId('item-name')).toHaveText(localizedItems);
+      await page
+        .getByTestId('sidebar-checklist-item')
+        .filter({ hasText: 'Existing English trip' })
+        .click();
+      await expect(page.getByTestId('category-name')).toHaveText(categoriesBefore);
+      await expect(page.getByTestId('item-name')).toHaveText(itemsBefore);
+    });
+  }
+
+  // Test Case 12: Operate the language menu by keyboard.
+  test('operates the expanded language menu by keyboard', async ({ page }) => {
+    const button = page.getByTestId('sidebar-language-button');
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const target = page.getByTestId('sidebar-language-option-pt-BR');
+    await expect(target).toHaveText('Português');
+    await target.focus();
+    await expect(target).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('sidebar-language-dropdown')).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Enter');
+    await target.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  });
+
+  // Test Case 13: Preserve existing snapshots when creating localized content.
   test('creates localized recommended content without changing existing checklist snapshots', async ({
     page,
   }) => {
@@ -194,6 +256,7 @@ test.describe('Language Switch', () => {
     await expect(page.getByTestId('item-name')).toHaveText(itemsBefore);
   });
 
+  // Test Case 14: Synchronize language between open tabs.
   test('synchronizes the active language across open tabs', async ({ page, context }) => {
     const otherTab = await context.newPage();
     await otherTab.goto('/');
@@ -212,6 +275,7 @@ test.describe('Language Switch', () => {
 test.describe('Spanish on a short phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 568 } });
 
+  // Test Case 15: Use Spanish controls on a short phone viewport.
   test('switches language and creates a recommended checklist without clipped controls', async ({
     page,
   }) => {
@@ -221,6 +285,12 @@ test.describe('Spanish on a short phone', () => {
     const languageButton = sidebar.getByTestId('sidebar-language-button');
     await languageButton.scrollIntoViewIfNeeded();
     await languageButton.tap();
+    for (const code of ['en', 'zh-TW', 'es', 'ja', 'ko', 'fr', 'pt-BR']) {
+      const option = sidebar.getByTestId(`sidebar-language-option-${code}`);
+      await option.scrollIntoViewIfNeeded();
+      await expect(option).toBeInViewport();
+      await expect(option).toBeEnabled();
+    }
     const spanish = sidebar.getByTestId('sidebar-language-option-es');
     await spanish.scrollIntoViewIfNeeded();
     await expect(spanish).toBeInViewport();

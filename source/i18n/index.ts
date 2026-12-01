@@ -16,6 +16,10 @@ import { createI18n } from 'vue-i18n';
 
 import en from '../locales/en.json';
 import es from '../locales/es.json';
+import fr from '../locales/fr.json';
+import ja from '../locales/ja.json';
+import ko from '../locales/ko.json';
+import ptBR from '../locales/pt-BR.json';
 import zhTW from '../locales/zh-TW.json';
 
 // -----------------------------------------------------------------------------
@@ -30,6 +34,10 @@ export const AVAILABLE_LANGUAGES = [
   { code: 'en', label: 'English' },
   { code: 'zh-TW', label: '繁體中文' },
   { code: 'es', label: 'Español' },
+  { code: 'ja', label: '日本語' },
+  { code: 'ko', label: '한국어' },
+  { code: 'fr', label: 'Français' },
+  { code: 'pt-BR', label: 'Português' },
 ] as const;
 export type SupportedLocale = (typeof AVAILABLE_LANGUAGES)[number]['code'];
 type MessageSchema = typeof en;
@@ -46,7 +54,7 @@ function isSupportedLocale(value: string): value is SupportedLocale {
 /**
  * Map browser language to supported locale
  * @param {string} lang - Browser language code
- * @returns {string} Mapped locale ('en' or 'zh-TW')
+ * @returns {string|null} Supported locale, or null when no match exists.
  */
 function mapToSupportedLocale(lang: unknown): SupportedLocale | null {
   if (typeof lang !== 'string' || !lang) return null;
@@ -57,6 +65,10 @@ function mapToSupportedLocale(lang: unknown): SupportedLocale | null {
   // Covers: zh, zh-TW, zh-Hant, zh-HK, zh-MO
   if (lower === 'zh' || lower.startsWith('zh-')) return 'zh-TW';
   if (lower === 'es' || lower.startsWith('es-')) return 'es';
+  if (lower === 'ja' || lower.startsWith('ja-')) return 'ja';
+  if (lower === 'ko' || lower.startsWith('ko-')) return 'ko';
+  if (lower === 'fr' || lower.startsWith('fr-')) return 'fr';
+  if (lower === 'pt' || lower.startsWith('pt-')) return 'pt-BR';
   if (lower === 'en' || lower.startsWith('en-')) return 'en';
   return null;
 }
@@ -66,7 +78,7 @@ function mapToSupportedLocale(lang: unknown): SupportedLocale | null {
  * 1) Saved preference in localStorage
  * 2) Browser language detection
  * 3) Fallback to English
- * @returns {string} Locale string ('en' or 'zh-TW')
+ * @returns {string} Preferred supported locale.
  */
 function getPreferredLocale(): SupportedLocale {
   // 1. Check saved preference first
@@ -109,6 +121,10 @@ const i18n = createI18n<[MessageSchema], SupportedLocale, false>({
   messages: {
     en: en,
     es: es,
+    fr: fr,
+    ja: ja,
+    ko: ko,
+    'pt-BR': ptBR,
     'zh-TW': zhTW,
   },
 });

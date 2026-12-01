@@ -142,7 +142,7 @@
 - 內建推薦清單：一般旅行、商務出差、炎熱地區與寒冷地區。
 - 資料設計：
   - 語系無關的 definitions 保存穩定 recommended list／category／item ID 與歸屬關係。
-  - 英文、繁體中文與西班牙文 content 檔只保存顯示名稱與說明。
+  - 七種支援語系的 content 檔只保存顯示名稱與說明。
   - 重用 item ID，讓多個推薦清單共用同一翻譯項目，而不必重複維護歸屬規則。
   - 每個推薦清單都涵蓋證件、付款、基本衣物、個人用品、健康、電子與旅行用品，再依旅行目的或氣候加入差異項目，不預設活動型專用裝備。
   - 炎熱地區的說明除了炎熱、潮濕與日照強，也明確涵蓋海島與海灘目的地。
@@ -326,9 +326,9 @@
 - 目的：提供多語系介面，讓使用者可在多語言之間切換，並在全站即時生效且可持久化偏好。
 - 主要功能：
   - 語言切換器：位於 Sidebar，以地球圖示和可見文字按鈕搭配下拉選單呈現。
-  - 支援語言：英文（`en`）、繁體中文（`zh-TW`）與西班牙文（`es`）。
+  - 支援語言：英文（`en`）、繁體中文（`zh-TW`）、西班牙文（`es`）、日文（`ja`）、韓文（`ko`）、法文（`fr`）與巴西葡萄牙文（`pt-BR`）。
   - 初始偵測與回退：優先使用有效的 localStorage 偏好；否則依序使用第一個支援的瀏覽器語言，最後回退英文（`en`）。
-  - 瀏覽器語言映射：`zh` 與 `zh-*` 映射為 `zh-TW`；`en` 與 `en-*` 映射為 `en`；`es` 與 `es-*` 映射為 `es`。不支援的候選語言會跳過。
+  - 瀏覽器語言映射：`zh` 與 `zh-*` 映射為 `zh-TW`；`en`、`es`、`ja`、`ko` 與 `fr`（包含各自的地區變體）映射為相應的基礎語系；`pt` 與所有 `pt-*` 變體（包含 `pt-PT`）映射為 `pt-BR`。不支援的候選語言會跳過。
   - 無障礙文案：按鈕 `aria-label/title` 等輔助文字與 HTML 文件語言也會隨語系切換。
   - 字串回退：缺漏字串時以 `fallbackLocale: 'en'` 使用英文。
 - 使用流程：
@@ -495,10 +495,18 @@ packing-list/
     ├── locales/                      # 語系翻譯檔
     │   ├── en.json                   # 英文翻譯字串
     │   ├── es.json                   # 西班牙文翻譯字串
+    │   ├── fr.json                   # 法文翻譯字串
+    │   ├── ja.json                   # 日文翻譯字串
+    │   ├── ko.json                   # 韓文翻譯字串
+    │   ├── pt-BR.json                # 巴西葡萄牙文翻譯字串
     │   └── zh-TW.json                # 繁體中文翻譯字串
     ├── data/                         # 資料檔案
     │   ├── recommendedListContentEn.ts   # 英文推薦清單內容
     │   ├── recommendedListContentEs.ts   # 西班牙文推薦清單內容
+    │   ├── recommendedListContentFr.ts   # 法文推薦清單內容
+    │   ├── recommendedListContentJa.ts   # 日文推薦清單內容
+    │   ├── recommendedListContentKo.ts   # 韓文推薦清單內容
+    │   ├── recommendedListContentPtBr.ts # 巴西葡萄牙文推薦清單內容
     │   ├── recommendedListContentZhTw.ts # 繁體中文推薦清單內容
     │   ├── recommendedListDefinitions.ts # 語系無關的推薦清單歸屬規則
     │   └── recommendedLists.ts           # 依語系解析推薦清單

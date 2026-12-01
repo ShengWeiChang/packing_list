@@ -561,6 +561,7 @@ describe('Checklist', () => {
   // ---------------------------------------------------------------------------
 
   describe('date formatting', () => {
+    // Test Case 34: Keep both dates when formatRange is unavailable.
     it('displays both dates when formatRange is unavailable', () => {
       const descriptor = Object.getOwnPropertyDescriptor(
         Intl.DateTimeFormat.prototype,
@@ -576,6 +577,7 @@ describe('Checklist', () => {
         Object.defineProperty(Intl.DateTimeFormat.prototype, 'formatRange', descriptor);
       }
     });
+    // Test Case 35: Handle invalid and reversed stored dates.
     it('keeps invalid and reversed stored dates from crashing the checklist', () => {
       const invalid = createWrapper({
         checklist: createMockChecklist({ startDate: 'invalid', endDate: '2026-01-05' }),
@@ -586,7 +588,7 @@ describe('Checklist', () => {
       });
       expect(reversed.text()).toMatch(/Jan 5, 2026\s*[–-]\s*Nov 26, 2025/);
     });
-    // Test Case 34: Should format single-date and cross-year ranges
+    // Test Case 36: Should format single-date and cross-year ranges
     it('should format single-date and cross-year ranges', () => {
       const singleDateWrapper = createWrapper({
         checklist: createMockChecklist({
@@ -606,7 +608,7 @@ describe('Checklist', () => {
       expect(crossYearWrapper.text()).toMatch(/Nov 26, 2025\s*[–-]\s*Jan 5, 2026/);
     });
 
-    // Test Case 35: Should handle empty dates gracefully
+    // Test Case 37: Should handle empty dates gracefully
     it('should handle empty dates gracefully', () => {
       const wrapper = createWrapper({
         checklist: createMockChecklist({
@@ -618,7 +620,7 @@ describe('Checklist', () => {
       expect(wrapper.get('[data-testid="checklist-name"]').text()).toBe('Japan Trip');
     });
 
-    // Test Case 36: associates visible start.
+    // Test Case 38: associates visible start.
     it('associates visible start and end labels with their date inputs', async () => {
       const wrapper = createWrapper();
       expect(wrapper.text()).not.toContain('checklist.startDate');
@@ -637,7 +639,7 @@ describe('Checklist', () => {
   // ---------------------------------------------------------------------------
 
   describe('PendingItemsCategory forwarding', () => {
-    // Test Case 37: Should forward update:item from PendingItemsCategory
+    // Test Case 39: Should forward update:item from PendingItemsCategory
     it('should forward "update:item" from PendingItemsCategory', async () => {
       const wrapper = createWrapper();
       const pending = wrapper.getComponent({ name: 'PendingItemsCategory' });
@@ -655,7 +657,7 @@ describe('Checklist', () => {
   // ---------------------------------------------------------------------------
 
   describe('category drag handlers', () => {
-    // Test Case 38: Should handle category drag start
+    // Test Case 40: Should handle category drag start
     it('should set isDraggingCategory on drag start', async () => {
       const wrapper = createWrapper();
       const draggableComp = wrapper.findComponent({ name: 'draggable' });
@@ -672,7 +674,7 @@ describe('Checklist', () => {
       expect(draggableComp.classes()).toContain('dragging');
     });
 
-    // Test Case 39: Should handle category drag end
+    // Test Case 41: Should handle category drag end
     it('should clear drag state on category drag end', async () => {
       const wrapper = createWrapper();
       const draggableComp = wrapper.findComponent({ name: 'draggable' });
@@ -696,7 +698,7 @@ describe('Checklist', () => {
       expect(draggableComp.classes()).not.toContain('dragging');
     });
 
-    // Test Case 40: Should emit reorder:categories when draggable updates the array
+    // Test Case 42: Should emit reorder:categories when draggable updates the array
     it('should emit "reorder:categories" with renumbered order when v-model changes', async () => {
       const wrapper = createWrapper();
       const draggableComp = wrapper.findComponent({ name: 'draggable' });
@@ -732,7 +734,7 @@ describe('Checklist', () => {
   // ---------------------------------------------------------------------------
 
   describe('edit blur handler', () => {
-    // Test Case 41: Should save on blur when focus leaves editing area
+    // Test Case 43: Should save on blur when focus leaves editing area
     it('should save when focus leaves all editing inputs', async () => {
       vi.useFakeTimers();
       const wrapper = createWrapper();
@@ -793,7 +795,7 @@ describe('Checklist inline item actions', () => {
       .trigger('click', { pointerType: 'touch' });
     await flushPromises();
   }
-  // Test Case 42: Once-one ownership spans categories; inside actions and outside clicks keep their intended effects.
+  // Test Case 44: Once-one ownership spans categories; inside actions and outside clicks keep their intended effects.
   it('switches across categories with one click and does not swallow outside actions', async () => {
     const w = mountList();
     const outside = document.createElement('button');
@@ -826,7 +828,7 @@ describe('Checklist inline item actions', () => {
       outside.remove();
     }
   });
-  // Test Case 43: Direct and explicit rename preserve the same editor and Escape returns focus from actions.
+  // Test Case 45: Direct and explicit rename preserve the same editor and Escape returns focus from actions.
   it('uses the same rename flow and restores the trigger only for Escape', async () => {
     const w = mountList();
     try {
@@ -846,7 +848,7 @@ describe('Checklist inline item actions', () => {
       w.unmount();
     }
   });
-  // Test Case 44: Collapse, removal and checklist switching invalidate only the affected open item.
+  // Test Case 46: Collapse, removal and checklist switching invalidate only the affected open item.
   it('clears invalid actions on collapse, removal and checklist switch', async () => {
     const w = mountList();
     try {

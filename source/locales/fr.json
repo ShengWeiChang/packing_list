@@ -1,0 +1,141 @@
+{
+  "common": {
+    "edit": "Modifier",
+    "copy": "Copier",
+    "delete": "Supprimer",
+    "cancel": "Annuler",
+    "back": "Retour",
+    "save": "Enregistrer",
+    "saveFailed": "Impossible d’enregistrer. Votre sélection ou votre brouillon est toujours disponible ; réessayez.",
+    "confirm": "Confirmer",
+    "copySuffix": " (Copie)",
+    "moreOptions": "Plus d’options"
+  },
+  "history": {
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "interrupted": "L’action a changé ; réessayez de l’annuler ou de la rétablir.",
+    "undone": "Action annulée",
+    "redone": "Action rétablie",
+    "actions": "Actions de l’historique"
+  },
+  "storage": {
+    "mainHeading": "Liste de voyage",
+    "checklists": "Stockage des listes",
+    "templates": "Stockage des modèles",
+    "corrupt": "Impossible de lire les données enregistrées. Elles n’ont pas été remplacées. Téléchargez les données d’origine avant de les réparer hors de l’application, puis réessayez.",
+    "unsupported": "Ces données utilisent un format non pris en charge. Elles n’ont pas été remplacées. Téléchargez les données d’origine et ouvrez-les avec une version compatible, puis réessayez.",
+    "unavailable": "Impossible de lire le stockage du navigateur. Vérifiez ses paramètres et réessayez.",
+    "conflict": "Ces données ont été modifiées dans un autre onglet. Votre modification n’a pas été enregistrée ; vérifiez les données les plus récentes avant de réessayer.",
+    "quota": "Le navigateur n’a pas pu enregistrer les données, car l’espace de stockage est plein. Libérez de l’espace et réessayez.",
+    "lock-unavailable": "L’écriture sécurisée n’est pas disponible dans ce contexte. Ouvrez l’application dans un contexte sécurisé et pris en charge.",
+    "writeFailed": "Impossible d’enregistrer la modification. Vérifiez le stockage du navigateur et réessayez.",
+    "undoOtherChecklist": "Modification annulée dans {name}",
+    "redoOtherChecklist": "Modification rétablie dans {name}",
+    "undoOtherChecklistUnknown": "Modification annulée dans une autre liste",
+    "redoOtherChecklistUnknown": "Modification rétablie dans une autre liste",
+    "historyClearedByChange": "L’historique des actions a été effacé, car cette modification ne peut pas encore être annulée.",
+    "dismissHistoryNotice": "Fermer",
+    "savedRefreshFailed": "Votre modification a été enregistrée, mais l’affichage n’a pas pu être actualisé. Réessayez de lire les données au lieu de répéter la modification.",
+    "retry": "Réessayer la lecture",
+    "export": "Télécharger les données d’origine",
+    "exportFailed": "Impossible de télécharger les données d’origine. Vérifiez les autorisations du navigateur et réessayez.",
+    "displacedDraft": "Un brouillon non enregistré a été conservé à la fermeture de son éditeur. Copiez ces valeurs avant de fermer cet avis.",
+    "dismissDraft": "Fermer l’avis de brouillon"
+  },
+  "completion": {
+    "ready": "Tout est prêt pour partir !",
+    "skip": "Passer l’animation"
+  },
+  "sidebar": {
+    "region": "Barre latérale",
+    "title": "Listes",
+    "newChecklist": "Nouvelle liste",
+    "toggle": "Afficher ou masquer la barre latérale"
+  },
+  "topbar": {
+    "closeNav": "Fermer la barre latérale",
+    "toggleNav": "Ouvrir la navigation",
+    "newChecklist": "Nouvelle liste"
+  },
+  "checklist": {
+    "untitled": "Liste sans titre",
+    "name": "Nom de la liste",
+    "deleteConfirm": "Voulez-vous vraiment supprimer cette liste ?",
+    "cannotDeleteLast": "Impossible de supprimer la dernière liste",
+    "defaultName": "Nouvelle liste",
+    "defaultNameFromEmpty": "Nouvelle liste (vide)",
+    "defaultNameFromTemplate": "Nouvelle liste ({name})",
+    "defaultNameFromRecommended": "Nouvelle liste ({name})",
+    "pleaseCreate": "Créez d’abord une liste",
+    "startDate": "Date de début",
+    "endDate": "Date de fin",
+    "dateFrom": "Début",
+    "dateTo": "Fin",
+    "showUnpackedOnly": "Afficher uniquement les articles qui ne sont pas dans les bagages"
+  },
+  "category": {
+    "name": "Nom de la catégorie",
+    "newCategory": "Nouvelle catégorie",
+    "defaultName": "Nouvelle catégorie",
+    "shoppingList": "À acheter",
+    "itemsLeft": "{count} article restant | {count} article restant | {count} articles restants",
+    "expand": "Développer",
+    "collapse": "Réduire",
+    "packAll": "Marquer tous les articles de cette catégorie comme placés dans les bagages",
+    "unpackAll": "Marquer tous les articles de cette catégorie comme non placés dans les bagages"
+  },
+  "item": {
+    "editName": "Modifier le nom",
+    "pending": "À acheter",
+    "name": "Nom de l’article",
+    "newItem": "Nouvel article",
+    "defaultName": "Nouvel article",
+    "togglePacked": "Modifier si l’article est dans les bagages",
+    "markAsPending": "Ajouter à la liste « À acheter »",
+    "markedAsPending": "Dans la liste « À acheter »",
+    "markAsBought": "Marquer comme acheté",
+    "increaseQuantity": "Augmenter la quantité",
+    "decreaseQuantity": "Réduire la quantité"
+  },
+  "progress": {
+    "label": "{completed} / {total}",
+    "percentage": "{percent}%"
+  },
+  "template": {
+    "saveAsTemplate": "Enregistrer comme modèle",
+    "myTemplates": "Mes modèles",
+    "newChecklistFrom": "Créer une liste à partir de",
+    "useTemplate": "Mes modèles",
+    "useRecommended": "Listes recommandées",
+    "useEmpty": "Liste vide",
+    "emptyDescription": "Commencez sans catégorie ni article.",
+    "personalDescription": "Réutilisez l’un de vos modèles enregistrés.",
+    "recommendedDescription": "Choisissez une liste prête à l’emploi adaptée à votre voyage.",
+    "selectTemplate": "Sélectionnez un modèle",
+    "selectRecommendedList": "Choisissez une liste recommandée",
+    "templateName": "Nom du modèle",
+    "categoryCount": "{count} catégorie | {count} catégorie | {count} catégories",
+    "nameRequired": "Saisissez un nom de modèle.",
+    "editingTemplate": "Modification du modèle : {name}",
+    "unsavedTitle": "Modifications non enregistrées",
+    "unsavedDescription": "Enregistrez ou abandonnez vos modifications avant de quitter ce modèle.",
+    "destinationMissing": "Cette option n’est plus disponible. Veuillez en choisir une autre.",
+    "continueEditing": "Continuer la modification",
+    "discardAndLeave": "Abandonner et quitter",
+    "saveAndLeave": "Enregistrer et quitter",
+    "saveChanges": "Enregistrer le modèle",
+    "deleteTemplate": "Supprimer le modèle",
+    "saveTemplateConfirm": "Enregistrer comme modèle",
+    "deleteConfirm": "Voulez-vous vraiment supprimer ce modèle ?",
+    "discardFailedDraftConfirm": "Les modifications du modèle n’ont pas été enregistrées. Abandonner ce brouillon et ouvrir un autre modèle ?",
+    "noTemplates": "Aucun modèle pour le moment",
+    "rename": "Renommer"
+  },
+  "language": {
+    "select": "Langue",
+    "en": "English",
+    "zhTW": "繁體中文",
+    "switchLanguage": "Changer de langue"
+  }
+}

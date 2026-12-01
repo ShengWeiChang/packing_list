@@ -142,7 +142,7 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 - Included recommended lists: General Travel, Business Trip, Hot-Weather Travel, and Cold-Weather Travel.
 - Data design:
   - Locale-independent definitions contain stable recommended list/category/item IDs and membership.
-  - English, Traditional Chinese, and Spanish content files contain display names and descriptions only.
+  - Content files for all seven supported locales contain display names and descriptions only.
   - Reused item IDs allow multiple recommended lists to reference one translated item without duplicating membership rules.
   - Every recommended list covers documents, payment, core clothing, personal care, health, electronics, and travel essentials; it then adds purpose- or climate-specific items instead of activity-specific equipment.
   - The Hot-Weather Travel description explicitly includes island and beach destinations in addition to heat, humidity, and strong sun.
@@ -326,9 +326,9 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 - Purpose: Provide a multi-language interface so users can switch languages with immediate effect, and persist their preference.
 - Key features:
   - Language switcher: Located in the Sidebar as a globe icon and visible label button with a dropdown menu.
-  - Supported languages: English (`en`), Traditional Chinese (`zh-TW`), and Spanish (`es`).
+  - Supported languages: English (`en`), Traditional Chinese (`zh-TW`), Spanish (`es`), Japanese (`ja`), Korean (`ko`), French (`fr`), and Brazilian Portuguese (`pt-BR`).
   - Initial detection and fallback: Prefer a valid saved localStorage setting; otherwise use the first supported browser language in preference order, then default to English (`en`).
-  - Browser language mapping: `zh` and `zh-*` map to `zh-TW`; `en` and `en-*` map to `en`; `es` and `es-*` map to `es`. Unsupported candidates are skipped.
+  - Browser language mapping: `zh` and `zh-*` map to `zh-TW`; `en`, `es`, `ja`, `ko`, and `fr`, including their regional variants, map to their respective base locale; `pt` and all `pt-*` variants, including `pt-PT`, map to `pt-BR`. Unsupported candidates are skipped.
   - Accessibility strings: Assistive texts like button `aria-label`/`title` and the HTML document language follow the current locale.
   - String fallback: Missing keys fall back to English via `fallbackLocale: 'en'`.
 - Flow:
@@ -495,10 +495,18 @@ packing-list/
     ├── locales/                      # Translation files
     │   ├── en.json                   # English strings
     │   ├── es.json                   # Spanish strings
+    │   ├── fr.json                   # French strings
+    │   ├── ja.json                   # Japanese strings
+    │   ├── ko.json                   # Korean strings
+    │   ├── pt-BR.json                # Brazilian Portuguese strings
     │   └── zh-TW.json                # Traditional Chinese strings
     ├── data/                         # Static data
     │   ├── recommendedListContentEn.ts  # English recommended list content
     │   ├── recommendedListContentEs.ts  # Spanish recommended list content
+    │   ├── recommendedListContentFr.ts  # French recommended list content
+    │   ├── recommendedListContentJa.ts  # Japanese recommended list content
+    │   ├── recommendedListContentKo.ts  # Korean recommended list content
+    │   ├── recommendedListContentPtBr.ts # Brazilian Portuguese recommended list content
     │   ├── recommendedListContentZhTw.ts # Traditional Chinese recommended list content
     │   ├── recommendedListDefinitions.ts # Locale-independent recommended list membership
     │   └── recommendedLists.ts          # Locale-aware recommended list resolver
