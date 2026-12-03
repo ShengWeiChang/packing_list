@@ -13,7 +13,7 @@ Created: 2025-09-19
   <div
     :class="[
       'group relative rounded-xl p-3 shadow-md transition-all duration-200 hover:shadow-lg',
-      isCompleted ? 'bg-success-state-bg' : 'bg-white',
+      isCompleted ? 'bg-success-state-bg' : 'bg-bg-primary',
     ]"
     data-testid="category-card"
     :data-category-id="category.id"
@@ -45,7 +45,14 @@ Created: 2025-09-19
                 ? 'border-success-state-border accent-success-state-accent'
                 : 'border-border-color-medium accent-control-accent',
             ]"
-            :style="isCompleted ? { accentColor: 'var(--theme-primary)' } : {}"
+            :style="
+              isCompleted
+                ? {
+                    accentColor: 'var(--progress-fill)',
+                    '--checkbox-accent': 'var(--progress-fill)',
+                  }
+                : {}
+            "
             @change="toggleCategoryPacked"
             @click.stop
             @mousedown.stop

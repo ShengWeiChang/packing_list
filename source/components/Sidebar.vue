@@ -12,7 +12,7 @@ Created: 2025-09-19
 <template>
   <aside
     :class="[
-      'flex flex-col border-r border-border-color-light bg-white p-2 transition-all duration-300 ease-in-out',
+      'flex flex-col border-r border-border-color-light bg-bg-primary p-2 transition-all duration-300 ease-in-out',
       isMobile ? 'h-full' : 'h-dvh',
       // Mobile: overlay drawer when expanded, hidden when collapsed
       isMobile
@@ -231,6 +231,27 @@ Created: 2025-09-19
       data-testid="sidebar-language-settings"
       @focusout="handleSettingsFocusOut"
     >
+      <button
+        class="touch-target flex w-full items-center overflow-hidden whitespace-nowrap rounded-lg transition-colors duration-200 hover:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-interactive-focus"
+        :class="[isExpanded || isMobile ? 'pr-4' : '']"
+        :aria-label="controlTheme === 'dark' ? $t('theme.switchLight') : $t('theme.switchDark')"
+        :title="controlTheme === 'dark' ? $t('theme.switchLight') : $t('theme.switchDark')"
+        data-sidebar-control
+        data-testid="sidebar-theme-button"
+        @click="toggleTheme"
+      >
+        <span class="shrink-0 p-3 text-secondary">
+          <AppIcon
+            :name="controlTheme === 'dark' ? 'themeLight' : 'themeDark'"
+            size="navigation"
+          />
+        </span>
+        <span
+          class="truncate text-lg text-secondary transition-opacity duration-300 ease-in-out md:text-base"
+          :aria-hidden="!isExpanded && !isMobile"
+          >{{ controlTheme === 'dark' ? $t('theme.light') : $t('theme.dark') }}</span
+        >
+      </button>
       <div class="relative">
         <button
           ref="templatesButtonRef"
@@ -259,7 +280,7 @@ Created: 2025-09-19
         </button>
         <div
           v-if="showTemplatesMenu"
-          class="absolute bottom-full z-50 mb-2 rounded-md border border-border-color-light bg-white py-1 shadow-lg"
+          class="absolute bottom-full z-50 mb-2 rounded-md border border-border-color-light bg-bg-primary py-1 shadow-lg"
           :class="isExpanded || isMobile ? 'left-0 w-full' : 'left-full ml-2 w-52'"
           data-testid="sidebar-templates-dropdown"
         >
@@ -315,7 +336,7 @@ Created: 2025-09-19
         <!-- Language Dropdown Menu -->
         <div
           v-if="showLanguageMenu"
-          class="absolute bottom-full z-50 mb-2 rounded-md border border-border-color-light bg-white py-1 shadow-lg"
+          class="absolute bottom-full z-50 mb-2 rounded-md border border-border-color-light bg-bg-primary py-1 shadow-lg"
           :class="isExpanded || isMobile ? 'left-0 w-full' : 'left-full ml-2 w-52'"
           data-testid="sidebar-language-dropdown"
         >
@@ -356,6 +377,7 @@ import type { PropType } from 'vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useTheme } from '../composables/useTheme';
 import { useTouchLayout } from '../composables/useTouchLayout';
 import { AVAILABLE_LANGUAGES, setLocale } from '../i18n';
 import type { ChecklistDTO } from '../models/contracts';
@@ -440,6 +462,8 @@ const emit = defineEmits<{
 // ------------------------------------------------------------------------------
 // States
 // ------------------------------------------------------------------------------
+
+const { controlTheme, toggleTheme } = useTheme();
 
 // Settings menu state
 const showLanguageMenu = ref(false);

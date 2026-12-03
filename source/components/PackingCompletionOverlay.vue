@@ -290,8 +290,8 @@ onUnmounted(() => {
 }
 
 .packing-completion-overlay__skip {
-  background: var(--text-primary);
-  border: 1px solid var(--text-primary);
+  background: #212121;
+  border: 1px solid #212121;
   border-radius: 999px;
   color: white;
   cursor: pointer;
@@ -415,7 +415,7 @@ onUnmounted(() => {
 }
 
 .packing-completion-overlay__sticker-date {
-  color: var(--text-secondary);
+  color: #646464;
   font-size: clamp(0.55rem, 0.8vw, 0.7rem);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
@@ -424,7 +424,7 @@ onUnmounted(() => {
 }
 
 .packing-completion-overlay__sticker-copy strong {
-  color: var(--text-primary);
+  color: #212121;
   font-size: clamp(0.7rem, 1.1vw, 0.9rem);
   overflow: hidden;
   text-overflow: ellipsis;

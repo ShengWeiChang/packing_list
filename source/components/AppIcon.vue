@@ -41,9 +41,11 @@ import {
   Globe,
   Menu,
   Minus,
+  Moon,
   Pencil,
   Plus,
   Redo2,
+  Sun,
   Trash2,
   Undo2,
 } from '@lucide/vue';
@@ -74,6 +76,8 @@ const icons = {
   menu: Menu,
   saveTemplate: FilePlus2,
   templateLibrary: Files,
+  themeDark: Moon,
+  themeLight: Sun,
 };
 
 const sizeClasses = {
@@ -121,6 +125,8 @@ const props = defineProps({
         'redo',
         'saveTemplate',
         'templateLibrary',
+        'themeDark',
+        'themeLight',
       ].includes(value),
   },
   size: {

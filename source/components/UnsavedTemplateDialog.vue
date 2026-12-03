@@ -5,7 +5,7 @@
   >
     <div
       ref="dialog"
-      class="mx-4 w-full max-w-sm overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+      class="mx-4 w-full max-w-sm overflow-y-auto rounded-xl bg-bg-primary p-6 shadow-xl"
       style="max-height: calc(100% - 2rem)"
       role="dialog"
       aria-modal="true"

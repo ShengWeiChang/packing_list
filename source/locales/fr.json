@@ -137,5 +137,11 @@
     "en": "English",
     "zhTW": "繁體中文",
     "switchLanguage": "Changer de langue"
+  },
+  "theme": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "switchLight": "Passer au mode clair",
+    "switchDark": "Passer au mode sombre"
   }
 }

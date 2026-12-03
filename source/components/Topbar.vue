@@ -11,7 +11,7 @@ Created: 2025-09-19
 
 <template>
   <header
-    class="flex w-full items-center justify-between border-b border-border-color-light bg-white px-3 py-2 md:hidden"
+    class="flex w-full items-center justify-between border-b border-border-color-light bg-bg-primary px-3 py-2 md:hidden"
     :class="['sticky top-0 z-30', hidden ? 'pointer-events-none' : '']"
     :inert="hidden || undefined"
     :style="{ transform: `translateY(-${offset}px)` }"

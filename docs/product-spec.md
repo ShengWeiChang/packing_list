@@ -545,7 +545,9 @@ Notes:
 
 #### Color System
 
-The application uses a centralized color management system with semantic naming:
+The sidebar sun/moon control switches between light and dark. The initial mode follows the system; an explicit choice is stored locally and synchronized across open tabs. All theme colors share the approved 500ms day/night progress, including surfaces, text and borders. The sidebar icon and label change together when the visible palette crosses its midpoint; reversing starts from the visible colors, and reduced motion switches immediately. Checked checkbox fills match the progress bars, with contrasting checkmarks.
+
+The application uses a centralized color management system with semantic naming; the values below describe the light theme:
 
 **Text Colors:**
 
@@ -573,7 +575,7 @@ The application uses a centralized color management system with semantic naming:
 
 **Implementation:**
 
-- Single Source of Truth: All colors defined in `source/utils/constants.ts` (`THEME_COLORS` object)
+- Color sources: Light colors are defined in `source/utils/constants.ts` (`THEME_COLORS`); the managed dark palette is defined in `scripts/cssVars.js`.
 - Build Pipeline: `npm run build:css-vars` generates CSS variables in `source/index.css`; `npm run check:css-vars` checks consistency without writing.
 - Usage:
   - CSS: `var(--text-primary)`, `var(--bg-primary)`, `var(--theme-primary)`

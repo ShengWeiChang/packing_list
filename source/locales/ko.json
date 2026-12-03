@@ -137,5 +137,11 @@
     "en": "English",
     "zhTW": "繁體中文",
     "switchLanguage": "언어 변경"
+  },
+  "theme": {
+    "light": "라이트",
+    "dark": "다크",
+    "switchLight": "라이트 모드로 전환",
+    "switchDark": "다크 모드로 전환"
   }
 }

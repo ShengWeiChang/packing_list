@@ -1,6 +1,8 @@
 /* Focused real-touch gestures for long-press drag activation. */
 import { expect } from '@playwright/test';
 
+import { waitForLayoutMotion } from './layoutMotionHelpers.js';
+
 /**
  * Hold with early finger movement, then check whether dragging can start.
  * @param {import('@playwright/test').Page} page - Browser page.
@@ -10,6 +12,17 @@ import { expect } from '@playwright/test';
  */
 export async function checkTouchHold(page, client, target, { jitter = 2, shouldDrag = true } = {}) {
   await target.scrollIntoViewIfNeeded();
+  await waitForLayoutMotion(page);
+  // Sortable ignores a new hold while a cancelled drag is still animating home.
+  await expect
+    .poll(() =>
+      target.evaluate((element) => {
+        for (let ancestor = element; ancestor; ancestor = ancestor.parentElement)
+          if (ancestor.animated) return true;
+        return false;
+      })
+    )
+    .toBe(false);
   const box = await target.boundingBox();
   const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const gesture = await page.evaluateHandle(() => {

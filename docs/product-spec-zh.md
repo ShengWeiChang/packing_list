@@ -545,7 +545,9 @@ packing-list/
 
 #### Color System 配色系統
 
-應用程式使用集中式顏色管理系統，採用語義化命名：
+側欄日／月按鈕可切換淺色和深色模式。初始模式跟隨系統；手動選擇儲存在本機，並同步至其他開啟的分頁。所有主題色依已確認的 500ms 日夜進度同步漸變，包括背景、文字與邊線。側欄圖示與字樣在可見色票跨過中點時一起切換；反向切換由當下顏色接續，減少動態效果時立即切換。已勾選 checkbox 的底色與進度條一致，勾號保留清楚對比。
+
+應用程式使用集中式顏色管理系統，採用語義化命名；以下數值為淺色主題：
 
 **文字色：**
 
@@ -573,7 +575,7 @@ packing-list/
 
 **實作方式：**
 
-- 單一資料來源：所有顏色定義於 `source/utils/constants.ts`（`THEME_COLORS` 物件）
+- 顏色來源：淺色定義於 `source/utils/constants.ts`（`THEME_COLORS`）；受管理的深色色票定義於 `scripts/cssVars.js`。
 - 建置流程：執行 `npm run build:css-vars` 會在 `source/index.css` 生成 CSS 變數；`npm run check:css-vars` 不寫檔即可檢查一致性。
 - 使用方式：
   - CSS: `var(--text-primary)`、`var(--bg-primary)`、`var(--theme-primary)`

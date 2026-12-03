@@ -18,7 +18,7 @@ Created: 2026-10-13
   >
     <form
       ref="dialogRef"
-      class="mx-4 w-full max-w-sm overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+      class="mx-4 w-full max-w-sm overflow-y-auto rounded-xl bg-bg-primary p-6 shadow-xl"
       style="max-height: calc(100% - 2rem)"
       role="dialog"
       tabindex="-1"
@@ -39,7 +39,7 @@ Created: 2026-10-13
         ref="nameInput"
         v-model="name"
         :disabled="saving"
-        class="mt-1 w-full rounded-lg border border-border-color-light px-3 py-2 text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-interactive-focus"
+        class="mt-1 w-full rounded-lg border border-border-color-light bg-bg-primary px-3 py-2 text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-interactive-focus"
         maxlength="100"
         type="text"
         :aria-label="$t('template.templateName')"

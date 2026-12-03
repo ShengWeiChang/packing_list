@@ -28,10 +28,13 @@ Created: 2025-09-19
   /* Background Colors */
   --bg-primary: #ffffff;
   --bg-secondary: #f8fafc;
+  --page-surface: #f9fafb;
+  --inverse-surface: #212121;
 
   /* Theme/Brand Colors */
   --theme-primary: #2f6b46;
   --theme-secondary: #d3e3db;
+  --progress-fill: #2f6b46;
 
   /* Drag & Drop Colors */
   --ghost-background: #f3f4f6;
@@ -69,6 +72,8 @@ Created: 2025-09-19
   --control-bg: #f3f4f6;
   --control-hover: #e5e7eb;
   --control-accent: #4b5563;
+  --checkbox-border: #767676;
+  --checkbox-indicator: #ffffff;
 
   /* State - Success/Complete Colors */
   --success-bg: #f0fdf4;
@@ -82,18 +87,126 @@ Created: 2025-09-19
 
   /* State - Danger/Delete Colors */
   --danger-text: #dc2626;
+  --danger-button-bg: #dc2626;
   --danger-bg: #fef2f2;
   --danger-focus: #ef4444;
   /* END GENERATED THEME COLORS */
 }
 
+/* BEGIN GENERATED DARK THEME */
+:root[data-theme='dark'] {
+  --text-primary: #ededed;
+  --text-secondary: #b6b6b8;
+  --bg-primary: #27292c;
+  --bg-secondary: #18191b;
+  --page-surface: #18191b;
+  --inverse-surface: #303a33;
+  --theme-primary: #2f6b46;
+  --theme-secondary: #3b4640;
+  --progress-fill: #83c791;
+  --ghost-background: #34373a;
+  --ghost-border: #85898c;
+  --drop-zone: #303b3e;
+  --shadow-light: rgba(0, 0, 0, 0.2);
+  --shadow-medium: rgba(0, 0, 0, 0.35);
+  --shadow-success: rgba(34, 197, 94, 0.3);
+  --shadow-success-light: rgba(34, 197, 94, 0.2);
+  --success: #83c791;
+  --pending: #37312d;
+  --pending-foreground: #edc4a3;
+  --pending-accent: #f6b87c;
+  --pending-button: #c65e12;
+  --overlay: rgba(0, 0, 0, 0.65);
+  --interactive-focus: #85baff;
+  --interactive-hover: #373a3d;
+  --interactive-hover-light: #33383a;
+  --interactive-hover-dark: #45494c;
+  --border-light: #43454a;
+  --border-medium: #606368;
+  --border-dark: #85898c;
+  --control-bg: #383a3d;
+  --control-hover: #484b4f;
+  --control-accent: #c4c6c8;
+  --checkbox-border: #a5a8ac;
+  --checkbox-indicator: #27292c;
+  --success-bg: #283a2e;
+  --success-attention: #344a3a;
+  --success-control-hover: #405749;
+  --success-text: #87d99b;
+  --success-text-dark: #98dea9;
+  --success-border: #668e70;
+  --success-accent: #83c791;
+  --success-text-complete: #c1e5c8;
+  --danger-text: #ff8b8b;
+  --danger-button-bg: #b32f2f;
+  --danger-bg: #422c2c;
+  --danger-focus: #ff8b8b;
+}
+/* END GENERATED DARK THEME */
+
 /* ============================================================================
  * Base Styles
  * ============================================================================ */
 
+html[data-theme] {
+  background-color: var(--page-surface);
+}
+
 body {
-  background-color: var(--bg-secondary);
+  background-color: var(--page-surface);
   color: var(--text-primary);
+}
+
+/* One shared palette clock owns colors; existing layout/opacity motion stays independent. */
+:root.theme-transitioning .transition-all {
+  transition-property: transform, opacity, width, height, filter;
+}
+
+:root.theme-transitioning .transition-colors,
+:root.theme-transitioning .transition-shadow {
+  transition-property: none;
+}
+
+/* Transparent checkbox surfaces follow the category throughout a theme change. */
+input[type='checkbox'] {
+  appearance: none;
+  background-color: transparent;
+  border: 1px solid var(--checkbox-border);
+  border-radius: 3px;
+  display: inline-grid;
+  place-content: center;
+}
+
+input[type='checkbox']:checked,
+input[type='checkbox']:indeterminate {
+  background-color: var(--checkbox-accent, var(--control-accent));
+  border-color: var(--checkbox-accent, var(--control-accent));
+}
+
+input[type='checkbox']:checked::before {
+  color: var(--checkbox-indicator);
+  content: '✓';
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+input[type='checkbox']:indeterminate::before {
+  background: var(--checkbox-indicator);
+  content: '';
+  height: 2px;
+  width: 9px;
+}
+
+@media (forced-colors: active) {
+  input[type='checkbox'] {
+    appearance: auto;
+  }
+
+  input[type='checkbox']:checked::before,
+  input[type='checkbox']:indeterminate::before {
+    content: none;
+  }
 }
 
 /* ============================================================================
@@ -125,4 +238,12 @@ body {
     min-height: 44px;
     align-items: center;
   }
+}
+
+.bg-primary {
+  background-color: var(--inverse-surface) !important;
+}
+
+.bg-danger-text {
+  background-color: var(--danger-button-bg);
 }

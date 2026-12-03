@@ -14,13 +14,13 @@ Applies to this project's stack: Vue 3 + Vite + Vitest + @vue/test-utils + Playw
 
 | Metric             | Value  |
 | ------------------ | ------ |
-| Total tests        | 984    |
-| Unit tests         | 391    |
+| Total tests        | 999    |
+| Unit tests         | 396    |
 | Component tests    | 340    |
-| E2E tests          | 253    |
-| Line coverage      | 87.87% |
-| Statement coverage | 85.95% |
-| Branch coverage    | 76.65% |
+| E2E tests          | 263    |
+| Line coverage      | 87.62% |
+| Statement coverage | 85.61% |
+| Branch coverage    | 76.3%  |
 | Pass rate          | 100%   |
 
 ## 2. Test Architecture
@@ -29,30 +29,32 @@ Applies to this project's stack: Vue 3 + Vite + Vitest + @vue/test-utils + Playw
 
 | Layer     | Tool                           | Tests | Purpose                                            |
 | --------- | ------------------------------ | ----- | -------------------------------------------------- |
-| Unit      | Vitest                         | 391   | Pure logic in models, services, composables, utils |
+| Unit      | Vitest                         | 396   | Pure logic in models, services, composables, utils |
 | Component | Vitest + @vue/test-utils       | 340   | Vue component rendering, events, state             |
-| E2E       | Playwright + Chromium / WebKit | 253   | Full user flows in browser engines                 |
+| E2E       | Playwright + Chromium / WebKit | 263   | Full user flows in browser engines                 |
 
 ### Platform Verification Matrix
 
 | Where                   | Unit / Component                                      | E2E                                                                                                   | How                                                                                                                   |
 | ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Local macOS             | All 391 Unit and 340 Component tests can run locally. | All 253 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
-| Local Linux container   | All 391 Unit and 340 Component tests.                 | All 253 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
+| Local macOS             | All 396 Unit and 340 Component tests can run locally. | All 263 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
+| Local Linux container   | All 396 Unit and 340 Component tests.                 | All 263 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
 | GitHub Linux CI         | Node container/report contract tests.                 | Six shared Chromium core smoke cases.                                                                 | `sh scripts/ci-container.sh smoke` runs in Docker on each PR.                                                         |
-| GitHub Windows runner   | All 391 Unit and 340 Component tests.                 | All 253 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
-| GitHub macOS runner     | All 391 Unit and 340 Component tests.                 | All 253 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
+| GitHub Windows runner   | All 396 Unit and 340 Component tests.                 | All 263 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
+| GitHub macOS runner     | All 396 Unit and 340 Component tests.                 | All 263 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
 | Android and iOS devices | Not applicable.                                       | No tests on mobile devices; Chromium and WebKit emulate mobile viewports and some touch interactions. | Browser emulation does not provide a mobile operating system.                                                         |
 
 The PR checks `macos-full` and `windows-full` run the full gates; `linux-smoke` runs the six shared core cases. Each full gate uploads available test reports, failure attachments, checkout metadata and Playwright browser versions in its own artifact. Linux smoke does not include the edit-while-dragging regression; use the focused or full container command below to check that scenario on Linux. A separate failure-artifact probe runs when workflows, Docker, test scripts, dependency manifests, patches or Playwright configuration change. Its path filters are maintained in `.github/workflows/failure-artifact-probe.yml`; the workflow can also be run manually after it exists on the default branch. The probe checks a controlled failure and attachment upload, not product behavior. When renaming platform checks, verify the new checks run and update GitHub required status checks; do not make the path-filtered probe globally required.
 
 The Linux smoke uses a fixed list and execution report to reject missing, extra, skipped, flaky or runner-error cases. `node scripts/windowsSmoke.js` can exercise the same six cases locally; its result belongs to the host OS. Each platform job uploads available checkout metadata and diagnostics to a separate artifact.
 
-The 253 E2E executions are 243 in Chromium, 6 selected core cases in Playwright WebKit (`webkit-core`), and 4 responsive cases in Playwright WebKit (`webkit-rwd`). A source case executed in multiple projects counts once per execution. Chromium runs the general E2E baseline, including the same four responsive cases; WebKit adds the selected core and responsive checks, not the full Chromium suite. Playwright Chromium and WebKit are not branded Google Chrome or native Safari.
+The 263 E2E executions are 253 in Chromium, 6 selected core cases in Playwright WebKit (`webkit-core`), and 4 responsive cases in Playwright WebKit (`webkit-rwd`). A source case executed in multiple projects counts once per execution. Chromium runs the general E2E baseline, including the same four responsive cases; WebKit adds the selected core and responsive checks, not the full Chromium suite. Playwright Chromium and WebKit are not branded Google Chrome or native Safari.
 
 The six core cases cover item creation, editing, quantity, pending and packed status, reload and deletion; two viewport sizes for date editing; storage failure and draft recovery; keyboard menu focus; and mouse sorting with reload. Five are selected existing cases and one joins an item lifecycle that previously lacked complete reload evidence. The four responsive cases cover touch-emulated actions, short dialogs and dates, tablet layout, and short mobile navigation.
 
 Unit and Component tests run in Vitest's Node/jsdom environment, not in the actual browser or operating system UI. The full feature gate also checks formatting, lint, generated colors, TypeScript, inventory and production build. Node container/report contract tests run separately through the Linux container entrypoint and are not included in the test total. The totals and platform counts describe the current test inventory.
+
+Touch-hold helpers wait for finite layout motion and Sortable return animations to settle before measuring coordinates and starting another raw hold. Drag activation and action-button exclusion assertions remain unchanged.
 
 ### Toolchain
 
@@ -93,7 +95,8 @@ tests/
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 391 tests
+├── unit-tests/                          # 396 tests
+│   ├── useTheme.test.js                  # 4 tests
 │   ├── data/                            # 19  tests
 │   │   └── recommendedLists.test.js        # 19  tests
 │   ├── models/                          # 40  tests
@@ -121,11 +124,11 @@ tests/
 │       ├── order.test.js                #  8  tests
 │       ├── dragDrop.test.js             #  2  tests
 │       └── focusEditingInput.test.js     #  3  tests
-│   └── scripts/                         # 23 tests
+│   └── scripts/                         # 24 tests
 │       ├── candidateFingerprint.test.js #  2  tests
 │       ├── checkTypeScriptScope.test.js #  8  tests
 │       ├── eslintTypeScript.test.js     #  2  tests
-│       ├── cssVars.test.js              #  5  tests
+│       ├── cssVars.test.js              #  6  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
 ├── component-tests/                     # 340 tests
@@ -147,7 +150,7 @@ tests/
 │   ├── TemplateEditor.test.js           # 16  tests
 │   └── SaveTemplateDialog.test.js       # 10  tests
 │
-└── end2end-tests/                       # 253 tests
+└── end2end-tests/                       # 263 tests
     ├── touchDragHelpers.js              # Hold-motion and native-scroll gestures
     ├── mobile-workflow.spec.js          # 10  tests
     ├── rwd-phone.spec.js                #  8  tests
@@ -156,6 +159,7 @@ tests/
     ├── sidebar-presentation.spec.js     #  12  tests
     ├── item-packing.spec.js             # 10  tests
     ├── language-switch.spec.js          # 15  tests
+    ├── theme-switch.spec.js             # 10 tests
     ├── app-loading.spec.js              #  5  tests
     ├── checklist-management.spec.js     #  6  tests
     ├── category-crud.spec.js            #  3  tests
@@ -197,10 +201,10 @@ Validation: Local `npm run test:inventory` executes Vitest and Playwright, then 
 
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
-| scripts/     | 83.16%     | 73.33% | 82.59% |
+| scripts/     | 83.97%     | 74.47% | 83.39% |
 | source/      | 75.63%     | 65.83% | 79.48% |
-| components/  | 81.36%     | 73.74% | 84.04% |
-| composables/ | 96.32%     | 88.56% | 97.3%  |
+| components/  | 81.33%     | 73.56% | 84.01% |
+| composables/ | 92.71%     | 83.74% | 94.49% |
 | i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
 | services/    | 95.04%     | 85.17% | 95.41% |
@@ -217,7 +221,7 @@ Validation: Local `npm run test:inventory` executes Vitest and Playwright, then 
 | ProgressBar.vue              | 100%       | 100%   | 8     |
 | Topbar.vue                   | 57.14%     | 57.14% | 2     |
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
-| Sidebar.vue                  | 82.41%     | 84.06% | 36    |
+| Sidebar.vue                  | 82.17%     | 83.78% | 36    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
 | Category.vue                 | 80%        | 83.48% | 32    |
 | Checklist.vue                | 71.98%     | 75.55% | 46    |
@@ -323,7 +327,7 @@ This project uses three layers to balance speed and reliability.
 
 ## 8. Complete Test Inventory
 
-### 8.1 Unit Tests (391 tests)
+### 8.1 Unit Tests (396 tests)
 
 #### 8.1.1 Models (40 tests)
 
@@ -850,7 +854,7 @@ This project uses three layers to balance speed and reliability.
 | 1   | rejects explicit any in a TypeScript application component              | Prevent explicit any in typed application scripts |
 | 2   | parses typed Vue props without applying JavaScript undefined-name rules | Allow TS types without false JS diagnostics       |
 
-##### 8.1.7.5 cssVars.test.js (5 tests)
+##### 8.1.7.5 cssVars.test.js (6 tests)
 
 | #   | Test                                                                                       | What it verifies                            |
 | --- | ------------------------------------------------------------------------------------------ | ------------------------------------------- |
@@ -859,6 +863,16 @@ This project uses three layers to balance speed and reliability.
 | 3   | rejects unsupported, duplicate, missing, and ungrouped source entries                      | Unsupported and inconsistent source entries |
 | 4   | protects manual CSS outside the marked region and fails for missing markers                | CSS region preservation and markers         |
 | 5   | CLI check is read-only and returns a useful failure for a drifted fixture                  | Read-only check and CLI regeneration        |
+| 6   | rejects missing, modified or duplicated managed dark theme declarations                    | Managed dark theme validation               |
+
+#### 8.1.8 useTheme.test.js (4 tests)
+
+| #   | Test                                                                     |
+| --- | ------------------------------------------------------------------------ |
+| 1   | follows system changes until a manual choice is made                     |
+| 2   | falls back to system for corrupt saved values                            |
+| 3   | retains session selection if storage writes fail                         |
+| 4   | reads the latest preference on storage events and does not write it back |
 
 ### 8.2 Component Tests (340 tests)
 
@@ -1287,7 +1301,7 @@ This project uses three layers to balance speed and reliability.
 | 6   | preserves vuedraggable add/remove semantics for touchend                      | Completed touch cross-list add/remove                         |
 | 7   | preserves vuedraggable add/remove semantics for drop                          | Completed mouse cross-list add/remove                         |
 
-### 8.3 E2E Tests (253 tests)
+### 8.3 E2E Tests (263 tests)
 
 #### 8.3.1 app-loading.spec.js (5 tests)
 
@@ -1661,3 +1675,18 @@ This project uses three layers to balance speed and reliability.
 | 14  | keyboard focus keeps the mobile topbar visible while scrolling                               |
 | 15  | failed checklist deletion is visible and dismissible inside mobile sidebar                   |
 | 16  | touch scrolling hides and reveals the topbar after closing the drawer                        |
+
+#### 8.3.25 theme-switch.spec.js (10 tests)
+
+| #   | Test                                                                  |
+| --- | --------------------------------------------------------------------- |
+| 1   | follows system until the user chooses a theme and retains that choice |
+| 2   | synchronizes preferences across tabs without changing checklist data  |
+| 3   | switches theme in the mobile drawer with reduced motion               |
+| 4   | keeps the collapsed theme control reachable by keyboard and pointer   |
+| 5   | moves surfaces text and borders together and respects reduced motion  |
+| 6   | uses the system theme when reading the saved preference fails         |
+| 7   | keeps completion artwork legible during cross-tab theme changes       |
+| 8   | keeps checkbox surfaces in sync and preserves forced-color states     |
+| 9   | settles on the latest choice during rapid toggles                     |
+| 10  | switches without requiring the view transition API                    |
