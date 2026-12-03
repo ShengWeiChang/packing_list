@@ -94,6 +94,14 @@ provider-specific copies unless a future host demonstrably requires one.
 
 ## Project Skill Routing
 
+- For needs exploration, architecture or technology selection, or an explicit
+  request to grill or stress-test an idea, read and use
+  `.agents/skills/decision-discovery/SKILL.md` before proposing a settled design.
+  It owns iterative interviews and recoverable decision records; use it directly
+  for discussion-only requests and within `$feature-workflow` discovery when
+  material decisions remain. On continuation, find and read the relevant
+  `plans/*-decisions-zh.md` record before asking more questions. Do not require
+  the user to remember a skill name or repeat previously recorded answers.
 - For every feature request, bug fix, or behavior change, use
   `$feature-workflow` from read-only discovery through handoff. Do this even
   when the user gives only a short description.

@@ -10,6 +10,7 @@
 - **Progress visualization** — Real-time packing progress with visual indicators
 - **i18n support** — English, Traditional Chinese, Spanish, Japanese, Korean, French, and Portuguese
 - **Responsive design** — Touch item actions and desktop hover controls
+- **Light and dark appearance** — Follow the system initially, then keep your manual choice
 - **Accessibility features** — Keyboard operation and labelled controls
 - **Offline-first** — Local storage with cross-tab synchronization
 

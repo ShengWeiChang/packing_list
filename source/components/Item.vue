@@ -15,7 +15,7 @@ Created: 2025-09-19
     ref="itemRoot"
     :class="[
       'group cursor-grab rounded-md px-0 py-0.5 transition-all duration-200',
-      categoryCompleted ? 'bg-success-state-bg text-success-state-complete' : 'bg-white',
+      categoryCompleted ? 'bg-success-state-bg text-success-state-complete' : 'bg-bg-primary',
       isDragging ? 'scale-105 cursor-grabbing opacity-50 shadow-lg' : '',
       { 'touch-item': touchPresentation },
       { 'desktop-item-inset': !touchControls },
@@ -51,7 +51,11 @@ Created: 2025-09-19
               ? 'border-success-state-border accent-success-state-accent'
               : 'border-border-color-medium accent-control-accent',
           ]"
-          :style="isItemPacked ? { accentColor: 'var(--theme-primary)' } : {}"
+          :style="
+            isItemPacked
+              ? { accentColor: 'var(--progress-fill)', '--checkbox-accent': 'var(--progress-fill)' }
+              : {}
+          "
           @change="handlePackedChange"
         />
       </label>

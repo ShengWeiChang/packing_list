@@ -62,6 +62,8 @@ export const THEME_COLORS = {
 
   bgPrimary: 'rgba(255, 255, 255, 1)', // Primary background - white (cards, sidebar)
   bgSecondary: 'rgba(248, 250, 252, 1)', // Secondary background - light gray (page background)
+  pageSurface: 'rgba(249, 250, 251, 1)', // Existing body background (gray-50)
+  inverseSurface: 'rgba(33, 33, 33, 1)', // White-on-dark notifications
 
   // ============================================================================
   // Theme/Brand Colors
@@ -69,6 +71,7 @@ export const THEME_COLORS = {
 
   themePrimary: 'rgba(47, 107, 70, 1)', // Primary brand color - dark forest green #2f6b46 (progress bar)
   themeSecondary: 'rgba(211, 227, 219, 1)', // Secondary brand color - light grayish green #d3e3db (progress bar background)
+  progressFill: 'rgba(47, 107, 70, 1)', // Progress fill remains distinct from button backgrounds
 
   // ============================================================================
   // Drag & Drop Colors
@@ -128,6 +131,8 @@ export const THEME_COLORS = {
   controlBg: 'rgba(243, 244, 246, 1)', // Control background #f3f4f6 (gray-100)
   controlHover: 'rgba(229, 231, 235, 1)', // Control hover #e5e7eb (gray-200)
   controlAccent: 'rgba(75, 85, 99, 1)', // Control accent #4b5563 (gray-600)
+  checkboxBorder: 'rgba(118, 118, 118, 1)', // Unchecked checkbox outline
+  checkboxIndicator: 'rgba(255, 255, 255, 1)', // Checked and mixed checkbox marks
 
   // ============================================================================
   // State Colors - Success/Complete (Green theme)
@@ -147,6 +152,7 @@ export const THEME_COLORS = {
   // ============================================================================
 
   dangerText: 'rgba(220, 38, 38, 1)', // Danger text #dc2626 (red-600)
+  dangerButtonBg: 'rgba(220, 38, 38, 1)', // Danger button background
   dangerBg: 'rgba(254, 242, 242, 1)', // Danger background #fef2f2 (red-50)
   dangerFocus: 'rgba(239, 68, 68, 1)', // Danger focus #ef4444 (red-500)
 };

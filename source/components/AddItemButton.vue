@@ -19,8 +19,8 @@ Created: 2025-09-19
       categoryCompleted
         ? 'bg-success-state-bg'
         : suppressDragHover
-          ? 'bg-white'
-          : 'bg-white hover:bg-interactive-hover',
+          ? 'bg-bg-primary'
+          : 'bg-bg-primary hover:bg-interactive-hover',
       { '!py-0 !pl-0': touchControls },
     ]"
     @click="$emit('click')"

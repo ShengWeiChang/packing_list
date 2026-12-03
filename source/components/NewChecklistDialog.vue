@@ -22,7 +22,7 @@ Created: 2026-10-13
     <!-- Dialog -->
     <div
       ref="dialogRef"
-      class="mx-4 w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+      class="mx-4 w-full max-w-md overflow-y-auto rounded-xl bg-bg-primary p-6 shadow-xl"
       style="max-height: calc(100% - 2rem)"
       role="dialog"
       tabindex="-1"

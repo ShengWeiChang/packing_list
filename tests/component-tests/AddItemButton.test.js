@@ -60,7 +60,7 @@ describe('AddItemButton', () => {
     it('should apply default background when category is not completed', () => {
       const wrapper = createWrapper({ categoryCompleted: false });
       const button = wrapper.find('button');
-      expect(button.classes()).toContain('bg-white');
+      expect(button.classes()).toContain('bg-bg-primary');
     });
   });
 

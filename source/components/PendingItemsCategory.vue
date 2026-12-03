@@ -14,7 +14,7 @@ Created: 2025-11-01
   <div
     v-if="pendingItems.length > 0"
     class="group rounded-xl p-3 shadow-md transition-all duration-200 hover:shadow-lg"
-    :style="{ backgroundColor: THEME_COLORS.pending }"
+    :style="{ backgroundColor: 'var(--pending)' }"
     data-testid="pending-items-category"
   >
     <!-- Header -->
@@ -22,7 +22,7 @@ Created: 2025-11-01
       <div class="grow">
         <h3
           class="cursor-pointer rounded p-1 text-xl font-semibold text-primary"
-          :style="{ color: THEME_COLORS.pendingForeground }"
+          :style="{ color: 'var(--pending-foreground)' }"
         >
           {{ $t('category.shoppingList') }}
         </h3>
@@ -31,7 +31,7 @@ Created: 2025-11-01
       <!-- Item count (replaces overflow menu) -->
       <span
         class="font-medium"
-        :style="{ color: THEME_COLORS.pendingAccent }"
+        :style="{ color: 'var(--pending-accent)' }"
       >
         {{ $t('category.itemsLeft', pendingItems.length) }}
       </span>
@@ -102,7 +102,6 @@ import { computed } from 'vue';
 
 import type { ItemDTO } from '../models/contracts';
 import { Item } from '../models/Item';
-import { THEME_COLORS } from '../utils/constants';
 import AppIcon from './AppIcon.vue';
 
 // ------------------------------------------------------------------------------

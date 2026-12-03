@@ -14,13 +14,13 @@
 
 | Metric                        | Value  |
 | ----------------------------- | ------ |
-| Total tests 總測試數          | 984    |
-| Unit tests 單元測試           | 391    |
+| Total tests 總測試數          | 999    |
+| Unit tests 單元測試           | 396    |
 | Component tests 組件測試      | 340    |
-| E2E tests E2E 測試            | 253    |
-| Line coverage 行覆蓋率        | 87.87% |
-| Statement coverage 語句覆蓋率 | 85.95% |
-| Branch coverage 分支覆蓋率    | 76.65% |
+| E2E tests E2E 測試            | 263    |
+| Line coverage 行覆蓋率        | 87.62% |
+| Statement coverage 語句覆蓋率 | 85.61% |
+| Branch coverage 分支覆蓋率    | 76.3%  |
 | Pass rate 測試通過率          | 100%   |
 
 ## 2. Test Architecture 測試架構
@@ -29,30 +29,32 @@
 
 | Layer     | Tool                           | Tests | Purpose                                     |
 | --------- | ------------------------------ | ----- | ------------------------------------------- |
-| Unit      | Vitest                         | 391   | models、services、composables、utils 純邏輯 |
+| Unit      | Vitest                         | 396   | models、services、composables、utils 純邏輯 |
 | Component | Vitest + @vue/test-utils       | 340   | Vue 組件渲染、事件、狀態                    |
-| E2E       | Playwright + Chromium / WebKit | 253   | 在瀏覽器中檢查完整使用者流程                |
+| E2E       | Playwright + Chromium / WebKit | 263   | 在瀏覽器中檢查完整使用者流程                |
 
 ### Platform Verification Matrix 平台驗證矩陣
 
 | 在哪裡跑              | Unit／Component                                       | E2E                                                               | 怎麼跑                                                                                                   |
 | --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 本機 macOS            | 可在本機跑全部 391 個 Unit 和 340 個 Component 測試。 | 可跑全部 253 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
-| 本機 Linux container  | 全部 391 個 Unit 和 340 個 Component 測試。           | 全部 253 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
+| 本機 macOS            | 可在本機跑全部 396 個 Unit 和 340 個 Component 測試。 | 可跑全部 263 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
+| 本機 Linux container  | 全部 396 個 Unit 和 340 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
 | GitHub Linux CI       | Node 容器／報告契約測試。                             | Chromium 的 6 個共用核心 smoke 案例。                             | 每個 PR 以 Docker 執行 `sh scripts/ci-container.sh smoke`。                                              |
-| GitHub Windows runner | 全部 391 個 Unit 和 340 個 Component 測試。           | 全部 253 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
-| GitHub macOS runner   | 全部 391 個 Unit 和 340 個 Component 測試。           | 全部 253 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
+| GitHub Windows runner | 全部 396 個 Unit 和 340 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
+| GitHub macOS runner   | 全部 396 個 Unit 和 340 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
 | Android 與 iOS 裝置   | 不適用。                                              | 沒有手機實機測試；Chromium 與 WebKit 模擬手機畫面及部分觸控操作。 | 瀏覽器模擬不提供手機作業系統。                                                                           |
 
 PR 的 `macos-full` 和 `windows-full` 執行完整 gate；`linux-smoke` 執行六個共用核心案例。各完整 gate 分別上傳執行時已產生的測試報告、失敗附件、checkout 資訊及 Playwright 瀏覽器版本。Linux smoke 不包含編輯中拖曳另一物品的回歸案例；要在 Linux 檢查此情境，可使用下方 focused 或 full container 指令。獨立的 failure-artifact probe 只在 workflow、Docker、測試腳本、依賴清單、patch 或 Playwright 設定變更時執行。路徑篩選維護於 `.github/workflows/failure-artifact-probe.yml`；該 workflow 存在於預設分支後也可手動執行。probe 檢查受控失敗與附件上傳，不測試產品行為。變更平台 check 名稱時，先確認新 check 能執行，再同步更新 GitHub required status checks；不要將路徑篩選的 probe 設為全域 required。
 
 Linux smoke 以固定清單及執行報告拒絕漏收、多收、skip、flaky 或 runner error。`node scripts/windowsSmoke.js` 可在本機執行相同六個案例，結果屬執行時的作業系統。每個平台 job 將已產生的 checkout 資訊與診斷檔上傳至獨立 artifact。
 
-253 次 E2E 執行包含 Chromium 的 243 次、Playwright WebKit 核心案例（`webkit-core`）6 次，以及 Playwright WebKit 響應式案例（`webkit-rwd`）4 次。同一原始案例在多個 project 執行時，每次執行分別計數。Chromium 執行一般 E2E 基準，包含相同的四個響應式案例；WebKit 額外執行選定的核心與響應式檢查，並非完整 Chromium 套件。Playwright Chromium 和 WebKit 並非 Google Chrome 或原生 Safari。
+263 次 E2E 執行包含 Chromium 的 253 次、Playwright WebKit 核心案例（`webkit-core`）6 次，以及 Playwright WebKit 響應式案例（`webkit-rwd`）4 次。同一原始案例在多個 project 執行時，每次執行分別計數。Chromium 執行一般 E2E 基準，包含相同的四個響應式案例；WebKit 額外執行選定的核心與響應式檢查，並非完整 Chromium 套件。Playwright Chromium 和 WebKit 並非 Google Chrome 或原生 Safari。
 
 六個核心案例涵蓋物品建立、編輯、數量、待處理及打包狀態、重載與刪除；兩種視窗寬度的日期編輯；儲存失敗與草稿恢復；鍵盤選單焦點；以及滑鼠排序後重載。五個選自既有案例，另一個串接原先缺少完整重載證據的物品生命週期。四個響應式案例涵蓋觸控模擬操作、短畫面 dialog 與日期、平板版面及短畫面手機導覽。
 
 Unit 與 Component 測試在 Vitest 的 Node／jsdom 環境執行，並非實際瀏覽器或作業系統介面。完整功能 gate 另檢查格式、lint、生成色彩、TypeScript、清冊與 production build。Node 容器／報告契約測試由 Linux container 入口另外執行，不計入測試總數。總數與平台次數描述目前的測試清冊。
+
+觸控長按 helper 在量測座標與開始下一次原始長按前，會等待有限布局動畫與 Sortable 回位動畫完成；拖曳啟動及操作按鈕排除斷言維持不變。
 
 ### Toolchain 測試工具鏈
 
@@ -93,7 +95,8 @@ tests/
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 391 tests
+├── unit-tests/                          # 396 tests
+│   ├── useTheme.test.js                  # 4 tests
 │   ├── data/                            # 19  tests
 │   │   └── recommendedLists.test.js        # 19  tests
 │   ├── models/                          # 40  tests
@@ -121,11 +124,11 @@ tests/
 │       ├── order.test.js                #  8  tests
 │       ├── dragDrop.test.js             #  2  tests
 │       └── focusEditingInput.test.js     #  3  tests
-│   └── scripts/                         # 23 tests
+│   └── scripts/                         # 24 tests
 │       ├── candidateFingerprint.test.js #  2  tests
 │       ├── checkTypeScriptScope.test.js #  8  tests
 │       ├── eslintTypeScript.test.js     #  2  tests
-│       ├── cssVars.test.js              #  5  tests
+│       ├── cssVars.test.js              #  6  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
 ├── component-tests/                     # 340 tests
@@ -147,7 +150,7 @@ tests/
 │   ├── TemplateEditor.test.js           # 16  tests
 │   └── SaveTemplateDialog.test.js       # 10  tests
 │
-└── end2end-tests/                       # 253 tests
+└── end2end-tests/                       # 263 tests
     ├── touchDragHelpers.js              # 長按微動與原生捲動手勢
     ├── mobile-workflow.spec.js          # 10  tests
     ├── rwd-phone.spec.js                #  8  tests
@@ -156,6 +159,7 @@ tests/
     ├── sidebar-presentation.spec.js     #  12  tests
     ├── item-packing.spec.js             # 10  tests
     ├── language-switch.spec.js          # 15  tests
+    ├── theme-switch.spec.js             # 10 tests
     ├── app-loading.spec.js              #  5  tests
     ├── checklist-management.spec.js     #  6  tests
     ├── category-crud.spec.js            #  3  tests
@@ -197,10 +201,10 @@ tests/
 
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
-| scripts/     | 83.16%     | 73.33% | 82.59% |
+| scripts/     | 83.97%     | 74.47% | 83.39% |
 | source/      | 75.63%     | 65.83% | 79.48% |
-| components/  | 81.36%     | 73.74% | 84.04% |
-| composables/ | 96.32%     | 88.56% | 97.3%  |
+| components/  | 81.33%     | 73.56% | 84.01% |
+| composables/ | 92.71%     | 83.74% | 94.49% |
 | i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
 | services/    | 95.04%     | 85.17% | 95.41% |
@@ -217,7 +221,7 @@ tests/
 | ProgressBar.vue              | 100%       | 100%   | 8     |
 | Topbar.vue                   | 57.14%     | 57.14% | 2     |
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
-| Sidebar.vue                  | 82.41%     | 84.06% | 36    |
+| Sidebar.vue                  | 82.17%     | 83.78% | 36    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
 | Category.vue                 | 80%        | 83.48% | 32    |
 | Checklist.vue                | 71.98%     | 75.55% | 46    |
@@ -323,7 +327,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 
 ## 8. Complete Test Inventory 完整測試案例清單
 
-### 8.1 Unit Tests（391）
+### 8.1 Unit Tests（396）
 
 #### 8.1.1 Models（40）
 
@@ -850,7 +854,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 1   | rejects explicit any in a TypeScript application component              | 防止 TS 應用 scripts 使用 explicit any |
 | 2   | parses typed Vue props without applying JavaScript undefined-name rules | 允許 TS 型別且不誤報 JS 診斷           |
 
-##### 8.1.7.5 cssVars.test.js (5 tests)
+##### 8.1.7.5 cssVars.test.js (6 tests)
 
 | #   | Test                                                                                       | 測試重點                       |
 | --- | ------------------------------------------------------------------------------------------ | ------------------------------ |
@@ -859,6 +863,16 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 3   | rejects unsupported, duplicate, missing, and ungrouped source entries                      | 不支援或不一致的來源項目       |
 | 4   | protects manual CSS outside the marked region and fails for missing markers                | 保留 CSS 區域與標記            |
 | 5   | CLI check is read-only and returns a useful failure for a drifted fixture                  | 唯讀檢查與命令列重新生成       |
+| 6   | rejects missing, modified or duplicated managed dark theme declarations                    | Managed dark theme validation  |
+
+#### 8.1.8 useTheme.test.js (4 tests)
+
+| #   | Test                                                                     |
+| --- | ------------------------------------------------------------------------ |
+| 1   | follows system changes until a manual choice is made                     |
+| 2   | falls back to system for corrupt saved values                            |
+| 3   | retains session selection if storage writes fail                         |
+| 4   | reads the latest preference on storage events and does not write it back |
 
 ### 8.2 Component Tests（340）
 
@@ -1287,7 +1301,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 6   | preserves vuedraggable add/remove semantics for touchend                      | 觸控跨清單正常新增／移除              |
 | 7   | preserves vuedraggable add/remove semantics for drop                          | 滑鼠跨清單正常新增／移除              |
 
-### 8.3 E2E Tests（253）
+### 8.3 E2E Tests（263）
 
 #### 8.3.1 app-loading.spec.js（5）
 
@@ -1661,3 +1675,18 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 14  | keyboard focus keeps the mobile topbar visible while scrolling                               |
 | 15  | failed checklist deletion is visible and dismissible inside mobile sidebar                   |
 | 16  | touch scrolling hides and reveals the topbar after closing the drawer                        |
+
+#### 8.3.25 theme-switch.spec.js (10 tests)
+
+| #   | Test                                                                  |
+| --- | --------------------------------------------------------------------- |
+| 1   | follows system until the user chooses a theme and retains that choice |
+| 2   | synchronizes preferences across tabs without changing checklist data  |
+| 3   | switches theme in the mobile drawer with reduced motion               |
+| 4   | keeps the collapsed theme control reachable by keyboard and pointer   |
+| 5   | moves surfaces text and borders together and respects reduced motion  |
+| 6   | uses the system theme when reading the saved preference fails         |
+| 7   | keeps completion artwork legible during cross-tab theme changes       |
+| 8   | keeps checkbox surfaces in sync and preserves forced-color states     |
+| 9   | settles on the latest choice during rapid toggles                     |
+| 10  | switches without requiring the view transition API                    |

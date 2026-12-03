@@ -243,6 +243,8 @@ for (const scenario of scenarios) {
           expect(beforeResize).toBeGreaterThan(1);
           await tiles.first().focus();
           for (let index = 0; index < beforeResize; index++) await page.keyboard.press('Tab');
+          await expect(page.getByTestId('sidebar-theme-button')).toBeFocused();
+          await page.keyboard.press('Tab');
           await expect(page.getByTestId('sidebar-templates-button')).toBeFocused();
           if (scenario.name === 'desktop') {
             const lastVisibleIndex = await tiles.evaluateAll((elements) =>

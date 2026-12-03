@@ -19,7 +19,8 @@ require users to remember workflow prompt keywords.
 1. Begin with read-only investigation of the relevant source, tests,
    specifications, and existing behavior. Do not change tracked files, create a
    commit, or make external Git changes in this stage. Creating or updating the
-   ignored plan below is the sole permitted write, except user-requested
+   ignored plan below and its `$decision-discovery` companion decision record
+   are the permitted planning writes, except user-requested
    project-related discussion previews or prototypes in a dedicated ignored
    directory under `plans/`. Keep them isolated from real user data and clearly
    distinguish previews from implementation. When no longer needed for the
@@ -97,12 +98,23 @@ require users to remember workflow prompt keywords.
    them. For material architecture or dependency decisions, inspect the
    repository and current official guidance; consider ownership, compatibility,
    testing and migration, and record applicable tradeoffs.
-7. Ask the user only about the current material decision frontier: choices whose
+7. When needs, architecture, or technology choices require iterative exploration,
+   read and use `../decision-discovery/SKILL.md`. It owns the interview and its
+   recoverable `plans/<topic>-decisions-zh.md` record; link that record from this
+   plan instead of maintaining duplicate decisions. Its bounded rounds may
+   continue while material decisions remain, overriding the tier table's T1/T2
+   question and round defaults and those below only for this exploration. Planning tier, evidence,
+   implementation and Git approvals remain owned by this workflow. For a
+   discussion-only session, it can run before an implementation plan exists;
+   resume its confirmed decisions when the user requests implementation.
+
+   Otherwise, ask the user only about the current material decision frontier: choices whose
    answer affects behavior, scope, evidence, risk, or an irreversible decision
    and whose prerequisites are known. Each question gives two or three viable
    options, a recommendation, and user and engineering consequences. T1 asks at
    most one question; T2 uses one bounded round by default. If no material
    decision remains, record the reversible low-risk assumption and reason.
+
 8. For T2/T3, select specialists only for concrete unresolved risks and record
    why a role is needed or omitted. Have selected specialists investigate
    independently before root synthesizes conclusions. Use targeted cross-review

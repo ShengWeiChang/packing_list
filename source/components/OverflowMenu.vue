@@ -265,7 +265,7 @@ const portalTarget = ref<HTMLElement | string>('body');
 
 // Dropdown styling
 const dropdownClass = computed(
-  () => `bg-white border border-border-color-light rounded-md shadow-lg z-50 w-auto max-w-xs`
+  () => `bg-bg-primary border border-border-color-light rounded-md shadow-lg z-50 w-auto max-w-xs`
 );
 
 // ------------------------------------------------------------------------------

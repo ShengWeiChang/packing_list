@@ -84,7 +84,9 @@ Validation
 - Spacing scale: Use 4px increments; extend `tailwind.config.js` for non-standard values
 - Class organization: Group related classes (layout → spacing → colors → states); Prettier auto-sorts
 - CSS Modules: Use for complex layouts (masonry, animations); kebab-case naming; prefer CSS variables
-- Theme colors: Keep `THEME_COLORS` and generated CSS in sync with `npm run check:css-vars`; regenerate the marked region using `npm run build:css-vars` and do not redeclare its variables elsewhere in `source/index.css`.
+- Theme colors: Keep `THEME_COLORS`, the managed dark palette in `scripts/cssVars.js`, and generated CSS in sync with `npm run check:css-vars`; regenerate both marked regions using `npm run build:css-vars` and do not redeclare their variables elsewhere in `source/index.css`.
+
+Theme motion uses one root palette clock with the preview-approved sRGB interpolation and smoothstep curve. Do not add component color transitions during it; preserve layout/opacity transitions and keep duration-only utilities restricted to their intended property.
 
 Validation
 

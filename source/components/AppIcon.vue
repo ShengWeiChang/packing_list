@@ -38,12 +38,14 @@ import {
   FilePlus2,
   Files,
   Filter,
-  Globe2,
+  Globe,
   Menu,
   Minus,
+  Moon,
   Pencil,
   Plus,
   Redo2,
+  Sun,
   Trash2,
   Undo2,
 } from '@lucide/vue';
@@ -70,10 +72,12 @@ const icons = {
   more: Ellipsis,
   expand: ChevronDown,
   filter: Filter,
-  language: Globe2,
+  language: Globe,
   menu: Menu,
   saveTemplate: FilePlus2,
   templateLibrary: Files,
+  themeDark: Moon,
+  themeLight: Sun,
 };
 
 const sizeClasses = {
@@ -121,6 +125,8 @@ const props = defineProps({
         'redo',
         'saveTemplate',
         'templateLibrary',
+        'themeDark',
+        'themeLight',
       ].includes(value),
   },
   size: {

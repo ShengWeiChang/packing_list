@@ -14,6 +14,7 @@ Created: 2025-09-19
 // -----------------------------------------------------------------------------
 
 import './index.css';
+import './composables/useTheme';
 
 import { createApp } from 'vue';
 

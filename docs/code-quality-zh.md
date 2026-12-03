@@ -84,7 +84,9 @@ Validation 驗證
 - Spacing 刻度：使用 4px 倍數；非標準值在 `tailwind.config.js` 中擴展
 - Class 組織：依功能分組（layout → spacing → colors → states）；Prettier 自動排序
 - CSS Modules：用於複雜佈局（masonry、動畫）；kebab-case 命名；優先使用 CSS 變數
-- 主題色彩：使用 `npm run check:css-vars` 確認 `THEME_COLORS` 與生成 CSS 一致；使用 `npm run build:css-vars` 更新標記區域，且勿在 `source/index.css` 其他位置重複宣告其變數。
+- 主題色彩：使用 `npm run check:css-vars` 確認 `THEME_COLORS`、`scripts/cssVars.js` 受管理的深色色票與生成 CSS 一致；使用 `npm run build:css-vars` 更新兩個標記區域，且勿在 `source/index.css` 其他位置重複宣告其變數。
+
+主題動畫使用單一根節點色票時間軸，沿用已確認預覽的 sRGB 色彩插值與 smoothstep 曲線。期間不得疊加元件顏色過渡；保留布局／透明度動畫，只有 duration 的工具類必須限定到原本需要的屬性。
 
 Validation 驗證
 

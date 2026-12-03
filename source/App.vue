@@ -182,7 +182,7 @@ Created: 2025-09-19
     <main
       ref="mainScrollport"
       :class="[
-        'min-w-0 flex-1 bg-bg-secondary p-4 duration-200 md:p-6',
+        'min-w-0 flex-1 bg-bg-secondary p-4 transition-[filter] duration-200 md:p-6',
         !templateEditing && 'overflow-y-auto',
         {
           'pointer-events-none blur-sm': isSidebarOpen && (isMobileViewport || isSmallDesktop),
@@ -199,7 +199,7 @@ Created: 2025-09-19
       <section
         v-for="problem in storageProblems"
         :key="problem.domain"
-        class="mb-4 rounded-lg border border-border-color-medium bg-white p-4"
+        class="mb-4 rounded-lg border border-border-color-medium bg-bg-primary p-4"
         role="alert"
       >
         <h2 class="font-semibold text-primary">
@@ -238,14 +238,14 @@ Created: 2025-09-19
       </section>
       <p
         v-if="visibleOperationError"
-        class="mb-4 rounded-lg bg-white p-4 text-sm text-danger-text"
+        class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-danger-text"
         role="alert"
       >
         {{ $t(`storage.${visibleOperationError}`) }}
       </p>
       <p
         v-if="templateNavigationMissing"
-        class="mb-4 rounded-lg bg-white p-4 text-sm text-danger-text"
+        class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-danger-text"
         role="alert"
         data-testid="template-navigation-missing"
       >
@@ -253,7 +253,7 @@ Created: 2025-09-19
       </p>
       <p
         v-if="checklistRefreshAfterSaveFailed || templateRefreshAfterSaveFailed"
-        class="mb-4 rounded-lg bg-white p-4 text-sm text-primary"
+        class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-primary"
         role="status"
       >
         {{ $t('storage.savedRefreshFailed') }}
@@ -261,7 +261,7 @@ Created: 2025-09-19
       <section
         v-for="draft in displacedDrafts"
         :key="draft.id"
-        class="mb-4 rounded-lg border border-border-color-medium bg-white p-4"
+        class="mb-4 rounded-lg border border-border-color-medium bg-bg-primary p-4"
         role="status"
       >
         <p>{{ $t('storage.displacedDraft') }}</p>

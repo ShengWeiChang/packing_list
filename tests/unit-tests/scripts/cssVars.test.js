@@ -137,7 +137,8 @@ describe('theme CSS consistency', () => {
     const generated = generateThemeCss(changed, manual);
     expect(generated).toContain(`${variable}: ${changedValue};`);
     expect(generated).toContain('  --manual-color: #123456;');
-    expect(generated.slice(generated.indexOf('\n}\n'))).toBe(manual.slice(manual.indexOf('\n}\n')));
+    const darkEnd = '/* END GENERATED DARK THEME */';
+    expect(generated.slice(generated.indexOf(darkEnd))).toBe(manual.slice(manual.indexOf(darkEnd)));
     expect(generateThemeCss(changed, generated)).toBe(generated);
     expect(() =>
       checkThemeCss(source, stylesheet.replace('  /* END GENERATED THEME COLORS */', ''))
@@ -172,5 +173,19 @@ describe('theme CSS consistency', () => {
     expect(
       spawnSync(process.execPath, [join(directory, 'build-css-vars.js'), '--check']).status
     ).toBe(0);
+  });
+  // Test Case 6: Reject invalid managed dark theme declarations.
+  it('rejects missing, modified or duplicated managed dark theme declarations', () => {
+    const dark = stylesheet.slice(stylesheet.indexOf('/* BEGIN GENERATED DARK THEME */'));
+    const marker = '/* BEGIN GENERATED DARK THEME */';
+    expect(() => checkThemeCss(source, stylesheet.replace(marker, ''))).toThrow(
+      'Missing or ambiguous dark theme markers'
+    );
+    expect(() =>
+      checkThemeCss(source, stylesheet.replace(dark, dark.replace('#ededed', '#000000')))
+    ).toThrow('Dark theme CSS mismatch');
+    expect(() => checkThemeCss(source, `${stylesheet}\n${marker}`)).toThrow(
+      'Missing or ambiguous dark theme markers'
+    );
   });
 });
