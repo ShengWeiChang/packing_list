@@ -42,17 +42,25 @@ function readPalette(): Map<string, Color> {
   for (const key of Object.keys(THEME_COLORS)) {
     const name = `--${key.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}`;
     const value = style.getPropertyValue(name).trim();
-    if (/^#[0-9a-f]{6}$/i.test(value)) {
+    if (/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)) {
+      const hex = value.slice(1);
+      const expanded = hex.length <= 4 ? [...hex].map((digit) => digit + digit).join('') : hex;
       palette.set(name, [
-        parseInt(value.slice(1, 3), 16),
-        parseInt(value.slice(3, 5), 16),
-        parseInt(value.slice(5, 7), 16),
-        1,
+        parseInt(expanded.slice(0, 2), 16),
+        parseInt(expanded.slice(2, 4), 16),
+        parseInt(expanded.slice(4, 6), 16),
+        expanded.length === 8 ? parseInt(expanded.slice(6, 8), 16) / 255 : 1,
       ]);
     } else if (/^rgba?\(/.test(value)) {
-      const channels = value.match(/[\d.]+/g)?.map(Number);
-      if (channels && (channels.length === 3 || channels.length === 4))
-        palette.set(name, [channels[0]!, channels[1]!, channels[2]!, channels[3] ?? 1]);
+      const match = value.match(
+        /^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)(?:\s*,\s*(\d+(?:\.\d+)?|\.\d+))?\s*\)$/i
+      );
+      if (match) {
+        const channels = match.slice(1, 4).map(Number);
+        const alpha = match[4] === undefined ? 1 : Number(match[4]);
+        if (channels.every((channel) => channel <= 255) && alpha <= 1)
+          palette.set(name, [channels[0]!, channels[1]!, channels[2]!, alpha]);
+      }
     }
   }
   return palette;
@@ -85,6 +93,11 @@ function applyTheme(animate = false) {
   root.style.colorScheme = theme;
   const to = animate ? readPalette() : new Map<string, Color>();
   animatedNames = [...to.keys()].filter((name) => from.has(name));
+  if (animate && (from.size !== Object.keys(THEME_COLORS).length || to.size !== from.size)) {
+    console.warn('Theme transition skipped because a managed color format is unsupported.');
+    finishTransition();
+    return;
+  }
   if (
     !animate ||
     animatedNames.length === 0 ||

@@ -605,6 +605,7 @@ The application uses a centralized color management system with semantic naming;
 - Desktop: Inline sticky sidebar that can collapse to an icon-only mode; manual collapse/expand is persisted in localStorage.
 - On desktop and tablet, a collapsed sidebar cannot scroll; only complete visible checklist rows remain interactive. Expanding restores the full, vertically scrollable list; collapse returns the list to the top.
 - The new-checklist, template, and language labels use the same fade timing. Collapsed checklist initials remain fully visible and share a left edge with the heading and full names; full names fade before the initials appear after the width transition.
+- Sidebar utility controls appear in template, theme, language order; their smaller icons share the New Checklist icon center, while checklist overflow controls remain aligned on the right.
 - Template and language options use the command overflow menu typography, padding, and touch row height. Settings popovers retain a readable width beside a collapsed sidebar, constrain their height, and allow internal scrolling. Escape closes the open settings popover and restores its trigger before a second Escape closes a drawer.
 
 #### Content Layout

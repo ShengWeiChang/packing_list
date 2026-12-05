@@ -138,8 +138,59 @@ for (const scenario of scenarios) {
           })
         );
         expect(new Set(labelStyles.map((style) => style.x)).size).toBe(1);
-        expect(new Set(labelStyles.map((style) => style.fontSize)).size).toBe(1);
-        expect(new Set(labelStyles.map((style) => style.lineHeight)).size).toBe(1);
+        expect(labelStyles[1].fontSize).toBe(labelStyles[2].fontSize);
+        expect(labelStyles[1].lineHeight).toBe(labelStyles[2].lineHeight);
+        expect(parseFloat(labelStyles[1].fontSize)).toBeLessThan(
+          parseFloat(labelStyles[0].fontSize)
+        );
+        const iconGeometry = await sidebar.evaluate((element) =>
+          [
+            'sidebar-new-checklist',
+            'sidebar-templates-button',
+            'sidebar-theme-button',
+            'sidebar-language-button',
+          ].map((id) => {
+            const button = element.querySelector(`[data-testid="${id}"]`);
+            const box = button.getBoundingClientRect();
+            const icon = button.querySelector('svg').getBoundingClientRect();
+            return {
+              x: icon.x + icon.width / 2,
+              dy: icon.y + icon.height / 2 - (box.y + box.height / 2),
+              height: box.height,
+            };
+          })
+        );
+        for (const icon of iconGeometry) expect(Math.abs(icon.dy)).toBeLessThan(1);
+        const iconCenters = iconGeometry.map((icon) => icon.x);
+        expect(Math.max(...iconCenters) - Math.min(...iconCenters)).toBeLessThan(1);
+        for (const icon of iconGeometry.slice(1)) {
+          if (scenario.hasTouch) expect(icon.height).toBeGreaterThanOrEqual(44);
+          expect(icon.height).toBeLessThanOrEqual(44);
+        }
+        const overflowCenters = await sidebar
+          .locator('[data-testid^="overflow-trigger-checklist-"]')
+          .evaluateAll((buttons) =>
+            buttons.slice(0, 2).map((button) => {
+              const box = button.getBoundingClientRect();
+              const icon = button.querySelector('svg').getBoundingClientRect();
+              return {
+                x: icon.x + icon.width / 2,
+                dx: icon.x + icon.width / 2 - (box.x + box.width / 2),
+                dy: icon.y + icon.height / 2 - (box.y + box.height / 2),
+              };
+            })
+          );
+        expect(overflowCenters).toHaveLength(2);
+        for (const center of overflowCenters) {
+          expect(Math.abs(center.dx)).toBeLessThan(1);
+          expect(Math.abs(center.dy)).toBeLessThan(1);
+        }
+        expect(Math.abs(overflowCenters[0].x - overflowCenters[1].x)).toBeLessThan(1);
+        expect(
+          await sidebar
+            .locator('[data-testid=sidebar-language-settings] [data-sidebar-control]')
+            .evaluateAll((elements) => elements.map((element) => element.dataset.testid))
+        ).toEqual(['sidebar-templates-button', 'sidebar-theme-button', 'sidebar-language-button']);
         if (scenario.name === 'phone') {
           const phoneScrollport = sidebar.getByTestId('sidebar-checklists-scrollport');
           await expect(phoneScrollport).toHaveCSS('overflow-y', 'auto');
@@ -243,9 +294,9 @@ for (const scenario of scenarios) {
           expect(beforeResize).toBeGreaterThan(1);
           await tiles.first().focus();
           for (let index = 0; index < beforeResize; index++) await page.keyboard.press('Tab');
-          await expect(page.getByTestId('sidebar-theme-button')).toBeFocused();
-          await page.keyboard.press('Tab');
           await expect(page.getByTestId('sidebar-templates-button')).toBeFocused();
+          await page.keyboard.press('Tab');
+          await expect(page.getByTestId('sidebar-theme-button')).toBeFocused();
           if (scenario.name === 'desktop') {
             const lastVisibleIndex = await tiles.evaluateAll((elements) =>
               elements.findLastIndex(
