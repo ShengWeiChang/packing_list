@@ -231,27 +231,6 @@ Created: 2025-09-19
       data-testid="sidebar-language-settings"
       @focusout="handleSettingsFocusOut"
     >
-      <button
-        class="touch-target flex w-full items-center overflow-hidden whitespace-nowrap rounded-lg transition-colors duration-200 hover:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-interactive-focus"
-        :class="[isExpanded || isMobile ? 'pr-4' : '']"
-        :aria-label="controlTheme === 'dark' ? $t('theme.switchLight') : $t('theme.switchDark')"
-        :title="controlTheme === 'dark' ? $t('theme.switchLight') : $t('theme.switchDark')"
-        data-sidebar-control
-        data-testid="sidebar-theme-button"
-        @click="toggleTheme"
-      >
-        <span class="shrink-0 p-3 text-secondary">
-          <AppIcon
-            :name="controlTheme === 'dark' ? 'themeLight' : 'themeDark'"
-            size="navigation"
-          />
-        </span>
-        <span
-          class="truncate text-lg text-secondary transition-opacity duration-300 ease-in-out md:text-base"
-          :aria-hidden="!isExpanded && !isMobile"
-          >{{ controlTheme === 'dark' ? $t('theme.light') : $t('theme.dark') }}</span
-        >
-      </button>
       <div class="relative">
         <button
           ref="templatesButtonRef"
@@ -265,14 +244,23 @@ Created: 2025-09-19
           data-testid="sidebar-templates-button"
           @click="toggleTemplatesMenu"
         >
-          <span class="shrink-0 p-3 text-secondary">
+          <span
+            class="shrink-0 p-3 text-secondary"
+            style="
+              width: 48px;
+              height: 40px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            "
+          >
             <AppIcon
               name="templateLibrary"
-              size="navigation"
+              size="control"
             />
           </span>
           <span
-            class="truncate text-lg text-secondary transition-opacity duration-300 ease-in-out md:text-base"
+            class="truncate text-base text-secondary transition-opacity duration-300 ease-in-out md:text-sm"
             :aria-hidden="!isExpanded && !isMobile"
             data-sidebar-label
             >{{ $t('template.myTemplates') }}</span
@@ -305,6 +293,36 @@ Created: 2025-09-19
           </button>
         </div>
       </div>
+      <button
+        class="touch-target flex w-full items-center overflow-hidden whitespace-nowrap rounded-lg transition-colors duration-200 hover:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-interactive-focus"
+        :class="[isExpanded || isMobile ? 'pr-4' : '']"
+        :aria-label="controlTheme === 'dark' ? $t('theme.switchLight') : $t('theme.switchDark')"
+        :title="controlTheme === 'dark' ? $t('theme.switchLight') : $t('theme.switchDark')"
+        data-sidebar-control
+        data-testid="sidebar-theme-button"
+        @click="toggleTheme"
+      >
+        <span
+          class="shrink-0 p-3 text-secondary"
+          style="
+            width: 48px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          "
+        >
+          <AppIcon
+            :name="controlTheme === 'dark' ? 'themeLight' : 'themeDark'"
+            size="control"
+          />
+        </span>
+        <span
+          class="truncate text-base text-secondary transition-opacity duration-300 ease-in-out md:text-sm"
+          :aria-hidden="!isExpanded && !isMobile"
+          >{{ controlTheme === 'dark' ? $t('theme.light') : $t('theme.dark') }}</span
+        >
+      </button>
       <div class="relative">
         <button
           ref="languageButtonRef"
@@ -318,15 +336,24 @@ Created: 2025-09-19
           data-testid="sidebar-language-button"
           @click="toggleLanguageMenu"
         >
-          <div class="shrink-0 p-3">
+          <div
+            class="shrink-0 p-3"
+            style="
+              width: 48px;
+              height: 40px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            "
+          >
             <AppIcon
               class="text-secondary"
               name="language"
-              size="navigation"
+              size="control"
             />
           </div>
           <span
-            class="truncate text-lg text-secondary transition-opacity duration-300 ease-in-out md:text-base"
+            class="truncate text-base text-secondary transition-opacity duration-300 ease-in-out md:text-sm"
             :aria-hidden="!isExpanded && !isMobile"
             data-sidebar-label
             >{{ $t('language.select') }}</span

@@ -232,7 +232,7 @@ export function runFeatureVerification() {
     'Vitest coverage with JSON report',
     'Playwright E2E with JSON report',
     'npm run test:inventory:ci',
-    'npm run build',
+    'npm run test:e2e:production-theme (includes production build)',
   ];
 
   mkdirSync(REPORT_DIRECTORY, { recursive: true });
@@ -259,7 +259,7 @@ export function runFeatureVerification() {
   runPlaywrightE2E();
 
   runCommand('Audit test inventory', npmCommand, ['run', 'test:inventory:ci']);
-  runCommand('Build production bundle', npmCommand, ['run', 'build']);
+  runCommand('Build and test production theme', npmCommand, ['run', 'test:e2e:production-theme']);
   reportResult('feature', executed, []);
 }
 

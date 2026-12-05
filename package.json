@@ -34,7 +34,8 @@
     "test:inventory:sync": "node scripts/test-inventory.js --write",
     "verify:feature": "node scripts/verify-feature.js",
     "test:e2e": "npx playwright test",
-    "test:e2e:ui": "npx playwright test --ui"
+    "test:e2e:ui": "npx playwright test --ui",
+    "test:e2e:production-theme": "playwright test --config playwright.production.config.js"
   },
   "dependencies": {
     "@lucide/vue": "^1.61.0",

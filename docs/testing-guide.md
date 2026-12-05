@@ -193,7 +193,7 @@ Each per-file E2E count records browser-project executions; `Test Case` comments
 
 Every test file groups related assertions with `Test Group N` dividers and prefixes every `it()` or `test()` case with a sequential `Test Case N` comment. Numbering begins at 1 in each file and must match the executable case count (including expanded parameterized cases). The comment is a concise `Should ...` description of the behavior under test.
 
-Validation: Local `npm run test:inventory` executes Vitest and Playwright, then verifies this convention against their reported test counts and rejects inventory sections that are out of Unit → Component → E2E order. `npm run verify:feature` runs each test runner once, writes their JSON reports to `test-inventory-reports/`, then uses `npm run test:inventory:ci` to audit those reports without rerunning either suite; GitHub Actions calls this same command. Both modes compare executed case identities with fresh runner lists and reject skipped, todo, flaky, missing, duplicate, or incomplete reports. Both modes always audit the tracked English and Chinese guides. Use `npm run test:inventory:sync` to update generated guide totals and file-heading counts after the tests pass; it never rewrites test comments.
+Validation: Local `npm run test:inventory` executes Vitest and Playwright, then verifies this convention against their reported test counts and rejects inventory sections that are out of Unit → Component → E2E order. `npm run verify:feature` runs the full test suites once, writes their JSON reports to `test-inventory-reports/`, then uses `npm run test:inventory:ci` to audit those reports without rerunning either full suite; it then builds the app and runs the focused theme tests against production preview. GitHub Actions calls this same command. Both modes compare executed case identities with fresh runner lists and reject skipped, todo, flaky, missing, duplicate, or incomplete reports. Both modes always audit the tracked English and Chinese guides. Use `npm run test:inventory:sync` to update generated guide totals and file-heading counts after the tests pass; it never rewrites test comments.
 
 ## 4. Coverage Breakdown
 
@@ -287,7 +287,8 @@ npm run test:inventory      # Execute Vitest + Playwright and verify comments pl
 npm run test:inventory:sync # After passing, synchronize generated guide counts
 npm run check:css-vars      # Check generated theme colors without modifying CSS
 npm run typecheck           # Source scope, application types, compile-only contracts, diagnostic probes
-npm run verify:feature      # Full feature verification: validate, typecheck, coverage, E2E, inventory, build
+npm run verify:feature      # Full feature verification: validate, typecheck, coverage, E2E, inventory, build, production theme
+npm run test:e2e:production-theme # Build and run theme browser tests against Vite preview
 npm run verify:feature -- --docs # Documentation-only validation; reports skipped test and build layers
 ```
 

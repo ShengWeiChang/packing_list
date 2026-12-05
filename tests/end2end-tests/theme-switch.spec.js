@@ -140,7 +140,16 @@ test.describe('theme preference', () => {
       page.evaluate(() => {
         const category = document.querySelector('[data-testid="category-card"]');
         const aside = document.querySelector('aside');
-        const numbers = (value) => value.match(/[\d.]+/g).map(Number);
+        const numbers = (value) =>
+          value.match(/[\d.]+/g).map((channel, index) => Number(channel) * (index === 3 ? 255 : 1));
+        const tokenColor = (name) => {
+          const probe = document.createElement('div');
+          probe.style.backgroundColor = `var(${name})`;
+          document.body.append(probe);
+          const color = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return color;
+        };
         return [
           getComputedStyle(document.querySelector('main')).backgroundColor,
           getComputedStyle(aside).backgroundColor,
@@ -148,6 +157,8 @@ test.describe('theme preference', () => {
           getComputedStyle(aside).borderRightColor,
           getComputedStyle(category).color,
           getComputedStyle(document.querySelector('[data-testid="item-name"]')).color,
+          tokenColor('--overlay'),
+          tokenColor('--shadow-light'),
         ].map(numbers);
       });
     const first = await read();
@@ -221,6 +232,44 @@ test.describe('theme preference', () => {
       })
     );
     await expect(page.locator('html')).not.toHaveClass(/theme-transitioning/);
+    await control.click();
+    await page.clock.runFor(250);
+    const reverseMiddle = await read();
+    const reverseScreenshot = await page.screenshot();
+    const reverseCheckboxPixel = await page.evaluate(
+      async ({ bytes, x, y }) => {
+        const image = await createImageBitmap(
+          new Blob([new Uint8Array(bytes)], { type: 'image/png' })
+        );
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0);
+        return [...context.getImageData(x, y, 1, 1).data].slice(0, 3);
+      },
+      {
+        bytes: [...reverseScreenshot],
+        x: Math.round(box.x + box.width / 2),
+        y: Math.round(box.y + box.height / 2),
+      }
+    );
+    reverseCheckboxPixel.forEach((value, channel) =>
+      expect(Math.abs(value - reverseMiddle[2][channel])).toBeLessThanOrEqual(2)
+    );
+    const reverseProgress = (reverseMiddle[0][0] - last[0][0]) / (first[0][0] - last[0][0]);
+    expect(reverseProgress).toBeGreaterThan(0.3);
+    expect(reverseProgress).toBeLessThan(0.7);
+    reverseMiddle.forEach((color, index) =>
+      color.forEach((value, channel) => {
+        const expected =
+          last[index][channel] + (first[index][channel] - last[index][channel]) * reverseProgress;
+        expect(Math.abs(value - expected)).toBeLessThanOrEqual(2);
+      })
+    );
+    await page.clock.runFor(300);
+    await control.click();
+    await page.clock.runFor(550);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByTestId('sidebar-theme-button').click();
     expect(await read()).toEqual(first);
@@ -435,5 +484,22 @@ test.describe('theme preference', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('aside')).toHaveCSS('background-color', 'rgb(39, 41, 44)');
     await expect.poll(() => page.evaluate(() => document.documentElement.className)).toBe('');
+    const warnings = [];
+    page.on('console', (message) => {
+      if (message.type() === 'warning') warnings.push(message.text());
+    });
+    await page.getByTestId('sidebar-theme-button').click();
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--overlay', 'rgb(10% 20% 30% / 50%)');
+      document.querySelector('[data-testid="sidebar-theme-button"]').click();
+    });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).not.toHaveClass(/theme-transitioning/);
+    expect(
+      await page.evaluate(() => document.documentElement.style.getPropertyValue('--overlay'))
+    ).toBe('');
+    expect(warnings).toContain(
+      'Theme transition skipped because a managed color format is unsupported.'
+    );
   });
 });

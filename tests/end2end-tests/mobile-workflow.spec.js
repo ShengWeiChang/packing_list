@@ -54,11 +54,15 @@ test.describe('Mobile Workflow (375px)', () => {
         page.getByTestId('sidebar-templates-button').locator('span').last(),
         page.getByTestId('sidebar-language-button').locator('span').last(),
       ];
-      const positions = await Promise.all(labels.map((label) => label.boundingBox()));
-      expect(
-        Math.max(...positions.map((box) => box.x)) - Math.min(...positions.map((box) => box.x))
-      ).toBeLessThan(1);
-      for (const label of labels) await expect(label).toHaveCSS('font-size', '18px');
+      const positions = await sidebar.evaluate((element) =>
+        ['sidebar-new-checklist', 'sidebar-templates-button', 'sidebar-language-button'].map(
+          (id) =>
+            element.querySelector(`[data-testid="${id}"] span:last-child`).getBoundingClientRect().x
+        )
+      );
+      expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(1);
+      await expect(labels[0]).toHaveCSS('font-size', '18px');
+      for (const label of labels.slice(1)) await expect(label).toHaveCSS('font-size', '16px');
       await page.getByTestId('sidebar-language-button').click();
       await expect(page.getByTestId('sidebar-language-option-en')).toHaveCSS('font-size', '16px');
       await page.getByTestId('sidebar-language-button').click();
