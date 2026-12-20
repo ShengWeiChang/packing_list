@@ -48,15 +48,16 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 - Framework: Vue.js 3 (Composition API)
 - Build Tool: Vite 8.3.5
 - CSS Framework: Tailwind CSS 3.4.17
-- Internationalization: Vue I18n 11.4.16
+- Internationalization: Vue I18n 11.4.22
 - Drag and Drop: vuedraggable 4.1.0 with a local SortableJS 1.14.0 touch-completion patch
 - Icon System: `@lucide/vue` through the local `AppIcon` adapter; semantic names, size slots, and accessibility modes remain project-owned
+- Account UI: Reka UI 2.12.0 Dialog primitives with project-owned Vue source adapted from shadcn-vue login/dialog patterns; adoption is limited to the development account flow.
 - Additional Tools: PostCSS, Autoprefixer
 
 ### Data Storage
 
 - MVP: Browser localStorage
-- Future: Cloud database (Firebase/Supabase)
+- Development preview: Firebase Web SDK 12.19.0 and Firebase Authentication.
 
 ### Deployment
 
@@ -72,12 +73,32 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 - CSS Processing: PostCSS with Tailwind CSS
 - Module Bundling: Vite with ES modules
 - Type Checking: TypeScript 6.0.3 / vue-tsc 3.3.13, typescript-eslint 8.72.1, @vue/tsconfig 0.9.1; `npm run typecheck` runs before runtime tests in the shared feature/CI gate.
-- Type Boundary: All application modules and 16 Vue SFC scripts/templates use strict TypeScript with `allowJs: false`. A permanent compiler-root guard prevents new JS or omitted source files without migration allowances. Component actions, baselines, event tuples and drag slots are checked. Runtime tests and Node tools remain JS; localStorage runtime validation remains required.
-- Declaration Compatibility: `skipLibCheck: true` is accepted for the vue-i18n 11.4.16 / Vue 3.5.44 TS2724 mismatch; app/template code and API usage remain checked. See the Code Quality Guide for the limitation and re-evaluation rule.
+- Type Boundary: All application modules and Vue SFC scripts/templates use strict TypeScript with `allowJs: false`. A permanent compiler-root guard prevents new JS or omitted source files without migration allowances. Component actions, baselines, event tuples and drag slots are checked. Runtime tests and Node tools remain JS; localStorage runtime validation remains required.
+- Declaration Compatibility: `skipLibCheck: true` remains necessary for the vue-i18n 11.4.22 / Vue 3.5.44 TS2724 mismatch and Firebase Firestore declarations referencing the unavailable `Temporal` namespace (TS2503); app/template code and API usage remain checked. See the Code Quality Guide for the limitation and re-evaluation rule.
 
 ## 4. Implemented Features
 
 ### Core Functionality
+
+#### Account Sign-In (Development Preview)
+
+- Availability: The Sidebar account entry and `AccountDialog.vue` require Vite development mode and `VITE_FIREBASE_ENABLED=true`. Production builds retain the existing guest experience, even if that variable is set.
+- Scope: When accounts are enabled in development, sign-in verifies identity. The account view shows the current identity, a local storage notice, and Sign out. Checklists and templates still use the local guest data source after sign-in.
+- Authentication: Google opens a popup; Email link sends a sign-in link. Only after the SDK confirms sending, a dedicated localStorage entry remembers the receiving email on that browser/origin. A valid callback with that cached email completes automatically without opening a dialog when no different account is signed in; another browser, missing/blocked storage, or a failed automatic attempt uses the existing manual receiving-email form. Sending a link is not a successful sign-in.
+- Callback context and consent: A link opened in another browser/profile may need the receiving email even when that browser already has a signed-in account. Show the current account and require explicit confirmation before a different receiving address replaces its session; automatic completion must not silently switch accounts. Cancelling link sign-in removes its callback parameters and preserves the existing session and guest data.
+- Signed-in callback choice: When a callback cannot safely complete automatically and an account is already signed in, first show the current identity with Continue with current account and Use this email link, without an email field or resend action. Continuing removes the callback and returns to the main view without changing authentication or guest data; using the link reveals and focuses the receiving-email form, with different-account consent still required. Matching cached-email automatic completion and signed-out fallback remain unchanged.
+- Callback validation: Safely reject malformed or incomplete action URLs without crashing account initialization. Local parsing and confirmation do not verify ownership, expiry, reuse, or account linking; the native Firebase SDK remains responsible for those checks. Stale request completions and superseded auth observers must not publish old session or feedback state.
+- Callback referrer privacy: An early `no-referrer` meta policy and the configured Vercel `Referrer-Policy: no-referrer` response header prevent callback URL parameters from being sent as referrers on subsequent requests. The header configuration requires deployment; local verification does not prove the live Vercel policy.
+- Sidebar state: The account footer follows the Firebase auth-state observer: restoring while unresolved, Sign in after a confirmed signed-out result, identity and avatar after a signed-in result, without a check badge or repeated signed-in line, and an unavailable state if status cannot be confirmed. An unavailable result is not silently displayed as signed out.
+- Profile image: `AccountAvatar.vue` is shared by the Sidebar account footer and signed-in account view. Prefer Firebase `User.photoURL`, falling back to the Google provider profile URL when absent, without extra API scopes, profile-fetch integration, or dependencies. Render only HTTPS images with decorative empty alt text, `no-referrer`, and a fixed-size frame; use the existing account icon when absent, invalid, or failed, and reset the failed-image fallback when the source changes. The existing auth observer passes the photo URL through App to Sidebar and clears it while restoring, signed out, or unavailable; name/email text and footer geometry remain unchanged.
+- Email feedback: The send action visibly progresses from ready to sending to sent only after successful SDK completion. The sent main action is disabled; separate Resend link and Change email actions remain explicit. Changing email returns the form to ready and focuses the address without invalidating an accepted pending-email cache. A failed resend preserves the prior accepted recipient/sent state and permits retry without claiming the new request succeeded. Sending a link still does not mean the user is signed in.
+- Login return: Successful Google login or manually completed Email link login initiated in this view closes the account dialog and returns to the main view. Restoring a session or receiving another tab’s auth-state change does not automatically open the dialog or close an account view the user explicitly opened. The existing appearance and guest data scope remain unchanged.
+- Pending-email privacy: This convenience entry contains only the receiving email, not the one-time action code or an auth token. Successful Email link completion clears a matching pending address while preserving a newer request for another address; successful logout clears the entry. Google login does not consume an outstanding email-link request. Cache access and cleanup failures do not fail authentication, and unavailable cache falls back to manual entry. Never take the receiving email from URL parameters or infer it from the currently signed-in user; Firebase still verifies the link and recipient.
+- Session: The Firebase SDK uses `browserLocalPersistence` and restores the current user through its auth-state observer. There is no application inactivity timer or fixed session-duration guarantee; provider revocation, browser storage removal, and SDK policies still apply.
+- Data boundary: The app initializes Firebase Authentication only. The repository Firestore rules deny all client access. Account switching and logout preserve local guest checklists and template drafts.
+- Interaction: The account entry sits at the very bottom of the Sidebar, below template, theme, and language controls, with a horizontal divider above it and its icon aligned to their utility slot. `AccountDialog.vue` uses the local `AppDialog.vue` wrapper backed by real Reka Dialog primitives; the login layout adapts shadcn-vue source to project colors and spacing. Reka supplies modal focus, portal, and dismissal behavior; App retains background/drawer precedence and viewport integration, while Firebase services own authentication. Account text is provided in all seven supported locales.
+- Scope and provenance: This is a login-only UI adoption, not a migration of existing checklist, template, overflow-menu, or other dialog components. It adds neither React nor a Tailwind upgrade. `AccountDialog.vue` records its shadcn-vue login-03 source and adaptations, and `source/assets/auth/shadcn-license.txt` retains the upstream MIT notice; preserve both with adapted source. Google branding remains governed separately by `assets.md`.
+- Setup and evidence: See the Firebase development preview section in `testing-guide.md`. Emulator results do not establish real Google OAuth, email delivery, deployed cloud rules, or physical-device behavior.
 
 #### Checklist Management
 
@@ -414,6 +435,10 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 
 - LocalStorageService implements client-side persistence
 - Abstract DataService interface allows future backends
+- `DataService` includes source-scoped subscriptions, history application, selection preferences, and disposal; `usePackingLists` accepts an injected instance while defaulting to LocalStorageService.
+- `TemplateDataService` supplies the synchronous local view and mutation operations consumed by `useTemplates`; its injected instance defaults to TemplateService. Existing checklist/template locking and validation remain within the services.
+- Successful local writes emit a per-write `SaveReceipt` with local `persisted` and remote `not-applicable`; the contract can represent unconfirmed local persistence and pending, acknowledged, rejected, or unconfirmed remote results without claiming a cloud implementation is present.
+- Each composable exposes readonly `lastWrite` for the latest observed write only. It cannot prove all writes are synchronized or authorize clearing account data; later persistence events update that receipt without creating another history entry.
 - JSON serialization with model instances (toJSON/fromJSON)
 - Checklists and templates use separate `packingListApp` and `packingListTemplates` keys. Writes coordinate cooperating tabs with a shared Web Lock, read the latest data inside the lock, and publish only after the destination key is saved.
 - Field-intent updates compare the edited fields with their expected previous values: unrelated field changes can coexist, while stale changes to the same fields are rejected. Batch changes commit together or not at all.
@@ -428,6 +453,7 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 #### State Management
 
 - usePackingLists composable centralizes business logic and state
+- Each composable owns one immutable data-source scope. Disposal releases service subscriptions and guards late asynchronous data, errors, loading, and history updates; it does not erase saved data or cancel writes already issued. Another source uses a new scope.
 - Reactive data binding
 - Computed properties update automatically
 
@@ -439,6 +465,11 @@ packing-list/
 ├── LICENSE                           # License terms
 ├── package.json                      # Dependencies and npm scripts (see `build:css-vars`)
 ├── package-lock.json                 # Lockfile
+├── .env.example                      # Optional development-only account configuration
+├── .firebaserc                       # Safe demo project default for local emulators
+├── firebase.json                     # Firestore rules and loopback emulators; no Hosting
+├── firestore.rules                   # Deny all Firestore client access
+├── playwright.firebase.config.js     # Isolated Chromium/WebKit account/emulator integration
 ├── .nvmrc                            # Shared Node.js version for local development and CI
 ├── vercel.json                       # Vercel deployment configuration (SPA routing, caching)
 ├── build-css-vars.js                 # CLI script: generates CSS custom properties from source/utils/constants.ts
@@ -449,6 +480,7 @@ packing-list/
 ├── tsconfig.app.json                 # Browser application compiler scope
 ├── tsconfig.type-tests.json          # Compile-only contract scope
 ├── scripts/                          # Verification and repository utilities
+│   ├── testFirebase.js               # Fail-closed demo Rules and browser test runner
 │   ├── checkTypeScriptScope.js        # Source roots and TypeScript-only guard
 │   ├── checkTypeScriptContracts.js    # Expected TS and template diagnostic probes
 │   └── check-sortable-patch.js        # Verify the patched Sortable dependency
@@ -467,8 +499,11 @@ packing-list/
     ├── main.ts                       # App entry point (createApp + mount)
     ├── vueAttributes.d.ts            # Vue data attribute type extensions
     ├── components/                   # UI components
+    │   ├── AccountAvatar.vue         # Runtime profile image with fixed-size account-icon fallback
+    │   ├── AccountDialog.vue         # Development-only account sign-in
     │   ├── AddCategoryButton.vue     # Add category button
     │   ├── AddItemButton.vue         # Add item button
+    │   ├── AppDialog.vue             # Account-flow modal wrapper over real Reka Dialog primitives
     │   ├── AppIcon.vue               # Shared semantic icon adapter
     │   ├── Category.vue              # Category card
     │   ├── Checklist.vue             # Main checklist view
@@ -517,8 +552,12 @@ packing-list/
     │   ├── Item.ts                   # Item model
     │   └── Template.ts               # Personal template model
     ├── services/                     # Data access layer
+    │   ├── authService.ts            # Google/Email link sign-in through Firebase SDK
+    │   ├── firebaseClient.ts         # Lazy, explicitly enabled development Firebase client
     │   ├── storageTypes.ts           # Legacy decoder guarantees and service boundary types
     │   ├── dataService.ts            # Abstract data service interface
+    │   ├── serviceEvents.ts          # Source change events and per-write persistence evidence
+    │   ├── templateDataService.ts    # Template local-view and mutation contract
     │   ├── localStorageService.ts    # Checklist localStorage implementation
     │   ├── recommendedListService.ts    # Built-in recommended list application
     │   ├── storageTransaction.ts     # Shared storage decoding and write coordination
@@ -605,7 +644,7 @@ The application uses a centralized color management system with semantic naming;
 - Desktop: Inline sticky sidebar that can collapse to an icon-only mode; manual collapse/expand is persisted in localStorage.
 - On desktop and tablet, a collapsed sidebar cannot scroll; only complete visible checklist rows remain interactive. Expanding restores the full, vertically scrollable list; collapse returns the list to the top.
 - The new-checklist, template, and language labels use the same fade timing. Collapsed checklist initials remain fully visible and share a left edge with the heading and full names; full names fade before the initials appear after the width transition.
-- Sidebar utility controls appear in template, theme, language order; their smaller icons share the New Checklist icon center, while checklist overflow controls remain aligned on the right.
+- Sidebar utility controls appear in template, theme, language order; their smaller icons share the New Checklist icon center, while checklist overflow controls remain aligned on the right. When enabled in development, the account entry follows these controls at the bottom, separated by a horizontal divider.
 - Template and language options use the command overflow menu typography, padding, and touch row height. Settings popovers retain a readable width beside a collapsed sidebar, constrain their height, and allow internal scrolling. Escape closes the open settings popover and restores its trigger before a second Escape closes a drawer.
 
 #### Content Layout
@@ -618,6 +657,9 @@ The application uses a centralized color management system with semantic naming;
 
 | Component                | Description                       | Interactions                                                                                         |
 | ------------------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| AccountAvatar            | Runtime account profile image     | HTTPS-only decorative image with no-referrer, fixed geometry, and resettable icon fallback           |
+| AccountDialog            | Development-only account preview  | Adapted shadcn-vue login layout; Firebase Google/Email link login                                    |
+| AppDialog                | Reka-backed account modal wrapper | Controlled visibility, title/description, portal, close control, viewport fit, and focus return      |
 | AppIcon                  | Shared semantic icon adapter      | Maps project icon names to one icon family; applies size slots and decorative/labelled accessibility |
 | Sidebar                  | Checklist and template navigation | Responsive collapse/expand; checklist selection/reordering; template menu opens the template editor  |
 | Topbar                   | Mobile navigation bar             | Hamburger menu; quick add checklist                                                                  |

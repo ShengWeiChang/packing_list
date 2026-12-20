@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Local planning drafts and isolated discussion prototypes
+plans/
+
 # Build output
 dist/
 .container-test-artifacts/

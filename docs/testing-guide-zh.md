@@ -14,14 +14,16 @@
 
 | Metric                        | Value  |
 | ----------------------------- | ------ |
-| Total tests 總測試數          | 999    |
-| Unit tests 單元測試           | 396    |
-| Component tests 組件測試      | 340    |
+| Total tests 總測試數          | 1109   |
+| Unit tests 單元測試           | 457    |
+| Component tests 組件測試      | 389    |
 | E2E tests E2E 測試            | 263    |
-| Line coverage 行覆蓋率        | 87.62% |
-| Statement coverage 語句覆蓋率 | 85.61% |
-| Branch coverage 分支覆蓋率    | 76.3%  |
+| Line coverage 行覆蓋率        | 88.26% |
+| Statement coverage 語句覆蓋率 | 85.95% |
+| Branch coverage 分支覆蓋率    | 77.19% |
 | Pass rate 測試通過率          | 100%   |
+
+覆蓋率以 Vitest 執行報告為準。測試總數包含 Vitest 與一般 Playwright 案例。
 
 ## 2. Test Architecture 測試架構
 
@@ -29,19 +31,19 @@
 
 | Layer     | Tool                           | Tests | Purpose                                     |
 | --------- | ------------------------------ | ----- | ------------------------------------------- |
-| Unit      | Vitest                         | 396   | models、services、composables、utils 純邏輯 |
-| Component | Vitest + @vue/test-utils       | 340   | Vue 組件渲染、事件、狀態                    |
+| Unit      | Vitest                         | 457   | models、services、composables、utils 純邏輯 |
+| Component | Vitest + @vue/test-utils       | 389   | Vue 組件渲染、事件、狀態                    |
 | E2E       | Playwright + Chromium / WebKit | 263   | 在瀏覽器中檢查完整使用者流程                |
 
 ### Platform Verification Matrix 平台驗證矩陣
 
 | 在哪裡跑              | Unit／Component                                       | E2E                                                               | 怎麼跑                                                                                                   |
 | --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 本機 macOS            | 可在本機跑全部 396 個 Unit 和 340 個 Component 測試。 | 可跑全部 263 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
-| 本機 Linux container  | 全部 396 個 Unit 和 340 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
+| 本機 macOS            | 可在本機跑全部 457 個 Unit 和 389 個 Component 測試。 | 可跑全部 263 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
+| 本機 Linux container  | 全部 457 個 Unit 和 389 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
 | GitHub Linux CI       | Node 容器／報告契約測試。                             | Chromium 的 6 個共用核心 smoke 案例。                             | 每個 PR 以 Docker 執行 `sh scripts/ci-container.sh smoke`。                                              |
-| GitHub Windows runner | 全部 396 個 Unit 和 340 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
-| GitHub macOS runner   | 全部 396 個 Unit 和 340 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
+| GitHub Windows runner | 全部 457 個 Unit 和 389 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
+| GitHub macOS runner   | 全部 457 個 Unit 和 389 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
 | Android 與 iOS 裝置   | 不適用。                                              | 沒有手機實機測試；Chromium 與 WebKit 模擬手機畫面及部分觸控操作。 | 瀏覽器模擬不提供手機作業系統。                                                                           |
 
 PR 的 `macos-full` 和 `windows-full` 執行完整 gate；`linux-smoke` 執行六個共用核心案例。各完整 gate 分別上傳執行時已產生的測試報告、失敗附件、checkout 資訊及 Playwright 瀏覽器版本。Linux smoke 不包含編輯中拖曳另一物品的回歸案例；要在 Linux 檢查此情境，可使用下方 focused 或 full container 指令。獨立的 failure-artifact probe 只在 workflow、Docker、測試腳本、依賴清單、patch 或 Playwright 設定變更時執行。路徑篩選維護於 `.github/workflows/failure-artifact-probe.yml`；該 workflow 存在於預設分支後也可手動執行。probe 檢查受控失敗與附件上傳，不測試產品行為。變更平台 check 名稱時，先確認新 check 能執行，再同步更新 GitHub required status checks；不要將路徑篩選的 probe 設為全域 required。
@@ -78,7 +80,7 @@ Composable compile-only suites 檢查可寫選取、唯讀集合與巢狀 snapsh
 
 真實元件的 compile-only suite 檢查 nullable async action、baseline 第二參數、source-specific selection 與 semantic icons。額外的 Vue template fixture 檢查錯誤 props／callback，以及 typed drag slot 的錯誤欄位／方法；IsAny assertions 證明 model、slot、change element 與 forwarding baseline 未被 any 繞過。
 
-Gate 要求全部應用模組與 Vue scripts 為 TypeScript，並核對 compiler roots；新增 JS、非 TS Vue script、allowJs 或漏列 source 都會失敗。`skipLibCheck: true` 是已接受的 Vue／i18n 宣告相容性例外，詳見 Code Quality Guide。
+Gate 要求全部應用模組與 Vue scripts 為 TypeScript，並核對 compiler roots；新增 JS、非 TS Vue script、allowJs 或漏列 source 都會失敗。`skipLibCheck: true` 保留 Code Quality Guide 說明的 Vue／i18n 與 Firebase Firestore 宣告相容性限制；應用 source 與 Vue template 檢查仍啟用。
 
 ## 3. Test File Structure 測試檔案結構
 
@@ -90,31 +92,35 @@ tests/
 ├── type-tests/                          # Compile-only; excluded from runtime counts
 │   ├── componentContracts.test.ts    # 真實元件 props／emits、async action 與 drag slot 契約
 │   ├── contracts.test.ts               # Domain／storage、snapshot、callback 契約
+│   ├── dataSources.test.ts             # 來源注入與單筆寫入持久化契約
 │   ├── usePackingLists.test.ts        # Reactive state／操作／history 契約
 │   ├── useTemplates.test.ts           # 範本 state／snapshot／callback 契約
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 396 tests
+├── unit-tests/                          # 457 tests
 │   ├── useTheme.test.js                  # 4 tests
 │   ├── data/                            # 19  tests
 │   │   └── recommendedLists.test.js        # 19  tests
 │   ├── models/                          # 40  tests
 │   │   ├── Item.test.js                 # 17  tests
 │   │   ├── Category.test.js             #  9  tests
-│   │   └── Checklist.test.js            # 11  tests
+│   │   ├── Checklist.test.js            # 11  tests
 │   │   └── Template.test.js             #  3  tests
-│   ├── services/                        # 133 tests
+│   ├── services/                        # 184 tests
 │   │   ├── localStorageService.test.js  # 87  tests
 │   │   ├── templateService.test.js      # 15  tests
 │   │   ├── storageTransaction.test.js  # 27  tests
-│   │   └── recommendedListService.test.js  #  4  tests
-│   ├── composables/                     # 97  tests
+│   │   ├── recommendedListService.test.js  # 4 tests
+│   │   ├── serviceEvents.test.js       # 4 tests
+│   │   └── authService.test.js         # 47 tests
+│   ├── composables/                     # 107  tests
 │   │   ├── useUndoHistory.test.js       # 6   tests
 │   │   ├── usePackingLists.test.js      # 73  tests
-│   │   └── useTemplates.test.js         # 16  tests
-│   │   └── useTouchLayout.test.js       #  1  test
-│   │   └── useVisualViewport.test.js    #  1  test
+│   │   ├── useTemplates.test.js         # 16  tests
+│   │   ├── useTouchLayout.test.js       #  1  test
+│   │   ├── useVisualViewport.test.js    # 1 test
+│   │   └── dataSourceLifecycle.test.js # 10 tests
 │   ├── i18n/                            # 38  tests
 │   │   └── index.test.js                # 38  tests
 │   ├── utils/                           # 41  tests
@@ -131,13 +137,13 @@ tests/
 │       ├── cssVars.test.js              #  6  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
-├── component-tests/                     # 340 tests
-│   ├── App.test.js                      # 81  tests
+├── component-tests/                     # 389 tests
+│   ├── App.test.js                      # 82  tests
 │   ├── PackingCompletionOverlay.test.js # 10  tests
 │   ├── AppIcon.test.js                  #  4  tests
 │   ├── Checklist.test.js                # 46  tests
 │   ├── Item.test.js                     # 37  tests
-│   ├── Sidebar.test.js                  # 36  tests
+│   ├── Sidebar.test.js                  # 37  tests
 │   ├── typedDraggable.test.js           #  7  tests
 │   ├── Category.test.js                 # 32  tests
 │   ├── OverflowMenu.test.js             # 24  tests
@@ -148,7 +154,10 @@ tests/
 │   ├── AddCategoryButton.test.js        #  2  tests
 │   ├── NewChecklistDialog.test.js       # 12  tests
 │   ├── TemplateEditor.test.js           # 16  tests
-│   └── SaveTemplateDialog.test.js       # 10  tests
+│   ├── SaveTemplateDialog.test.js       # 10 tests
+│   ├── AccountDialog.test.js            # 38 tests
+│   ├── AccountAvatar.test.js            # 3 tests
+│   └── AppDialog.test.js                # 6 tests
 │
 └── end2end-tests/                       # 263 tests
     ├── touchDragHelpers.js              # 長按微動與原生捲動手勢
@@ -202,26 +211,26 @@ tests/
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
 | scripts/     | 83.97%     | 74.47% | 83.39% |
-| source/      | 75.63%     | 65.83% | 79.48% |
-| components/  | 81.33%     | 73.56% | 84.01% |
-| composables/ | 92.71%     | 83.74% | 94.49% |
+| source/      | 74.93%     | 65.61% | 78.57% |
+| components/  | 83.25%     | 76.02% | 85.93% |
+| composables/ | 90.49%     | 80.31% | 94.16% |
 | i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
-| services/    | 95.04%     | 85.17% | 95.41% |
+| services/    | 95.33%     | 85.71% | 95.78% |
 | utils/       | 96.96%     | 87.4%  | 96.62% |
 
 ### By Component 各組件覆蓋率
 
 | Component                    | Statements | Lines  | Tests |
 | ---------------------------- | ---------- | ------ | ----- |
-| App.vue                      | 75.63%     | 79.48% | 81    |
+| App.vue                      | 74.93%     | 78.57% | 82    |
 | AppIcon.vue                  | 100%       | 100%   | 4     |
 | AddCategoryButton.vue        | 100%       | 100%   | 2     |
 | AddItemButton.vue            | 100%       | 100%   | 8     |
 | ProgressBar.vue              | 100%       | 100%   | 8     |
 | Topbar.vue                   | 57.14%     | 57.14% | 2     |
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
-| Sidebar.vue                  | 82.17%     | 83.78% | 36    |
+| Sidebar.vue                  | 82.77%     | 84.29% | 37    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
 | Category.vue                 | 80%        | 83.48% | 32    |
 | Checklist.vue                | 71.98%     | 75.55% | 46    |
@@ -230,6 +239,9 @@ tests/
 | PackingCompletionOverlay.vue | 97.14%     | 100%   | 10    |
 | SaveTemplateDialog.vue       | 92.72%     | 93.87% | 10    |
 | TemplateEditor.vue           | 93.68%     | 95%    | 16    |
+| AccountDialog.vue            | 92.14%     | 95.51% | 41    |
+| AccountAvatar.vue            | 100%       | 100%   | 3     |
+| AppDialog.vue                | 100%       | 100%   | 6     |
 
 ### Coverage Metrics Explained 覆蓋率指標說明
 
@@ -270,6 +282,38 @@ npm run test:e2e:ui   # 互動式 UI 模式
 npx playwright test tests/end2end-tests/app-loading.spec.js --headed
 ```
 
+### Firebase Development Preview Firebase 開發預覽
+
+帳戶預覽僅限開發模式。登入後可查看身分及本機儲存提示，或登出。一般訪客開發無需 Firebase 設定。下列自動化測試使用 demo 專案，不寄出真實郵件。
+
+1. 只有在本機檔案不存在時才將 `.env.example` 複製為被忽略的 `.env.local`；更新時保留既有設定。
+2. 真服務檢查設定 `VITE_FIREBASE_ENABLED=true`、`VITE_FIREBASE_USE_EMULATORS=false`，以及 Web App 的 `VITE_FIREBASE_API_KEY`、`VITE_FIREBASE_AUTH_DOMAIN`、`VITE_FIREBASE_PROJECT_ID`、`VITE_FIREBASE_APP_ID`。這些是公開的 client 識別值，不是管理憑證。
+3. 在開發專案 Authentication providers 啟用 Google 與 Email link，並授權登入實際使用的本機 hostname。不得假設 `localhost` 也會授權 `127.0.0.1`。修改環境變數後重新啟動 Vite。
+4. 開發預覽只使用 Authentication。儲存庫的 Firestore Rules 拒絕所有客戶端存取。
+5. 自動檢查需安裝專案 npm 依賴、Firebase CLI 15.38.1、Java 21 及 Playwright Chromium、WebKit 瀏覽器。受追蹤的 `@firebase/rules-unit-testing` 5.0.2 套件僅供測試使用。Runner 提供 demo 設定，取代真實 `.env.local` 值。
+
+```bash
+npm run test:firebase
+```
+
+此指令以專案 `demo-packinglist-p2` 啟動 `127.0.0.1:9099` 的 Auth 與 `127.0.0.1:8080` 的 Firestore，先執行 Node Rules 與 provider-link suites，再以 `127.0.0.1:4178` 的 Vite 執行隔離 Chromium、WebKit suite，最後停止 emulators。`scripts/testFirebase.js` 在執行測試前拒絕不符的專案／端點。只有受防護的 demo 模式會停用 Auth SDK 底部 banner，讓最底部帳戶入口保持可操作；console warning 仍標示 emulator 使用中，真雲端模式不抑制 banner。成功完成後會印出 `Firebase development verification passed.`；只有啟動或部分輸出不算通過。
+
+Firebase Rules 與獨立瀏覽器設定的執行結果另外報告。上方統計只包含標準 Vitest 與 Playwright 測試。
+
+- `tests/firebase-tests/closedFirestore.rules.test.js`：驗證登入與訪客用戶均無法讀取、列出或寫入 Firestore 清單。
+- `tests/firebase-tests/providerLink.auth.test.js`：在明確綁定本機 Auth Emulator 的 SDK 驗證同一個 Gmail 以 Google → Email link 及反方向登入仍維持同 UID；使用虛構 token，不寄送真信，不能取代真實 provider 設定驗收。
+- `tests/firebase-tests/account-flow.spec.js`：Chromium 與 Playwright WebKit 驗證 Email link、登入恢復、獨立瀏覽器登入與登出、訪客資料保留、繁中對話框鍵盤及焦點、Sidebar 底部帳戶入口。Playwright WebKit 無法代替 Safari 或實機。
+- `tests/component-tests/AppDialog.test.js`：使用真實 Reka 元件驗證 Portal、可及名稱、初始焦點、Tab／Escape、關閉回焦、虛擬鍵盤 viewport 與重複開關後 body 樣式復原；瀏覽器 suite 另檢查手機抽屜的捲動鎖交接、Google 圖樣、側欄對齊及英／繁中／葡語窄短版面。
+- 瀏覽器套件將頁面錯誤、`window.error` 及未處理的 Promise rejection 視為失敗。
+- 帳戶畫面應呈現登入身分與本機儲存提示。驗證由 observer 驅動的側欄恢復中／已登出／已登入／不可用標籤，包含身分／大頭貼與可及狀態，不加勾選徽章或重複的已登入文字，以及寄信的可寄送／寄送中／已寄出回饋、失敗復原、停用已寄出的主要操作、明確重新寄送，以及不清除已接受待登入 Email 快取的更改地址狀態／焦點重設。重新寄送失敗須保留先前接受的收件者／已寄出狀態並保持可重試；不得把已寄出當成已登入。
+- 大頭貼證據必須涵蓋 Firebase user／Google provider 圖片的選取優先順序、僅限 HTTPS 的裝飾性空 alt 與 no-referrer 圖片渲染、缺漏／無效／載入失敗時的圖示後備，以及來源變更後的復原。檢查 Sidebar／帳戶共用圖片且名稱／Email 文字及 footer 範圍不變；恢復中、已登出及不可用的 observer 狀態必須清空圖片，不得新增個人資料 API 或 auth observer。
+- 登入返回證據必須區分主動發起的 Google／手動 Email 成功（關閉 dialog）、有快取的同瀏覽器 Email callback（不開 dialog 即自動完成）、快取缺漏／被封鎖或自動失敗（開啟手動表單），以及工作階段恢復／其他分頁登入變更（不自動開啟或關閉明確開啟的帳戶檢視）。檢查待登入 Email 只在成功寄送連結後儲存，Email 成功完成時清除相符地址，但保留另一地址較新的要求，成功登出後清除，且 Google 登入不會消耗它。不得以 URL Email 或目前使用者作為收件身分；儲存失敗仍須保留手動完成。
+- 補充登入稽核回歸範圍：涵蓋已登出與已登入情況下，具有快取、缺漏快取及儲存被封鎖的 callback；跨瀏覽器／使用者設定檔的收件 Email 說明；不同帳戶的明確確認，以及保留目前工作階段與訪客資料、同時移除 callback 參數的取消。檢查錯誤／不完整 URL、登出或較新要求後才完成的過時寄信、延遲 observer 清理，以及主動登入的 observer 時序。聚焦指令結果另行記錄；此範圍不能建立新的完整 gate 總數，也不能證明真實供應商驗證。
+- 已登入 callback 選擇證據須確認初始身分卡片沒有收件者輸入或重新寄送操作，繼續使用會移除 callback 參數並返回主畫面，保留相同工作階段與訪客資料；使用此連結登入才展開聚焦的收件者欄位，並保留不同帳戶確認。重測未登入後備與相符快取 Email 自動完成。
+- `tests/unit-tests/services/authService.test.js` 與 `tests/component-tests/AccountDialog.test.js`：SDK 邊界、帳戶 scope、pending／錯誤與 dialog 狀態的聚焦證據。Mock 不能證明真實登入供應商或已部署規則。
+
+人工驗收使用獨立開發帳戶與測試資料：檢查 Google popup 成功／取消、實際 Email link 送達／完成／過期、同瀏覽器自動完成與跨瀏覽器／手動後備、主動登入成功後返回主畫面、重新整理後恢復登入、以及登出不遺失訪客清單或範本草稿。確認帳戶入口在 Sidebar 最底部，位於範本／主題／語言下方並以水平分隔線區隔；檢查英文／繁中桌面與手機抽屜的焦點、Escape 及可見錯誤。分別使用有提供圖片及沒有圖片的帳戶，確認共用大頭貼／圖示後備、圖片失敗後復原，以及登出後清空，旁邊身分及 footer 版面不變。記錄瀏覽器／裝置與實際結果；emulator 通過不能取代這些雲端或實機檢查。
+
 ### Linux Container Tests Linux 容器測試
 
 啟動 Docker 後，`sh scripts/ci-container.sh smoke` 執行六個共用核心案例，`sh scripts/ci-container.sh focused` 執行選定的高風險案例，`sh scripts/ci-container.sh full` 執行完整功能 gate。使用 `sh scripts/ci-container.sh case <Playwright arguments>` 執行個別案例。每次執行會在獨立暫存 volume 安裝 Linux 依賴，並把報告寫入新的 `.container-test-artifacts/` 目錄；不共用 Mac 的 `node_modules`。首次下載 image 與每次安裝依賴都需要時間和磁碟空間。本機 ARM64 容器與 CI amd64 runner 使用同一份 image 定義，但不是完全相同的機器。升級時依變動一併維護 `.nvmrc`、`docker/Dockerfile` 固定的 image digest、`scripts/ci-container.sh` 與 `docker/test-entrypoint.sh` 對應的 image／架構 digest 紀錄、entrypoint 的版本檢查，以及 Playwright lockfile。重新執行 Linux smoke 及 macOS／Windows 完整 gate，並驗證兩種 image 架構及實際 PR jobs。變更固定 runner 版本時重新評估；image 標籤不會凍結所有已安裝更新。
@@ -302,6 +346,15 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | Component | 驗證渲染結果、props/emits 契約、組件內互動與狀態轉換 | Vue component boundaries  | 快             | 不需完整瀏覽器即可確認 UI 行為契約     |
 | E2E       | 在真實瀏覽器與執行環境驗證完整使用者流程             | cross-feature integration | 最慢           | 可捕捉低層測試難以覆蓋的跨功能整合落差 |
 
+### Data Source and Persistence Evidence 資料來源與持久化證據
+
+- `serviceEvents.test.js` 檢查來源通知與本機持久化 receipt，包括 observer 清理，以及已保存 mutation 與通知失敗的區別。
+- `dataSourceLifecycle.test.js` 控制來源讀寫延遲與 disposal。延遲資料、錯誤、loading 更新或 history callback 不得改變已退役的 scope；新 scope 保持獨立。已發出的寫入仍可能在原來源完成。
+- 保留既有 localStorage、範本與 Undo 回歸：初始化不重寫舊資料原文、baseline／lock 檢查維持，以及保存成功但 refresh 失敗時只重試讀取，不重複寫入。
+- Persistence-state 測試以受控注入 service 區分本機完成與遠端待確認或被拒絕。唯讀的最新 receipt 不能證明每筆寫入都成功。這些測試不證明 Firestore 行為、雲端登入或整站離線載入。
+- `tests/type-tests/dataSources.test.ts` 檢查來源注入與 receipt 契約，不增加 runtime 案例。實際瀏覽器 storage events、reload、跨分頁行為與可見復原仍由 Playwright 整合驗證；真雲端與實機證據另行記錄。
+- `plans/` 原型不屬於正式 lint／format 掃描與此受追蹤測試清冊。其歷史結果不能取代正式來源 scope 測試或最終功能 gate。
+
 ### Responsive Interaction Evidence 響應式互動證據
 
 `rwd-phone.spec.js` 明確設定 touch context，驗證 phone／tablet 操作、真實命中區、名稱幾何、一次一件展開、reload 與長按排序，並包含桌面滑鼠回歸。`rwd-overlays.spec.js` 涵蓋抽屜焦點、巢狀 dialog、短畫面、原生日期與模擬鍵盤幾何／錯誤恢復。`rwd-webkit.spec.js` 在 Chromium 和 `webkit-rwd` 使用相同觸控模擬設定執行；`webkit-core` 另外執行選定的桌面核心案例。CI 安裝兩個引擎。Emulation 及合成 viewport／IME 事件不證明原生鍵盤或實機舒適度；實機結果另行記錄。
@@ -328,7 +381,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 
 ## 8. Complete Test Inventory 完整測試案例清單
 
-### 8.1 Unit Tests（396）
+### 8.1 Unit Tests（457）
 
 #### 8.1.1 Models（40）
 
@@ -392,7 +445,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 2   | trims its name and round-trips snapshot content  | 序列化     |
 | 3   | rejects a non-string or too-long name            | 名稱驗證   |
 
-#### 8.1.2 Services（133）
+#### 8.1.2 Services（184）
 
 ##### 8.1.2.1 localStorageService.test.js（87）
 
@@ -547,7 +600,15 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 26  | 保留範本巢狀欄位並隔離新建立的 runtime 狀態                                   | Snapshot 保留與全新狀態      |
 | 27  | 複製原始資料時不偷偷修復缺漏的舊名稱                                          | 既有失敗行為與原文保留       |
 
-#### 8.1.3 Composables（97）
+##### 8.1.2.5 serviceEvents.test.js（4）
+
+資料來源事件、監聽者錯誤與持久化回執。
+
+##### 8.1.2.6 authService.test.js（47）
+
+Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
+
+#### 8.1.3 Composables（107）
 
 ##### 8.1.3.1 usePackingLists.test.js（73）
 
@@ -670,6 +731,10 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 4   | retains a newer action committed while an earlier undo refreshes                     |
 | 5   | does not commit queued undo when an editor begins saving before the lock is acquired |
 | 6   | retains only the most recent actions within the limit                                |
+
+##### 8.1.3.6 dataSourceLifecycle.test.js（10）
+
+資料來源切換、清理與過時的非同步結果。
 
 #### 8.1.4 i18n（38）
 
@@ -875,93 +940,94 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 3   | retains session selection if storage writes fail                         |
 | 4   | reads the latest preference on storage events and does not write it back |
 
-### 8.2 Component Tests（340）
+### 8.2 Component Tests（389）
 
-#### 8.2.1 App.test.js（81）
+#### 8.2.1 App.test.js（82）
 
 | #   | Test                                                                                       |
 | --- | ------------------------------------------------------------------------------------------ |
-| 1   | should render the main layout with sidebar and content                                     |
-| 2   | should show empty state when no checklist is selected                                      |
-| 3   | should show ChecklistComponent when a checklist is selected                                |
-| 4   | shows the completion overlay after the final local item is packed                          |
-| 5   | shows the completion overlay only when redo completes the checklist                        |
-| 6   | does not celebrate another checklist completing while redo is pending                      |
-| 7   | keeps completed initialization and checklist switching silent                              |
-| 8   | should set isMobileViewport to true for narrow screens                                     |
-| 9   | should auto-collapse sidebar on mobile viewport                                            |
-| 10  | should auto-expand sidebar on wide desktop when not manually collapsed                     |
-| 11  | should not auto-expand sidebar when manually collapsed key exists after resize from mobile |
-| 12  | should detect small desktop viewport as overlay zone                                       |
-| 13  | should toggle sidebar when sidebar emits toggle-sidebar                                    |
-| 14  | should persist sidebar collapse to localStorage on desktop                                 |
-| 15  | should remove collapsed key from localStorage when sidebar re-opened                       |
-| 16  | should toggle sidebar from Topbar on mobile                                                |
-| 17  | should open source selection from Sidebar without creating immediately                     |
-| 18  | should open source selection from Topbar on mobile                                         |
-| 19  | should select and mark checklist for editing on handleChecklistEdit                        |
-| 20  | should duplicate checklist and select the copy on handleChecklistCopy                      |
-| 21  | deletes a checklist without a confirmation dialog                                          |
-| 22  | delegates a failed checklist deletion without confirmation                                 |
-| 23  | should delegate selected checklist deletion to the composable                              |
-| 24  | should update checklist via ChecklistComponent emit                                        |
-| 25  | should call updateMultipleChecklists on handleChecklistMove                                |
-| 26  | should update selectedChecklistId from overlay sidebar select-checklist event              |
-| 27  | should update selectedChecklistId from inline sidebar select-checklist event               |
-| 28  | should create item with maxOrder + 1 in the target category                                |
-| 29  | should create item with order 0 in an empty category                                       |
-| 30  | should update item and clear newlyCreatedItemId if matching                                |
-| 31  | should call duplicateItem on copy:item emit                                                |
-| 32  | should call deleteItem on delete:item emit                                                 |
-| 33  | should batch all source and target item updates on move type                               |
-| 34  | should update all items with new order on reorder type                                     |
-| 35  | should ignore a move payload without item updates                                          |
-| 36  | should create category with correct order                                                  |
-| 37  | should update category and clear newlyCreatedCategoryId if matching                        |
-| 38  | should call duplicateCategory on copy:category emit                                        |
-| 39  | should call deleteCategory on delete:category emit                                         |
-| 40  | should submit all categories in one operation                                              |
-| 41  | should display overlay backdrop when sidebar is open on mobile                             |
-| 42  | should close sidebar when overlay backdrop is clicked                                      |
-| 43  | should set body overflow hidden when overlay is active                                     |
-| 44  | should preserve the existing right padding while compensating for a hidden scrollbar       |
-| 45  | should set body overflow hidden when sidebar opens on small desktop                        |
-| 46  | should call initialize on mount                                                            |
-| 47  | should clean up resize event listener on unmount                                           |
-| 48  | should open an isolated editor without creating a checklist                                |
-| 49  | should save only through the templates composable                                          |
-| 50  | opens the named template dialog and saves its selected checklist                           |
-| 51  | keeps the template dialog open after failure and closes after retry succeeds               |
-| 52  | creates a checklist from a selected personal template                                      |
-| 53  | deletes the active template and leaves the editor                                          |
-| 54  | creates an explicitly empty checklist                                                      |
-| 55  | handles failed template creation and ignores missing sources                               |
-| 56  | keeps checklist source selection open after a failed creation and closes on retry          |
-| 57  | ignores requests to edit a missing template                                                |
-| 58  | keeps the editor open when saving a template fails                                         |
-| 59  | discards a template draft when editing is canceled                                         |
-| 60  | preserves a template when deletion is canceled                                             |
-| 61  | closes both template dialogs without performing an operation                               |
-| 62  | leaves checklist state unchanged when empty creation fails                                 |
-| 63  | keeps the editor open when template deletion fails                                         |
-| 64  | uses an empty initial name for an unknown checklist                                        |
-| 65  | ignores duplicate template save events after source state is cleared                       |
-| 66  | creates a checklist from a selected recommended list                                       |
-| 67  | does not replace a newer barrier with an earlier delayed undo result                       |
-| 68  | does not show an outdated batch toast after that batch was undone                          |
-| 69  | does not route global undo into the checklist while a template editor is open              |
-| 70  | does not undo the underlying item when its inline edit failed to save                      |
-| 71  | keeps draft owners independent when another editor is displaced during a save              |
-| 72  | keeps history blocked after a save until the editor actually closes                        |
-| 73  | does not dismiss a newer barrier after a delayed redo finishes                             |
-| 74  | replaces the success notice with a subsequent external history barrier                     |
-| 75  | replaces an older history barrier when a later undo succeeds                               |
-| 76  | waits for a button history action before running the next keyboard shortcut                |
-| 77  | waits for a pending item update before a toolbar undo                                      |
-| 78  | explains when a newer action interrupts a queued shortcut                                  |
-| 79  | announces and dismisses a history barrier                                                  |
-| 80  | applies a category packing change without a contextual undo notice                         |
-| 81  | should use Ctrl+Z for packing undo but preserve input-native undo                          |
+| 1   | 登入成功後將焦點還給重新掛載的窄桌面導覽按鈕                                               |
+| 2   | should render the main layout with sidebar and content                                     |
+| 3   | should show empty state when no checklist is selected                                      |
+| 4   | should show ChecklistComponent when a checklist is selected                                |
+| 5   | shows the completion overlay after the final local item is packed                          |
+| 6   | shows the completion overlay only when redo completes the checklist                        |
+| 7   | does not celebrate another checklist completing while redo is pending                      |
+| 8   | keeps completed initialization and checklist switching silent                              |
+| 9   | should set isMobileViewport to true for narrow screens                                     |
+| 10  | should auto-collapse sidebar on mobile viewport                                            |
+| 11  | should auto-expand sidebar on wide desktop when not manually collapsed                     |
+| 12  | should not auto-expand sidebar when manually collapsed key exists after resize from mobile |
+| 13  | should detect small desktop viewport as overlay zone                                       |
+| 14  | should toggle sidebar when sidebar emits toggle-sidebar                                    |
+| 15  | should persist sidebar collapse to localStorage on desktop                                 |
+| 16  | should remove collapsed key from localStorage when sidebar re-opened                       |
+| 17  | should toggle sidebar from Topbar on mobile                                                |
+| 18  | should open source selection from Sidebar without creating immediately                     |
+| 19  | should open source selection from Topbar on mobile                                         |
+| 20  | should select and mark checklist for editing on handleChecklistEdit                        |
+| 21  | should duplicate checklist and select the copy on handleChecklistCopy                      |
+| 22  | deletes a checklist without a confirmation dialog                                          |
+| 23  | delegates a failed checklist deletion without confirmation                                 |
+| 24  | should delegate selected checklist deletion to the composable                              |
+| 25  | should update checklist via ChecklistComponent emit                                        |
+| 26  | should call updateMultipleChecklists on handleChecklistMove                                |
+| 27  | should update selectedChecklistId from overlay sidebar select-checklist event              |
+| 28  | should update selectedChecklistId from inline sidebar select-checklist event               |
+| 29  | should create item with maxOrder + 1 in the target category                                |
+| 30  | should create item with order 0 in an empty category                                       |
+| 31  | should update item and clear newlyCreatedItemId if matching                                |
+| 32  | should call duplicateItem on copy:item emit                                                |
+| 33  | should call deleteItem on delete:item emit                                                 |
+| 34  | should batch all source and target item updates on move type                               |
+| 35  | should update all items with new order on reorder type                                     |
+| 36  | should ignore a move payload without item updates                                          |
+| 37  | should create category with correct order                                                  |
+| 38  | should update category and clear newlyCreatedCategoryId if matching                        |
+| 39  | should call duplicateCategory on copy:category emit                                        |
+| 40  | should call deleteCategory on delete:category emit                                         |
+| 41  | should submit all categories in one operation                                              |
+| 42  | should display overlay backdrop when sidebar is open on mobile                             |
+| 43  | should close sidebar when overlay backdrop is clicked                                      |
+| 44  | should set body overflow hidden when overlay is active                                     |
+| 45  | should preserve the existing right padding while compensating for a hidden scrollbar       |
+| 46  | should set body overflow hidden when sidebar opens on small desktop                        |
+| 47  | should call initialize on mount                                                            |
+| 48  | should clean up resize event listener on unmount                                           |
+| 49  | should open an isolated editor without creating a checklist                                |
+| 50  | should save only through the templates composable                                          |
+| 51  | opens the named template dialog and saves its selected checklist                           |
+| 52  | keeps the template dialog open after failure and closes after retry succeeds               |
+| 53  | creates a checklist from a selected personal template                                      |
+| 54  | deletes the active template and leaves the editor                                          |
+| 55  | creates an explicitly empty checklist                                                      |
+| 56  | handles failed template creation and ignores missing sources                               |
+| 57  | keeps checklist source selection open after a failed creation and closes on retry          |
+| 58  | ignores requests to edit a missing template                                                |
+| 59  | keeps the editor open when saving a template fails                                         |
+| 60  | discards a template draft when editing is canceled                                         |
+| 61  | preserves a template when deletion is canceled                                             |
+| 62  | closes both template dialogs without performing an operation                               |
+| 63  | leaves checklist state unchanged when empty creation fails                                 |
+| 64  | keeps the editor open when template deletion fails                                         |
+| 65  | uses an empty initial name for an unknown checklist                                        |
+| 66  | ignores duplicate template save events after source state is cleared                       |
+| 67  | creates a checklist from a selected recommended list                                       |
+| 68  | does not replace a newer barrier with an earlier delayed undo result                       |
+| 69  | does not show an outdated batch toast after that batch was undone                          |
+| 70  | does not route global undo into the checklist while a template editor is open              |
+| 71  | does not undo the underlying item when its inline edit failed to save                      |
+| 72  | keeps draft owners independent when another editor is displaced during a save              |
+| 73  | keeps history blocked after a save until the editor actually closes                        |
+| 74  | does not dismiss a newer barrier after a delayed redo finishes                             |
+| 75  | replaces the success notice with a subsequent external history barrier                     |
+| 76  | replaces an older history barrier when a later undo succeeds                               |
+| 77  | waits for a button history action before running the next keyboard shortcut                |
+| 78  | waits for a pending item update before a toolbar undo                                      |
+| 79  | explains when a newer action interrupts a queued shortcut                                  |
+| 80  | announces and dismisses a history barrier                                                  |
+| 81  | applies a category packing change without a contextual undo notice                         |
+| 82  | should use Ctrl+Z for packing undo but preserve input-native undo                          |
 
 #### 8.2.2 Topbar.test.js（2）
 
@@ -1172,7 +1238,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 45  | uses the same rename flow and restores the trigger only for Escape             | 改名與焦點責任           |
 | 46  | clears invalid actions on collapse, removal and checklist switch               | 失效展開清理             |
 
-#### 8.2.11 Sidebar.test.js（36）
+#### 8.2.11 Sidebar.test.js（37）
 
 | #   | Test                                                                                 | 測試重點                          |
 | --- | ------------------------------------------------------------------------------------ | --------------------------------- |
@@ -1212,6 +1278,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 34  | keeps the dropped order while preserving refreshed checklist fields                  | 僅排序projection與已儲存props接續 |
 | 35  | keeps the latest drop until all saves settle and restores persisted order on failure | 連續放置與儲存失敗復原            |
 | 36  | retains committed order when refresh fails and releases it on a later read           | 刷新失敗時保留已儲存預覽          |
+| 37  | 顯示觀察到的帳戶狀態，收合時仍可辨識身分                                             | 帳戶狀態與可及性                  |
 
 #### 8.2.12 NewChecklistDialog.test.js（12）
 
@@ -1301,6 +1368,18 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 5   | still commits a subsequent completed drop drop                                | 取消後正常滑鼠放置                    |
 | 6   | preserves vuedraggable add/remove semantics for touchend                      | 觸控跨清單正常新增／移除              |
 | 7   | preserves vuedraggable add/remove semantics for drop                          | 滑鼠跨清單正常新增／移除              |
+
+#### 8.2.18 AccountDialog.test.js（38）
+
+帳戶狀態、Email link 行為、回饋、焦點及切換帳戶同意。
+
+#### 8.2.19 AccountAvatar.test.js（3）
+
+圖片呈現、載入失敗備援及身分變更。
+
+#### 8.2.20 AppDialog.test.js（6）
+
+共用對話框的焦點、關閉與互動邊界。
 
 ### 8.3 E2E Tests（263）
 

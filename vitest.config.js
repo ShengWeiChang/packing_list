@@ -31,6 +31,7 @@ export default defineConfig({
       'node_modules',
       'dist',
       'tests/end2end-tests',
+      'tests/firebase-tests',
       'tests/test-setup',
       'tests/type-tests',
     ],

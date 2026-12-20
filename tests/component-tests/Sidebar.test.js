@@ -18,6 +18,7 @@ import { flushPromises, shallowMount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 
+import AccountAvatar from '../../source/components/AccountAvatar.vue';
 import Sidebar from '../../source/components/Sidebar.vue';
 import { mockGetBoundingClientRect, mockRequestAnimationFrame } from '../test-setup/domMocks';
 
@@ -43,6 +44,13 @@ const i18n = createI18n({
   locale: 'en',
   messages: {
     en: {
+      account: {
+        signInTitle: 'Sign in',
+        restoring: 'Checking account…',
+        sessionUnavailable: 'Sign-in status unavailable',
+        accountTitle: 'Account',
+        signedIn: 'Signed in as {email}',
+      },
       sidebar: {
         toggle: 'Toggle Sidebar',
         newChecklist: 'New Checklist',
@@ -671,5 +679,38 @@ describe('Sidebar', () => {
       await wrapper.setProps({ checklists: original });
       expect(names(wrapper)).toEqual(['Europe Tour', 'Japan Trip']);
     });
+  });
+});
+
+describe('Sidebar account identity', () => {
+  // Test Case 37: shows observer-derived states and keeps collapsed identity accessible
+  it('shows observer-derived states and keeps collapsed identity accessible', async () => {
+    const wrapper = shallowMount(Sidebar, {
+      props: { accountEnabled: true, accountStatus: 'restoring', isExpanded: true, checklists: [] },
+      global: { plugins: [i18n] },
+    });
+    const account = () => wrapper.get('[data-testid="sidebar-account"]');
+    expect(account().attributes('aria-label')).toBe('Checking account…');
+    await wrapper.setProps({ accountStatus: 'signed-out' });
+    expect(account().text()).toContain('Sign in');
+    await wrapper.setProps({
+      accountStatus: 'signed-in',
+      accountIdentity: 'Traveler',
+      accountPhotoUrl: 'https://profiles.example/photo.png',
+    });
+    expect(wrapper.getComponent(AccountAvatar).props('photoUrl')).toBe(
+      'https://profiles.example/photo.png'
+    );
+    expect(account().text()).toBe('Traveler');
+    expect(account().attributes('data-account-status')).toBe('signed-in');
+    expect(account().attributes('aria-label')).toBe('Signed in as Traveler');
+    expect(wrapper.find('[data-testid="sidebar-account-signed-in"]').exists()).toBe(false);
+    await wrapper.setProps({ isExpanded: false });
+    expect(account().attributes('title')).toBe('Signed in as Traveler');
+    expect(wrapper.find('[data-testid="sidebar-account-signed-in"]').exists()).toBe(false);
+    await wrapper.setProps({ accountStatus: 'unavailable', accountIdentity: '' });
+    expect(account().attributes('aria-label')).toBe('Sign-in status unavailable');
+    expect(wrapper.getComponent(AccountAvatar).props('photoUrl')).toBe('');
+    wrapper.unmount();
   });
 });

@@ -48,15 +48,16 @@
 - Framework: Vue.js 3 (Composition API)
 - Build Tool: Vite 8.3.5
 - CSS Framework: Tailwind CSS 3.4.17
-- 國際化：Vue I18n 11.4.16
+- 國際化：Vue I18n 11.4.22
 - 拖曳：vuedraggable 4.1.0，搭配本地 SortableJS 1.14.0 觸控結束修補
 - 圖示系統：透過本地 `AppIcon` adapter 使用 `@lucide/vue`；語意名稱、尺寸 slot 與無障礙模式仍由專案管理
+- 帳戶 UI：Reka UI 2.12.0 Dialog primitives，搭配從 shadcn-vue login／dialog 模式調整而來的專案自有 Vue source；採用範圍僅限開發用帳戶流程。
 - Additional Tools: PostCSS, Autoprefixer
 
 ### Data Storage 資料存儲
 
 - MVP: Browser localStorage
-- Future: Cloud database (Firebase/Supabase)
+- 開發預覽：使用 Firebase Web SDK 12.19.0 與 Firebase Authentication。
 
 ### Deployment 部署
 
@@ -72,12 +73,32 @@
 - CSS Processing: PostCSS with Tailwind CSS
 - Module Bundling: Vite with ES modules
 - 型別檢查：TypeScript 6.0.3 / vue-tsc 3.3.13、typescript-eslint 8.72.1、@vue/tsconfig 0.9.1；共用 feature／CI gate 在 runtime tests 前執行 `npm run typecheck`。
-- 型別邊界：全部應用模組與 16 個 Vue SFC scripts／templates 使用 strict TypeScript，`allowJs: false`；永久 compiler-root guard 防止新增 JS 或 source 漏檢，無過渡 allowance。元件的 action、baseline、event tuple 與 drag slot 均受檢查。Runtime tests 與 Node 工具保留 JS；localStorage runtime validation 仍為必要。
-- 宣告相容性：已接受 `skipLibCheck: true` 以處理 vue-i18n 11.4.16 / Vue 3.5.44 的 TS2724 不相容；應用／模板程式與 API 使用仍受檢查。限制與重新評估規則見 Code Quality Guide。
+- 型別邊界：全部應用模組與 Vue SFC scripts／templates 使用 strict TypeScript，`allowJs: false`；永久 compiler-root guard 防止新增 JS 或 source 漏檢，無過渡 allowance。元件的 action、baseline、event tuple 與 drag slot 均受檢查。Runtime tests 與 Node 工具保留 JS；localStorage runtime validation 仍為必要。
+- 宣告相容性：vue-i18n 11.4.22 / Vue 3.5.44 的 TS2724 不相容，以及 Firebase Firestore 宣告引用未提供的 `Temporal` namespace（TS2503），仍需保留 `skipLibCheck: true`；應用／模板程式與 API 使用仍受檢查。限制與重新評估規則見 Code Quality Guide。
 
 ## 4. Implemented Features 實做功能
 
 ### Core Functionality 核心功能
+
+#### Account Sign-In 帳戶登入（開發預覽）
+
+- 開放方式：Sidebar 帳戶入口與 `AccountDialog.vue` 必須同時處於 Vite 開發模式且設定 `VITE_FIREBASE_ENABLED=true`。Production build 保留既有訪客體驗，即使設定該變數也不開放。
+- 範圍：開發模式啟用帳戶功能後，登入可驗證身分。帳戶畫面顯示身分、資料僅存本機的提示及登出操作。登入後清單與範本仍使用訪客的本機資料來源。
+- 登入：Google 開啟 popup；Email link 寄出登入連結。只有 SDK 確認寄送後，才透過專用 localStorage 項目在該瀏覽器／origin 記住收件 Email。有效 callback 有此快取 Email 且未登入不同帳戶時，不開啟 dialog 即自動完成登入；另一瀏覽器、快取缺漏／儲存被封鎖，或自動嘗試失敗時，使用既有手動收件 Email 表單。寄出連結不代表已登入成功。
+- Callback 情境與同意：在另一瀏覽器／使用者設定檔開啟連結時，即使該瀏覽器已有登入帳戶，仍可能需要輸入收件 Email。顯示目前帳戶，並在不同收件地址取代其工作階段前要求明確確認；自動完成不得靜默切換帳戶。取消連結登入會移除其 callback 參數，保留既有工作階段與訪客資料。
+- 已登入 callback 選擇：callback 無法安全自動完成且已有登入帳戶時，先顯示目前身分，以及繼續使用目前帳戶和使用此連結登入，不顯示 Email 欄位或重新寄送操作。繼續使用會移除 callback 並返回主畫面，不改變登入與訪客資料；使用連結才展開並聚焦收件 Email 表單，不同帳戶仍須確認同意。相符快取 Email 的自動完成與未登入後備流程不變。
+- Callback 驗證：安全拒絕格式錯誤或不完整的 action URL，不使帳戶初始化崩潰。本機解析與確認不會驗證所有權、過期、重複使用或帳戶連結；這些檢查仍由原生 Firebase SDK 負責。過時要求完成與被取代的 auth observer 不得發布舊的工作階段或回饋狀態。
+- Callback referrer 隱私：提早設定的 `no-referrer` meta policy 與 Vercel 設定中的 `Referrer-Policy: no-referrer` 回應 header，防止後續要求將 callback URL 參數作為 referrer 傳送。Header 設定需經部署才會生效；本機驗證不能證明線上 Vercel policy。
+- 側欄狀態：帳戶 footer 依 Firebase auth-state observer 顯示狀態：尚未確認時顯示恢復中，確認登出後顯示登入，確認登入後顯示身分與大頭貼，不加勾選徽章或重複的已登入文字，無法確認時顯示不可用。不得把不可用結果靜默顯示為已登出。
+- 大頭貼：Sidebar 帳戶 footer 與登入後帳戶檢視共用 `AccountAvatar.vue`。優先使用 Firebase `User.photoURL`，缺漏時回退至 Google provider 的個人資料圖片 URL，不新增 API scopes、個人資料擷取整合或依賴。只以裝飾性空 alt、`no-referrer` 及固定尺寸 frame 渲染 HTTPS 圖片；缺漏、無效或載入失敗時使用既有帳戶圖示，來源變更時重設失敗後備。既有 auth observer 將 photo URL 經 App 傳至 Sidebar，恢復中、已登出或不可用時清除；名稱／Email 文字及 footer 幾何不變。
+- 寄信回饋：寄送操作明確從可寄送變為寄送中，只有 SDK 成功完成後才顯示已寄出。已寄出的主要操作停用，另外提供明確的重新寄送連結及更改電子郵件操作。更改地址會讓表單回到可寄送並聚焦地址，但不使已接受的待登入 Email 快取失效。重新寄送失敗時保留先前接受的收件者／已寄出狀態，允許重試，且不宣稱新的要求已成功。寄出連結仍不代表已登入。
+- 登入後返回：從此檢視主動發起的 Google 登入或手動完成的 Email link 登入成功時，關閉帳戶 dialog 並回到主畫面。恢復工作階段或收到其他分頁的 auth-state 變更時，不自動開啟 dialog，也不關閉使用者明確開啟的帳戶檢視。既有外觀與訪客資料 scope 不變。
+- 待登入 Email 隱私：這項便利快取只包含收件 Email，不儲存一次性 action code 或 auth token。Email link 成功完成後清除相符的待登入地址，並保留另一地址較新的要求；成功登出後清除該項目。Google 登入不會消耗尚未完成的 Email link 要求。快取存取及清理失敗不使登入失敗，快取不可用時改為手動輸入。不得從 URL 參數取得收件 Email，也不得從目前登入者推測；Firebase 仍驗證連結與收件者。
+- 工作階段：Firebase SDK 使用 `browserLocalPersistence`，並透過 auth-state observer 恢復目前使用者。應用沒有閒置登出計時器，也不保證固定登入期限；供應商撤銷、清除瀏覽器儲存及 SDK 政策仍會影響登入。
+- 資料邊界：App 只初始化 Firebase Authentication。儲存庫的 Firestore Rules 拒絕所有客戶端存取。帳戶切換與登出保留本機訪客清單和範本草稿。
+- 互動：帳戶入口位於 Sidebar 最底部，在範本、主題與語言控制下方，並以上方水平分隔線區隔，圖示對齊既有輔助控制的 slot。`AccountDialog.vue` 使用以真實 Reka Dialog primitives 建立的本地 `AppDialog.vue` wrapper；登入版面由 shadcn-vue source 調整為專案色彩與間距。Reka 提供 modal 焦點、portal 與關閉行為；App 保留背景／抽屜優先順序與 viewport 整合，Firebase services 則負責身分驗證。帳戶文字提供全部七種支援語系。
+- 範圍與來源：這是僅限登入流程的 UI 採用，不遷移既有清單、範本、overflow menu 或其他 dialog 元件；不新增 React，也不升級 Tailwind。`AccountDialog.vue` 記錄 shadcn-vue login-03 來源與調整，`source/assets/auth/shadcn-license.txt` 則保留上游 MIT notice；兩者必須隨調整後的 source 一起保留。Google 品牌另依 `assets.md` 管理。
+- 設定與證據：見 `testing-guide.md` 的 Firebase 開發預覽章節。Emulator 結果不能證明真實 Google OAuth、信件送達、雲端規則部署或實機行為。
 
 #### Checklist Management 清單管理
 
@@ -414,6 +435,10 @@
 
 - LocalStorageService 實現資料本地存儲
 - 抽象 DataService 介面支持未來擴展
+- `DataService` 包含來源範圍的訂閱、history 套用、選取偏好與 disposal；`usePackingLists` 可注入 instance，預設仍使用 LocalStorageService。
+- `TemplateDataService` 提供 `useTemplates` 使用的同步 local view 與 mutation 操作；注入 instance 預設為 TemplateService。既有清單／範本鎖與驗證仍保留在 services 內。
+- 本機寫入成功後發布單筆 `SaveReceipt`，local 為 `persisted`、remote 為 `not-applicable`；契約可表達本機持久化未確認，以及遠端待處理、已確認、拒絕或未確認結果，但不宣稱已實作雲端功能。
+- 每個 composable 公開的唯讀 `lastWrite` 僅代表最近觀察到的單筆寫入。它不能證明所有寫入均已同步，也不能授權清除帳戶資料；後續 persistence event 更新該 receipt 時不會新增另一筆 history。
 - JSON序列化與模型實例化
 - 清單與範本分別使用 `packingListApp` 與 `packingListTemplates` key。寫入透過共用 Web Lock 協調參與此機制的分頁，在鎖內讀取最新資料，並在目的 key 儲存成功後才發布結果。
 - 欄位意圖更新會比較所編輯欄位的預期原值：不同欄位的變更可共存，對相同欄位的過期變更則會被拒絕。批次變更全部寫入或全部不寫入。
@@ -428,6 +453,7 @@
 #### State Management 狀態管理
 
 - usePackingLists Composable 集中管理業務邏輯
+- 每個 composable 擁有一個不可變的資料來源 scope。Disposal 解除 service 訂閱，並阻擋延遲的非同步資料、錯誤、loading 與 history 更新；它不清除已保存資料，也不取消已發出的寫入。另一個來源使用新 scope。
 - 響應式資料綁定
 - 計算屬性自動更新
 
@@ -439,6 +465,11 @@ packing-list/
 ├── LICENSE                           # 授權條款
 ├── package.json                      # 專案依賴配置
 ├── package-lock.json                 # 鎖定檔
+├── .env.example                      # 選用的僅限開發模式帳戶設定
+├── .firebaserc                       # 本機 emulator 的安全 demo 專案預設值
+├── firebase.json                     # Firestore 規則與 loopback emulators；不含 Hosting
+├── firestore.rules                   # 拒絕所有 Firestore 客戶端存取
+├── playwright.firebase.config.js     # 隔離的 Chromium／WebKit 帳戶／emulator 整合
 ├── .nvmrc                            # 本機開發與 CI 共用的 Node.js 版本
 ├── vercel.json                       # Vercel 部署配置（SPA 路由、快取設定）
 ├── build-css-vars.js                 # CLI 腳本：從 source/utils/constants.ts 生成 CSS 變數
@@ -449,6 +480,7 @@ packing-list/
 ├── tsconfig.app.json                 # 瀏覽器應用 compiler 範圍
 ├── tsconfig.type-tests.json          # Compile-only 契約範圍
 ├── scripts/                          # 驗證與 repository 工具
+│   ├── testFirebase.js               # 對非 demo 設定拒絕執行的 Rules 與瀏覽器 runner
 │   ├── checkTypeScriptScope.js        # Source roots 與僅限 TS 的 guard
 │   ├── checkTypeScriptContracts.js    # 預期的 TS 與模板錯誤診斷 probes
 │   └── check-sortable-patch.js        # 驗證套用修補的 Sortable 依賴
@@ -467,8 +499,11 @@ packing-list/
     ├── main.ts                       # 應用程式入口點
     ├── vueAttributes.d.ts            # Vue data attribute 型別擴充
     ├── components/                   # UI元件
+    │   ├── AccountAvatar.vue         # 執行期個人圖片與固定尺寸帳戶圖示後備
+    │   ├── AccountDialog.vue         # 僅限開發的帳戶登入
     │   ├── AddCategoryButton.vue     # 新增分類按鈕
     │   ├── AddItemButton.vue         # 新增物品按鈕
+    │   ├── AppDialog.vue             # 帳戶流程使用的真實 Reka Dialog modal wrapper
     │   ├── AppIcon.vue               # 共用語意圖示 adapter
     │   ├── Category.vue              # 分類卡片元件
     │   ├── Checklist.vue             # 清單主內容元件
@@ -517,8 +552,12 @@ packing-list/
     │   ├── Item.ts                   # 物品模型類別
     │   └── Template.ts               # 個人範本模型
     ├── services/                     # 服務層
+    │   ├── authService.ts            # 透過 Firebase SDK 進行 Google／Email link 登入
+    │   ├── firebaseClient.ts         # 延遲建立且明確啟用的開發用 Firebase client
     │   ├── storageTypes.ts           # 舊資料解碼保證與 service 邊界型別
     │   ├── dataService.ts            # 抽象資料服務介面
+    │   ├── serviceEvents.ts          # 來源變更事件與單筆寫入持久化證據
+    │   ├── templateDataService.ts    # 範本 local-view 與 mutation 契約
     │   ├── localStorageService.ts    # 清單 localStorage 實現
     │   ├── recommendedListService.ts # 內建推薦清單套用邏輯
     │   ├── storageTransaction.ts     # 共用 storage 解碼與寫入協調
@@ -605,7 +644,7 @@ packing-list/
 - 桌面: 固定顯示，可手動收合為圖示模式；收合狀態會寫入 localStorage 以便記憶
 - 桌面與平板收合側欄時不可捲動，只有完整顯示的清單列可互動；展開後恢復完整清單與垂直捲動，收合時清單回到頂端。
 - 新增清單、範本與語言標籤使用相同淡入淡出時間。收合清單的字首保持完整，並與標題及全名的左緣對齊；全名淡出，等寬度轉場結束後才顯示字首。
-- 側欄輔助控制依序為範本、主題、語言；較小圖示與新增清單圖示共用中心線，清單 overflow 控制則保持右側對齊。
+- 側欄輔助控制依序為範本、主題、語言；較小圖示與新增清單圖示共用中心線，清單 overflow 控制則保持右側對齊。開發模式啟用帳戶入口時，它接在這些控制下方並位於最底部，以水平分隔線區隔。
 - 範本與語言選項沿用命令 overflow menu 的字級、padding 與觸控列高。側欄收合時，設定選單在側邊保持可讀寬度，限制高度並允許內部捲動。Escape 先關閉開啟的設定選單並回焦入口，再按一次才關閉抽屜。
 
 #### Content Layout 內容佈局
@@ -616,21 +655,24 @@ packing-list/
 
 ### Component Specifications 元件規格
 
-| 元件名稱                 | 功能描述             | 互動行為                                                                   |
-| ------------------------ | -------------------- | -------------------------------------------------------------------------- |
-| AppIcon                  | 共用語意圖示 adapter | 將專案圖示名稱對應至單一圖示家族；套用尺寸 slot 與裝飾／具名稱的無障礙行為 |
-| Sidebar                  | 清單與範本導航       | 響應式收合/展開、清單選擇與排序、範本選單開啟範本 editor                   |
-| Topbar                   | 手機版導航欄         | 漢堡選單，新增清單快捷按鈕                                                 |
-| Checklist                | 主內容區域           | 顯示分類／物品、分類排序、瀑布流與只顯示未攜帶物品切換                     |
-| PendingItemsCategory     | 待買物品虛擬分類     | 橘色主題；多欄格局；顯示標記為待買的物品                                   |
-| Category                 | 分類卡片             | 包含物品列表，進度顯示，編輯功能，拖曳物品重新排序或移動                   |
-| Item                     | 物品條目             | 勾選打包/待買，即時編輯，刪除，支援拖曳移動                                |
-| ProgressBar              | 進度條               | 動態顯示完成百分比                                                         |
-| OverflowMenu             | 更多選項             | 編輯/複製/刪除等操作選單                                                   |
-| NewChecklistDialog       | 清單來源選擇         | 選擇空白清單、個人範本或唯讀推薦清單                                       |
-| PackingCompletionOverlay | 完成旅程覆蓋層       | 顯示本分頁 100% 打包旅程；支援略過、焦點還原與減少動態效果                 |
-| SaveTemplateDialog       | 新範本命名           | 儲存新範本快照前驗證名稱                                                   |
-| TemplateEditor           | 獨立範本編輯         | 編輯範本內容；明確儲存、取消或刪除且不建立清單                             |
+| 元件名稱                 | 功能描述                | 互動行為                                                                   |
+| ------------------------ | ----------------------- | -------------------------------------------------------------------------- |
+| AccountAvatar            | 執行期帳戶圖片          | 僅限 HTTPS 的裝飾圖片、no-referrer、固定幾何及可重設圖示後備               |
+| AccountDialog            | 開發用帳戶預覽          | 調整自 shadcn-vue 的登入版面；Firebase Google／Email link 登入             |
+| AppDialog                | Reka 帳戶 modal wrapper | 受控顯示、title／description、portal、關閉控制、viewport 配合及回焦        |
+| AppIcon                  | 共用語意圖示 adapter    | 將專案圖示名稱對應至單一圖示家族；套用尺寸 slot 與裝飾／具名稱的無障礙行為 |
+| Sidebar                  | 清單與範本導航          | 響應式收合/展開、清單選擇與排序、範本選單開啟範本 editor                   |
+| Topbar                   | 手機版導航欄            | 漢堡選單，新增清單快捷按鈕                                                 |
+| Checklist                | 主內容區域              | 顯示分類／物品、分類排序、瀑布流與只顯示未攜帶物品切換                     |
+| PendingItemsCategory     | 待買物品虛擬分類        | 橘色主題；多欄格局；顯示標記為待買的物品                                   |
+| Category                 | 分類卡片                | 包含物品列表，進度顯示，編輯功能，拖曳物品重新排序或移動                   |
+| Item                     | 物品條目                | 勾選打包/待買，即時編輯，刪除，支援拖曳移動                                |
+| ProgressBar              | 進度條                  | 動態顯示完成百分比                                                         |
+| OverflowMenu             | 更多選項                | 編輯/複製/刪除等操作選單                                                   |
+| NewChecklistDialog       | 清單來源選擇            | 選擇空白清單、個人範本或唯讀推薦清單                                       |
+| PackingCompletionOverlay | 完成旅程覆蓋層          | 顯示本分頁 100% 打包旅程；支援略過、焦點還原與減少動態效果                 |
+| SaveTemplateDialog       | 新範本命名              | 儲存新範本快照前驗證名稱                                                   |
+| TemplateEditor           | 獨立範本編輯            | 編輯範本內容；明確儲存、取消或刪除且不建立清單                             |
 
 ## 7. Data Models 資料模型
 

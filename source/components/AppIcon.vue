@@ -48,6 +48,8 @@ import {
   Sun,
   Trash2,
   Undo2,
+  UserRound,
+  X,
 } from '@lucide/vue';
 import type { PropType } from 'vue';
 import { computed, useAttrs } from 'vue';
@@ -57,12 +59,14 @@ import { computed, useAttrs } from 'vue';
 // ------------------------------------------------------------------------------
 
 const icons = {
+  account: UserRound,
   add: Plus,
   back: ArrowLeft,
   undo: Undo2,
   redo: Redo2,
   clipboard: Clipboard,
   clipboardCheck: ClipboardCheck,
+  close: X,
   collapse: ChevronUp,
   confirm: Check,
   copy: Copy,
@@ -106,10 +110,12 @@ const props = defineProps({
     required: true,
     validator: (value: string) =>
       [
+        'account',
         'add',
         'back',
         'clipboard',
         'clipboardCheck',
+        'close',
         'collapse',
         'confirm',
         'copy',

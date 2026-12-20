@@ -330,7 +330,7 @@ Validation 驗證
 
 - `npm run typecheck` 執行應用範圍 guard、`vue-tsc --noEmit`、compile-only contracts 與故意錯誤的診斷 probes。Vite build 只轉譯而不檢查型別。
 - 啟用 `strict`、`noUncheckedIndexedAccess` 與 `strictTemplates`。應用 project 使用瀏覽器 globals 與 `vite/client`，不注入 Node 或 Vitest globals。
-- 全部應用模組與 16 個 SFC scripts 均使用 TypeScript，`allowJs: false`；遷移 manifest 與暫時 lint override 已移除。永久 scope guard 拒絕 JS 模組、非 TS Vue scripts，以及未進入 compiler roots 的 source 檔（包含新增 declarations）。
+- 全部應用模組與 Vue SFC scripts 均使用 TypeScript，`allowJs: false`；遷移 manifest 與暫時 lint override 已移除。永久 scope guard 拒絕 JS 模組、非 TS Vue scripts，以及未進入 compiler roots 的 source 檔（包含新增 declarations）。
 - Runtime JS tests、Node 設定／scripts、locale JSON 與視覺資產保留原格式；這些不屬於 browser 應用 compiler project，也不代表應用仍在混用 JS／TS。
 - TS 模組沿用既有命名 stem 並改為 `.ts`：類別／模型用 PascalCase，services、utilities、composables 與型別模組用 camelCase。Compile-only tests 放在 `tests/type-tests/`，以 owner stem 加 `.test.ts` 命名；Vitest 排除此目錄。
 - 純型別依賴使用 `import type`。外部 JSON 與捕獲錯誤先視為 `unknown`，直到既有 runtime 檢查或正規化足以縮窄契約；TS 不能取代 storage validation。
@@ -341,7 +341,7 @@ Validation 驗證
 - `typedDraggable.ts` 只描述實際使用的 vuedraggable 4.1.0 API，以同一 runtime 元件提供依 list entity 型別化的 model、item slot 與 change payload；此具依據的第三方 assertion 不新增 wrapper，也不容許 any 擴散。`vueAttributes.d.ts` 僅補充 data attributes，沒有通用元件 shim。
 - Facade 的 `useDraggableControls` 管理 vuedraggable 4.1.0 `_sortable` 邊界，在建構後及手勢前透過 Sortable `option()` API 重設長按移動門檻。它統一 native／fallback 的 DPR 差異，並在卸載時移除 listeners；升級相依套件時須重查此版本相關邊界與觸控微動測試。它也套用目前減少動態偏好的排序設定。
 - Legacy 日期在元件 props／draft 中仍為 unknown；狹窄 DOM、RegExp 與 Date／比較操作的 assertion 保留原生轉換行為，不代表資料已驗證。唯讀範本的 baseline 複製 snapshot records 與 arrays 後傳入既有 DTO service 契約，保留相同欄位與比較內容。
-- 已接受的依賴限制：沿用 Vue base config 的 `skipLibCheck: true`，因 vue-i18n 11.4.16 匯入 Vue 3.5.44 未提供的 `GenericComponentInstance`（TS2724）。此設定略過 `.d.ts` 內部檢查，包含本地 declarations；應用／模板程式與 API 使用仍受檢查。Vue／i18n 升級時重新評估，宣告不相容修復後移除此例外。
+- 依賴宣告限制：vue-i18n 升級至 11.4.22 後，以 `skipLibCheck: false` 重查仍回報其匯入 Vue 3.5.44 未提供的 `GenericComponentInstance`（TS2724），並新增 Firebase Firestore 宣告引用未提供的 `Temporal` namespace（TS2503）。保留 Vue base config 的 `skipLibCheck: true`：它略過全部 `.d.ts` 檔案的內部檢查，包含本地 declarations，並非只抑制這些 vendor 錯誤。應用 source、Vue templates 及 API 使用仍受檢查。Vue／i18n／Firebase 或 TypeScript library 升級時重新評估，這些宣告不相容修復後移除此例外。
 
 ### 3.12 Responsive Interaction Ownership 響應式互動責任
 
@@ -359,6 +359,43 @@ Validation 驗證
 - 觸控多欄容器使用 `contain: layout`，處理 Chromium 寬度變動時的重繪問題。調整此 containment 時，應一併檢查欄數隨寬度動態變化與 popup 定位。
 - 列內操作區是非 modal button group，觸發器提供名稱與 expanded／controls 關係。依原因關閉：Escape 回焦、點外保留目的焦點、改名聚焦輸入框。
 - `focusEditingInput` 管理編輯器 scrollport 幾何、暫態底部空間與清理；每個 scrollport 由一個啟用編輯器擁有。`useVisualViewport` 管理 modal viewport 訂閱。App 管理 modal 背景隔離與共用 body 捲動：它記錄 lock 前的 inline overflow 與右 padding，在隱藏 overflow 前補償量得的 scrollbar 寬度，並在最後一個 overlay 關閉後還原兩者；上層 dialog 優先於抽屜。手機抽屜視覺離場時設為 inert 並對輔助科技隱藏，焦點回到適當的啟用表面。Popup 透過 `positionDropdownWithinViewport` 共用定位；優先 portal 至最近的 modal 祖先，否則使用 `body`，以維持焦點與 inert 歸屬。
+
+### 3.13 Data Source Scope and Persistence Evidence 資料來源範圍與持久化證據
+
+- `usePackingLists` 接受 `DataService`；`useTemplates` 的第二個參數接受 `TemplateDataService`。預設仍使用 localStorage services。每個 composable 擁有自己的 service instance 與訂閱；切換來源時建立新 scope，不在帳戶之間共用可變 service。
+- `ServiceEvents` 發布 `external-change`、`committed` 與 `persistence` events。History 只附於已提交的 mutation，不因後續 acknowledgement 重複記錄。Observer 失敗不得把成功的 storage 寫入變成表面上的 mutation 失敗。
+- Mutation 與 history 保留來源的 baseline 檢查、write lock 與 transaction 邊界。範本讀取及套用使用同步 local view；不得在此介面內隱藏網路請求，也不能把鎖內範本驗證搬成 composable 提前讀取。
+- `SaveReceipt` 識別單筆寫入，將本機 `persisted`/`unconfirmed` 證據與遠端 `not-applicable`/`pending`/`acknowledged`/`rejected`/`unconfirmed` 狀態分開。LocalStorage 寫入的 remote 為 `not-applicable`；只有畫面更新不能證明持久保存或雲端確認。
+- Composable 的唯讀 `lastWrite` 只描述最近觀察到的寫入。它不是完整待寫入清冊、整體同步狀態，也不是清除帳戶資料的許可。未來 cloud adapter 必須另外建立實際 acknowledgement 與復原保證。
+- Source disposal 解除訂閱與 observers，不刪除資料，也不取消已向原來源發出的寫入。延遲的讀寫結果、錯誤、loading 變更與 history callback 不得更新已 dispose 的 scope；重複 dispose 必須安全。
+- 被忽略的 `plans/` 草稿與討論原型不屬於正式 ESLint/Prettier 掃描範圍。其工具維持隔離；這項排除不放寬應用 source 或受追蹤 tests 的規則。
+
+### 3.14 Firebase Development Boundary Firebase 開發邊界
+
+- `firebaseClient.ts` 只有在 `import.meta.env.DEV` 且 `VITE_FIREBASE_ENABLED=true` 時才延遲建立具名稱的 app；production build 不得啟用帳戶預覽。缺漏或矛盾設定一律拒絕使用，錯誤訊息不暴露設定值。
+- `.env.example` 說明公開的 Firebase Web 識別值；實際本機值保存在被忽略的 `.env.local`。不得把服務帳戶金鑰、CLI token 或管理憑證放入前端可見的 `VITE_*` 變數。
+- `authService.ts` 以 `browserLocalPersistence` 與 auth-state 訂閱將登入交給 SDK。不要新增密碼儲存、自製 token refresh 引擎或固定閒置期限。專用的 `packingListEmailForSignIn` localStorage 項目只在 SDK 成功寄送連結後寫入，並透過 `getPendingEmail()` 提供同瀏覽器 callback 完成使用。Email link 成功完成後只移除相符的待登入地址，保留另一地址較新的要求；成功登出清除該項目，Google 登入則不會消耗它。捕捉被拒絕的儲存讀取／寫入／移除，保留手動輸入後備。不得持久化 action code／token，也不得從 URL 參數或目前使用者推導收件 Email；成功完成或明確取消 callback 後才移除已使用的登入參數。
+- 將明確登入意圖與 auth-state 觀測分開：主動發起的 Google／手動 Email 完成成功後關閉帳戶 dialog；帶有快取收件 Email 且未登入不同帳戶的 callback 則不開啟 dialog 即嘗試完成。快取缺漏或自動錯誤時，開啟既有手動表單。恢復工作階段及其他分頁通知不得自動開啟帳戶 UI，也不得關閉明確開啟的帳戶檢視；在不改外觀或訪客來源下，驗證延遲非同步結果與失敗路徑。
+- 對尚未完成且已登入的 callback 採漸進揭露：先顯示既有身分與明確的繼續使用／使用連結選擇，再渲染收件者輸入或重新寄送控制。繼續使用只捨棄 callback 並關閉 dialog；選擇連結才展開並聚焦既有收件者表單，且保留工作階段切換同意。不得改變相符快取的自動完成或未登入後備流程。
+- 防禦性解析 callback URL：錯誤編碼或不完整 action 欄位必須產生可復原的無效連結狀態，不得在 mount 期間拋出錯誤。收件 Email 不放入 URL，也不得從目前帳戶推測。收件地址與已登入帳戶不同時，必須先明確同意切換工作階段，才呼叫 SDK 完成登入；取消會移除 callback 參數而不登出。Firebase 仍驗證 action code、收件者、過期、重複使用與供應商／帳戶連結。
+- 保留 `index.html` 中資源載入前的 `no-referrer` meta policy，以及 `vercel.json` 全路徑的 `Referrer-Policy: no-referrer` 回應 header。驗證 callback 頁面後續實際要求未帶 Referer header；這不會向目的伺服器隱藏初始 URL，也不能證明尚未部署的 header 已在線上生效。
+- 防止過時要求回饋及待登入 Email 快取變更覆蓋較新操作、登出、unmount 與被取代的 auth-state 觀測。序列化 observer 驅動的帳戶清理並阻擋過時延續，同時允許目前主動登入在自己預期的 observer 通知後完成。不得實作自製 token 驗證，也不得將前端同意 UI 宣稱為伺服器授權邊界。
+- 帳戶 UI 顯示身分、僅存本機提示及登出。正式版維持訪客模式。
+- 由 SDK observer 發布側欄帳戶狀態，明確區分恢復中、已登出、已登入與不可用。使用身分／大頭貼，不加勾選徽章或重複已登入文字，並保留可及身分與狀態屬性；不得從按鈕點擊推定已登入，也不得把 observer 錯誤當成已確認的訪客身分。寄信的可寄送／寄送中／已寄出狀態與 auth state 分開追蹤，只有目前 SDK 要求成功後才發布已寄出，並維持明確的重新寄送／更改地址操作。停用已寄出的主要操作；更改地址只重設 UI 狀態／焦點，不清除已接受的 SDK 待登入 Email 快取。重新寄送失敗時保留最後接受的收件者／已寄出狀態，並提供重試。
+- 登入、切換帳戶和登出沿用原有的訪客 localStorage 資料與草稿。App 不初始化 Firestore，儲存庫的 Rules 拒絕所有客戶端存取。
+- Emulator 模式必須設定 `VITE_FIREBASE_USE_EMULATORS=true`、使用 `demo-*` 專案及固定的 loopback Auth／Firestore 端點。`.firebaserc` 預設為 `demo-packinglist-p2`；`scripts/testFirebase.js` 拒絕非預期的專案或端點。測試不得靜默回退至真實服務。只有此受防護的 demo 模式，Auth 才使用 `disableWarnings: true`，避免 SDK 底部 banner 遮住最底部帳戶控制；另外以明確的 console warning 標示 emulator 使用中。真雲端模式不套用此抑制。
+- `firebase.json` 只設定 Firestore 規則與本機 emulators，不含 Firebase Hosting。部署仍需另行授權並明確指定專案；執行本機測試不代表批准雲端規則部署或費用設定變更。
+- Firebase Web SDK 12.19.0 與限定範圍的 app／compat overrides 保留 Node 24.10 相容性。`@firebase/rules-unit-testing` 5.0.2 是僅限開發測試的依賴。針對 cross-spawn 與 vue-i18n 的更新不代表 npm audit 已無問題；剩餘 Firebase／gRPC 及開發工具 advisories 仍需按範圍評估，並在交付前明確接受殘餘風險。
+
+### 3.15 Scoped Account UI Adoption 帳戶 UI 的限定採用範圍
+
+- 帳戶流程透過 `source/components/AppDialog.vue` 使用真實 `reka-ui` 2.12.0 runtime。將 dialog 焦點圈限、portal 分層、語意 title／description、Escape 與點外關閉交給其 primitives；明確保留專案的受控顯示、viewport 與回焦整合。
+- `AccountDialog.vue` 將 [shadcn-vue login-03 source](https://www.shadcn-vue.com/r/styles/new-york-v4/login-03.json) 與 [Dialog source 模式](https://www.shadcn-vue.com/docs/components/dialog) 調整至既有 Vue、Tailwind 3、語意色彩及本地化。這些是專案自有的調整後 source 檔案，不是 React 元件，也不是新的全域樣式系統。
+- 複製或調整 substantial source 時，在元件 header 保留上游來源 reference，並隨 source 保留 `source/assets/auth/shadcn-license.txt`；shadcn-vue 使用 [MIT 授權](https://github.com/unovue/shadcn-vue/blob/dev/LICENSE)。不得把獨立擁有的 Google 品牌圖樣列為此授權的一部分；其來源與替換規則記錄於 `assets.md`。
+- 只有帳戶 UI 使用此 wrapper。清單及範本控制沿用既有 dialog 實作。將 wrapper 用於其他地方時，需另外評估行為變更並提供相關回歸證據。
+- 保留 Sidebar 最底部的帳戶入口與分隔線，讓圖示及標籤 slot 對齊既有輔助控制，並維持收合 rail 與手機抽屜可操作。編輯時不得重排既有 Tailwind class 字串。
+- `AccountAvatar.vue` 渲染既有 Firebase auth observer 提供的執行期個人資料，不是 curated bundled asset 或新的個人資料 API。優先使用 Firebase user 圖片，缺漏時使用 Google provider 圖片，並沿用帳戶／App／Sidebar event 路徑傳遞選定 URL，不新增 observer 或 scopes。只允許 HTTPS 圖片 URL；保留裝飾性空 alt、`referrerpolicy="no-referrer"`、固定幾何、圖片錯誤時的帳戶圖示後備，以及來源變更時重設後備。恢復中／已登出／不可用狀態清空圖片，並保留旁邊可存取的身分文字；不需要依賴或資產庫遷移。
+- UI primitives 不負責登入、信件送達、工作階段持久化、Firestore 存取或帳戶資料清理。這些契約保留在 Firebase services 與帳戶 state，並分別驗證 modal 整合及實際登入／資料流程；安裝 Reka 不代表整合流程已通過。
 
 ## 4. Git Hooks (Husky) Git 勾子
 

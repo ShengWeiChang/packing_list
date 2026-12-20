@@ -16,22 +16,27 @@ Created: 2026-10-13
 import { getCurrentInstance, onMounted, onUnmounted, readonly, ref } from 'vue';
 
 import type { TemplateDTO, TemplateInput } from '../models/contracts';
+import type { SaveReceipt } from '../services/serviceEvents';
 import type { StorageErrorCode } from '../services/storageTypes';
+import type { TemplateDataService } from '../services/templateDataService';
 import { TemplateService } from '../services/templateService';
-import { STORAGE_KEYS } from '../utils/constants';
 import { describeOperationError } from '../utils/operationErrors';
 
 /**
  * Composable for managing personal checklist templates
  * @returns {object} Templates management API with state and CRUD operations
  */
-export function useTemplates(onTemplatesCommitted?: () => void) {
+export function useTemplates(
+  onTemplatesCommitted?: () => void,
+  templateService: TemplateDataService = new TemplateService()
+) {
   // ---------------------------------------------------------------------------
   // Service initialization
   // ---------------------------------------------------------------------------
 
-  const templateService = new TemplateService();
-  if (onTemplatesCommitted) templateService.onTemplatesCommitted = onTemplatesCommitted;
+  let disposed = false;
+  let mounted = false;
+  const lastWrite = ref<SaveReceipt | null>(null);
 
   // ---------------------------------------------------------------------------
   // State
@@ -44,15 +49,23 @@ export function useTemplates(onTemplatesCommitted?: () => void) {
   const operationError = ref<StorageErrorCode | null>(null);
   const refreshAfterSaveFailed = ref(false);
 
-  const handleStorageEvent = (event: StorageEvent) => {
-    if (event.key !== STORAGE_KEYS.TEMPLATES && event.key !== null) return;
-    templateService.clearCache();
-    loadTemplates();
-  };
+  const unsubscribe = templateService.subscribe((event) => {
+    if (disposed) return;
+    if (event.type === 'external-change') {
+      if (mounted) loadTemplates();
+    } else if (event.type === 'committed') {
+      lastWrite.value = event.receipt;
+      onTemplatesCommitted?.();
+    } else if (lastWrite.value?.id === event.receipt.id) {
+      lastWrite.value = event.receipt;
+    }
+  });
 
   if (getCurrentInstance()) {
-    onMounted(() => window.addEventListener('storage', handleStorageEvent));
-    onUnmounted(() => window.removeEventListener('storage', handleStorageEvent));
+    onMounted(() => {
+      mounted = true;
+    });
+    onUnmounted(dispose);
   }
 
   // ---------------------------------------------------------------------------
@@ -64,6 +77,7 @@ export function useTemplates(onTemplatesCommitted?: () => void) {
    * @returns {boolean} Whether the data was read successfully.
    */
   function loadTemplates(): boolean {
+    if (disposed) return false;
     try {
       templates.value = templateService.getTemplates();
       storageHealth.value = null;
@@ -87,12 +101,15 @@ export function useTemplates(onTemplatesCommitted?: () => void) {
     checklistId: string,
     templateName: string
   ): Promise<TemplateDTO | null> {
+    if (disposed) return null;
     try {
       const result = await templateService.createFromChecklist(checklistId, templateName);
+      if (disposed) return null;
       operationError.value = null;
       refreshAfterSaveFailed.value = !loadTemplates();
       return result;
     } catch (caught) {
+      if (disposed) return null;
       const e = describeOperationError(caught);
       operationError.value = e.code;
       error.value = `Error saving template: ${e.message}`;
@@ -106,12 +123,15 @@ export function useTemplates(onTemplatesCommitted?: () => void) {
    * @returns {Promise<boolean>} Whether the template was deleted
    */
   async function deleteTemplate(templateId: string): Promise<boolean> {
+    if (disposed) return false;
     try {
       await templateService.deleteTemplate(templateId);
+      if (disposed) return false;
       operationError.value = null;
       refreshAfterSaveFailed.value = !loadTemplates();
       return true;
     } catch (caught) {
+      if (disposed) return false;
       const e = describeOperationError(caught);
       operationError.value = e.code;
       error.value = `Error deleting template: ${e.message}`;
@@ -126,14 +146,17 @@ export function useTemplates(onTemplatesCommitted?: () => void) {
    * @returns {Promise<object|null>} Updated template or null on error
    */
   async function renameTemplate(templateId: string, newName: string): Promise<TemplateDTO | null> {
+    if (disposed) return null;
     try {
       const existing = templateService.getTemplateById(templateId);
       if (!existing) return null;
       const result = await templateService.updateTemplate({ ...existing, name: newName }, existing);
+      if (disposed) return null;
       operationError.value = null;
       refreshAfterSaveFailed.value = !loadTemplates();
       return result;
     } catch (caught) {
+      if (disposed) return null;
       const e = describeOperationError(caught);
       operationError.value = e.code;
       error.value = `Error renaming template: ${e.message}`;
@@ -148,6 +171,7 @@ export function useTemplates(onTemplatesCommitted?: () => void) {
    * @returns {object|null} Object with categories and items, or null on error
    */
   function applyTemplate(templateId: string, checklistId: string) {
+    if (disposed) return null;
     try {
       return templateService.applyToNewChecklist(templateId, checklistId);
     } catch (caught) {
@@ -168,12 +192,15 @@ export function useTemplates(onTemplatesCommitted?: () => void) {
     templateData: TemplateInput & { id: string },
     expectedTemplate?: TemplateInput
   ): Promise<TemplateDTO | null> {
+    if (disposed) return null;
     try {
       const result = await templateService.updateTemplate(templateData, expectedTemplate);
+      if (disposed) return null;
       operationError.value = null;
       refreshAfterSaveFailed.value = !loadTemplates();
       return result;
     } catch (caught) {
+      if (disposed) return null;
       const e = describeOperationError(caught);
       operationError.value = e.code;
       error.value = `Error updating template: ${e.message}`;
@@ -189,6 +216,21 @@ export function useTemplates(onTemplatesCommitted?: () => void) {
     return templateService;
   }
 
+  /** Release the owning source scope without removing saved data. */
+  function dispose(): void {
+    if (disposed) return;
+    disposed = true;
+    mounted = false;
+    unsubscribe();
+    templateService.dispose();
+    templates.value = [];
+    lastWrite.value = null;
+    error.value = null;
+    storageHealth.value = null;
+    operationError.value = null;
+    refreshAfterSaveFailed.value = false;
+  }
+
   return {
     // State
     templates: readonly(templates),
@@ -198,7 +240,10 @@ export function useTemplates(onTemplatesCommitted?: () => void) {
     operationError: readonly(operationError),
     refreshAfterSaveFailed: readonly(refreshAfterSaveFailed),
 
+    lastWrite: readonly(lastWrite),
+
     // Operations
+    dispose,
     loadTemplates,
     saveAsTemplate,
     deleteTemplate,

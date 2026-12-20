@@ -287,6 +287,7 @@ describe('App', () => {
 
   const createWrapper = (_props = {}) => {
     return shallowMount(App, {
+      attachTo: _props.attachTo,
       global: {
         plugins: [i18n],
         mocks: { $t: (key) => (key === 'topbar.closeNav' ? 'Close sidebar' : key) },
@@ -369,6 +370,7 @@ describe('App', () => {
             props: ['checklistName', 'endDate', 'startDate'],
             emits: ['close'],
           },
+          ..._props.stubs,
           teleport: true,
         },
       },
@@ -376,12 +378,52 @@ describe('App', () => {
   };
 
   // ---------------------------------------------------------------------------
+  // Test Case 1: returns successful sign-in focus to the remounted narrow-desktop navigation button
+  it('returns successful sign-in focus to the remounted narrow-desktop navigation button', async () => {
+    vi.stubEnv('VITE_FIREBASE_ENABLED', 'true');
+    setInnerWidth(900);
+    try {
+      const wrapper = createWrapper({
+        attachTo: document.body,
+        stubs: {
+          Sidebar: {
+            name: 'Sidebar',
+            template:
+              '<aside><button data-testid="sidebar-toggle" @click="$emit(\'toggle-sidebar\')">Navigation</button></aside>',
+            emits: ['toggle-sidebar'],
+          },
+          AccountDialog: {
+            name: 'AccountDialog',
+            props: ['visible'],
+            emits: ['signed-in'],
+            template: '<div />',
+          },
+        },
+      });
+      await flushPromises();
+      await wrapper.get('[data-testid="sidebar-toggle"]').trigger('click');
+      await flushPromises();
+      const drawerButton = document.querySelector(
+        '[data-testid="overlay-sidebar"] [data-testid="sidebar-toggle"]'
+      );
+      expect(drawerButton).not.toBeNull();
+      wrapper.getComponent({ name: 'AccountDialog' }).vm.$emit('signed-in');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="overlay-sidebar"]').exists()).toBe(false);
+      const inlineButton = wrapper.get('[data-testid="sidebar-toggle"]').element;
+      expect(inlineButton).not.toBe(drawerButton);
+      expect(document.activeElement).toBe(inlineButton);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   // Test Group 1: Rendering
   // ---------------------------------------------------------------------------
 
   describe('rendering', () => {
     // Should render the main layout
-    // Test Case 1: should render the main layout with sidebar and content.
+    // Test Case 2: should render the main layout with sidebar and content.
     it('should render the main layout with sidebar and content', () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -389,7 +431,7 @@ describe('App', () => {
     });
 
     // Should show empty state when no checklist is selected
-    // Test Case 2: should show empty state when no checklist is selected.
+    // Test Case 3: should show empty state when no checklist is selected.
     it('should show empty state when no checklist is selected', () => {
       mockSelectedChecklistId.value = null;
       setInnerWidth(1280);
@@ -398,7 +440,7 @@ describe('App', () => {
     });
 
     // Should show Checklist component when a checklist is selected
-    // Test Case 3: should show ChecklistComponent when a checklist is selected.
+    // Test Case 4: should show ChecklistComponent when a checklist is selected.
     it('should show ChecklistComponent when a checklist is selected', () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -414,7 +456,7 @@ describe('App', () => {
 
   describe('packing completion feedback', () => {
     // Should show the journey overlay after the final local item is packed
-    // Test Case 4: shows the completion overlay after the final local item is packed.
+    // Test Case 5: shows the completion overlay after the final local item is packed.
     it('shows the completion overlay after the final local item is packed', async () => {
       mockUpdateItem.mockImplementation(async (item) => {
         mockItems.value = mockItems.value.map((existing) =>
@@ -440,7 +482,7 @@ describe('App', () => {
     });
 
     // Should show the journey only when redo successfully completes the checklist
-    // Test Case 5: shows the completion overlay only when redo completes the checklist.
+    // Test Case 6: shows the completion overlay only when redo completes the checklist.
     it('shows the completion overlay only when redo completes the checklist', async () => {
       mockCanRedoPackingChange.value = true;
       mockRedoPackingChange.mockImplementationOnce(async () => {
@@ -508,7 +550,7 @@ describe('App', () => {
     });
 
     // Should not show the journey for passive completed-state changes
-    // Test Case 6: does not celebrate another checklist completing while redo is pending.
+    // Test Case 7: does not celebrate another checklist completing while redo is pending.
     it('does not celebrate another checklist completing while redo is pending', async () => {
       mockCanRedoPackingChange.value = true;
       let finish;
@@ -535,7 +577,7 @@ describe('App', () => {
       expect(wrapper.findComponent({ name: 'PackingCompletionOverlay' }).exists()).toBe(false);
     });
 
-    // Test Case 7: keeps completed initialization and checklist switching silent.
+    // Test Case 8: keeps completed initialization and checklist switching silent.
     it('keeps completed initialization and checklist switching silent', async () => {
       mockItems.value = mockItems.value.map((item) => ({ ...item, isPacked: true }));
       setInnerWidth(1280);
@@ -568,7 +610,7 @@ describe('App', () => {
 
   describe('responsive behavior — checkScreenSize', () => {
     // Should detect mobile viewport
-    // Test Case 8: should set isMobileViewport to true for narrow screens.
+    // Test Case 9: should set isMobileViewport to true for narrow screens.
     it('should set isMobileViewport to true for narrow screens', async () => {
       setInnerWidth(375);
       const wrapper = createWrapper();
@@ -580,7 +622,7 @@ describe('App', () => {
     });
 
     // Should hide sidebar on mobile
-    // Test Case 9: should auto-collapse sidebar on mobile viewport.
+    // Test Case 10: should auto-collapse sidebar on mobile viewport.
     it('should auto-collapse sidebar on mobile viewport', async () => {
       setInnerWidth(375);
       const wrapper = createWrapper();
@@ -595,7 +637,7 @@ describe('App', () => {
     });
 
     // Should auto-expand sidebar on wide desktop if not manually collapsed
-    // Test Case 10: should auto-expand sidebar on wide desktop when not manually collapsed.
+    // Test Case 11: should auto-expand sidebar on wide desktop when not manually collapsed.
     it('should auto-expand sidebar on wide desktop when not manually collapsed', async () => {
       // localStorage returns null for collapsed key (not manually collapsed)
       setViewportWidth(1280);
@@ -608,7 +650,7 @@ describe('App', () => {
     });
 
     // Should NOT auto-expand sidebar on desktop when manually collapsed key exists
-    // Test Case 11: should not auto-expand sidebar when manually collapsed key exists after resize from mobile.
+    // Test Case 12: should not auto-expand sidebar when manually collapsed key exists after resize from mobile.
     it('should not auto-expand sidebar when manually collapsed key exists after resize from mobile', async () => {
       // Start on mobile so checkScreenSize collapses the sidebar
       setInnerWidth(500);
@@ -639,7 +681,7 @@ describe('App', () => {
     });
 
     // Should detect small desktop (overlay zone)
-    // Test Case 12: should detect small desktop viewport as overlay zone.
+    // Test Case 13: should detect small desktop viewport as overlay zone.
     it('should detect small desktop viewport as overlay zone', async () => {
       setInnerWidth(800);
       const wrapper = createWrapper();
@@ -657,7 +699,7 @@ describe('App', () => {
 
   describe('toggleSidebar', () => {
     // Should toggle sidebar open/closed on Sidebar emit
-    // Test Case 13: should toggle sidebar when sidebar emits toggle-sidebar.
+    // Test Case 14: should toggle sidebar when sidebar emits toggle-sidebar.
     it('should toggle sidebar when sidebar emits toggle-sidebar', async () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -676,7 +718,7 @@ describe('App', () => {
     });
 
     // Should persist sidebar collapse to localStorage on desktop
-    // Test Case 14: should persist sidebar collapse to localStorage on desktop.
+    // Test Case 15: should persist sidebar collapse to localStorage on desktop.
     it('should persist sidebar collapse to localStorage on desktop', async () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -692,7 +734,7 @@ describe('App', () => {
     });
 
     // Should remove localStorage key when sidebar re-opened on desktop
-    // Test Case 15: should remove collapsed key from localStorage when sidebar re-opened.
+    // Test Case 16: should remove collapsed key from localStorage when sidebar re-opened.
     it('should remove collapsed key from localStorage when sidebar re-opened', async () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -711,7 +753,7 @@ describe('App', () => {
     });
 
     // Should toggle sidebar from Topbar on mobile
-    // Test Case 16: should toggle sidebar from Topbar on mobile.
+    // Test Case 17: should toggle sidebar from Topbar on mobile.
     it('should toggle sidebar from Topbar on mobile', async () => {
       setInnerWidth(375);
       const wrapper = createWrapper();
@@ -736,7 +778,7 @@ describe('App', () => {
 
   describe('checklist handlers', () => {
     // Should open source selection from Sidebar without creating immediately
-    // Test Case 17: should open source selection from Sidebar without creating immediately.
+    // Test Case 18: should open source selection from Sidebar without creating immediately.
     it('should open source selection from Sidebar without creating immediately', async () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -752,7 +794,7 @@ describe('App', () => {
     });
 
     // Should open source selection from Topbar on mobile
-    // Test Case 18: should open source selection from Topbar on mobile.
+    // Test Case 19: should open source selection from Topbar on mobile.
     it('should open source selection from Topbar on mobile', async () => {
       setInnerWidth(375);
       const wrapper = createWrapper();
@@ -768,7 +810,7 @@ describe('App', () => {
     });
 
     // handleChecklistEdit should select checklist and mark for edit
-    // Test Case 19: should select and mark checklist for editing on handleChecklistEdit.
+    // Test Case 20: should select and mark checklist for editing on handleChecklistEdit.
     it('should select and mark checklist for editing on handleChecklistEdit', async () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -783,7 +825,7 @@ describe('App', () => {
     });
 
     // handleChecklistCopy should duplicate and select the new checklist
-    // Test Case 20: should duplicate checklist and select the copy on handleChecklistCopy.
+    // Test Case 21: should duplicate checklist and select the copy on handleChecklistCopy.
     it('should duplicate checklist and select the copy on handleChecklistCopy', async () => {
       mockDuplicateChecklist.mockResolvedValue({ id: 'cl-copy', name: 'Trip A (Copy)', order: 2 });
 
@@ -800,7 +842,7 @@ describe('App', () => {
       expect(mockSelectedChecklistId.value).toBe('cl-copy');
     });
 
-    // Test Case 21: deletes a checklist without a confirmation dialog.
+    // Test Case 22: deletes a checklist without a confirmation dialog.
     it('deletes a checklist without a confirmation dialog', async () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true);
       mockDeleteChecklist.mockResolvedValue(undefined);
@@ -818,7 +860,7 @@ describe('App', () => {
       expect(mockDeleteChecklist).toHaveBeenCalledWith('cl-1');
     });
 
-    // Test Case 22: delegates a failed checklist deletion without confirmation.
+    // Test Case 23: delegates a failed checklist deletion without confirmation.
     it('delegates a failed checklist deletion without confirmation', async () => {
       vi.spyOn(window, 'confirm');
       mockDeleteChecklist.mockResolvedValue(false);
@@ -833,7 +875,7 @@ describe('App', () => {
     });
 
     // handleChecklistDelete should delegate selection recovery to the composable
-    // Test Case 23: should delegate selected checklist deletion to the composable.
+    // Test Case 24: should delegate selected checklist deletion to the composable.
     it('should delegate selected checklist deletion to the composable', async () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true);
       mockDeleteChecklist.mockResolvedValue(undefined);
@@ -851,7 +893,7 @@ describe('App', () => {
     });
 
     // handleChecklistUpdate should call updateChecklist
-    // Test Case 24: should update checklist via ChecklistComponent emit.
+    // Test Case 25: should update checklist via ChecklistComponent emit.
     it('should update checklist via ChecklistComponent emit', async () => {
       mockUpdateChecklist.mockResolvedValue(undefined);
 
@@ -869,7 +911,7 @@ describe('App', () => {
     });
 
     // handleChecklistMove should call updateMultipleChecklists
-    // Test Case 25: should call updateMultipleChecklists on handleChecklistMove.
+    // Test Case 26: should call updateMultipleChecklists on handleChecklistMove.
     it('should call updateMultipleChecklists on handleChecklistMove', async () => {
       mockUpdateMultipleChecklists.mockResolvedValue(undefined);
 
@@ -890,7 +932,7 @@ describe('App', () => {
     });
 
     // Overlay sidebar should update selected checklist on select event
-    // Test Case 26: should update selectedChecklistId from overlay sidebar select-checklist event.
+    // Test Case 27: should update selectedChecklistId from overlay sidebar select-checklist event.
     it('should update selectedChecklistId from overlay sidebar select-checklist event', async () => {
       setInnerWidth(375);
       const wrapper = createWrapper();
@@ -910,7 +952,7 @@ describe('App', () => {
     });
 
     // Inline sidebar should update selected checklist on select event
-    // Test Case 27: should update selectedChecklistId from inline sidebar select-checklist event.
+    // Test Case 28: should update selectedChecklistId from inline sidebar select-checklist event.
     it('should update selectedChecklistId from inline sidebar select-checklist event', async () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -931,7 +973,7 @@ describe('App', () => {
 
   describe('item handlers', () => {
     // handleItemCreate should create item with correct order
-    // Test Case 28: should create item with maxOrder + 1 in the target category.
+    // Test Case 29: should create item with maxOrder + 1 in the target category.
     it('should create item with maxOrder + 1 in the target category', async () => {
       mockCreateItem.mockResolvedValue({ id: 'item-new', name: 'New Item', order: 2 });
 
@@ -953,7 +995,7 @@ describe('App', () => {
     });
 
     // handleItemCreate should handle empty category
-    // Test Case 29: should create item with order 0 in an empty category.
+    // Test Case 30: should create item with order 0 in an empty category.
     it('should create item with order 0 in an empty category', async () => {
       mockCreateItem.mockResolvedValue({ id: 'item-new', name: 'New Item', order: 0 });
 
@@ -975,7 +1017,7 @@ describe('App', () => {
     });
 
     // handleItemUpdate should update item and clear newly created flag
-    // Test Case 30: should update item and clear newlyCreatedItemId if matching.
+    // Test Case 31: should update item and clear newlyCreatedItemId if matching.
     it('should update item and clear newlyCreatedItemId if matching', async () => {
       mockCreateItem.mockResolvedValue({ id: 'item-new', name: 'New Item', order: 2 });
       mockUpdateItem.mockResolvedValue(undefined);
@@ -999,7 +1041,7 @@ describe('App', () => {
     });
 
     // handleItemCopy should call duplicateItem
-    // Test Case 31: should call duplicateItem on copy:item emit.
+    // Test Case 32: should call duplicateItem on copy:item emit.
     it('should call duplicateItem on copy:item emit', async () => {
       mockDuplicateItem.mockResolvedValue({ id: 'item-copy' });
 
@@ -1016,7 +1058,7 @@ describe('App', () => {
     });
 
     // handleItemDelete should call deleteItem
-    // Test Case 32: should call deleteItem on delete:item emit.
+    // Test Case 33: should call deleteItem on delete:item emit.
     it('should call deleteItem on delete:item emit', async () => {
       mockDeleteItem.mockResolvedValue(undefined);
 
@@ -1039,7 +1081,7 @@ describe('App', () => {
 
   describe('handleItemMove', () => {
     // Should handle cross-category item move
-    // Test Case 33: should batch all source and target item updates on move type.
+    // Test Case 34: should batch all source and target item updates on move type.
     it('should batch all source and target item updates on move type', async () => {
       mockUpdateMultipleItems.mockResolvedValue([]);
 
@@ -1068,7 +1110,7 @@ describe('App', () => {
     });
 
     // Should handle same-category reorder
-    // Test Case 34: should update all items with new order on reorder type.
+    // Test Case 35: should update all items with new order on reorder type.
     it('should update all items with new order on reorder type', async () => {
       mockUpdateMultipleItems.mockResolvedValue([]);
 
@@ -1097,7 +1139,7 @@ describe('App', () => {
     });
 
     // Should ignore incomplete move payloads
-    // Test Case 35: should ignore a move payload without item updates.
+    // Test Case 36: should ignore a move payload without item updates.
     it('should ignore a move payload without item updates', async () => {
       mockUpdateMultipleItems.mockResolvedValue([]);
 
@@ -1125,7 +1167,7 @@ describe('App', () => {
 
   describe('category handlers', () => {
     // handleCategoryCreate should create with maxOrder + 1
-    // Test Case 36: should create category with correct order.
+    // Test Case 37: should create category with correct order.
     it('should create category with correct order', async () => {
       mockCreateCategory.mockResolvedValue({ id: 'cat-new', name: 'New Category', order: 1 });
 
@@ -1147,7 +1189,7 @@ describe('App', () => {
     });
 
     // handleCategoryUpdate should call updateCategory
-    // Test Case 37: should update category and clear newlyCreatedCategoryId if matching.
+    // Test Case 38: should update category and clear newlyCreatedCategoryId if matching.
     it('should update category and clear newlyCreatedCategoryId if matching', async () => {
       mockCreateCategory.mockResolvedValue({ id: 'cat-new', name: 'New Category', order: 1 });
       mockUpdateCategory.mockResolvedValue(undefined);
@@ -1174,7 +1216,7 @@ describe('App', () => {
     });
 
     // handleCategoryCopy should call duplicateCategory
-    // Test Case 38: should call duplicateCategory on copy:category emit.
+    // Test Case 39: should call duplicateCategory on copy:category emit.
     it('should call duplicateCategory on copy:category emit', async () => {
       mockDuplicateCategory.mockResolvedValue({ id: 'cat-copy' });
 
@@ -1191,7 +1233,7 @@ describe('App', () => {
     });
 
     // handleCategoryDelete should call deleteCategory
-    // Test Case 39: should call deleteCategory on delete:category emit.
+    // Test Case 40: should call deleteCategory on delete:category emit.
     it('should call deleteCategory on delete:category emit', async () => {
       mockDeleteCategory.mockResolvedValue(undefined);
 
@@ -1214,7 +1256,7 @@ describe('App', () => {
 
   describe('handleCategoryReorder', () => {
     // Should update all categories and refresh
-    // Test Case 40: should submit all categories in one operation.
+    // Test Case 41: should submit all categories in one operation.
     it('should submit all categories in one operation', async () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -1241,7 +1283,7 @@ describe('App', () => {
 
   describe('overlay and body scroll lock', () => {
     // Should show overlay on mobile when sidebar is open
-    // Test Case 41: should display overlay backdrop when sidebar is open on mobile.
+    // Test Case 42: should display overlay backdrop when sidebar is open on mobile.
     it('should display overlay backdrop when sidebar is open on mobile', async () => {
       setInnerWidth(375);
       const wrapper = createWrapper();
@@ -1258,7 +1300,7 @@ describe('App', () => {
     });
 
     // Should close sidebar when overlay is clicked
-    // Test Case 42: should close sidebar when overlay backdrop is clicked.
+    // Test Case 43: should close sidebar when overlay backdrop is clicked.
     it('should close sidebar when overlay backdrop is clicked', async () => {
       setInnerWidth(375);
       const wrapper = createWrapper();
@@ -1279,7 +1321,7 @@ describe('App', () => {
     });
 
     // Should lock body scroll when overlay is active
-    // Test Case 43: should set body overflow hidden when overlay is active.
+    // Test Case 44: should set body overflow hidden when overlay is active.
     it('should set body overflow hidden when overlay is active', async () => {
       setInnerWidth(375);
       const wrapper = createWrapper();
@@ -1301,7 +1343,7 @@ describe('App', () => {
     });
 
     // Should compensate and restore body padding around an overlay lock
-    // Test Case 44: should preserve the existing right padding while compensating for a hidden scrollbar.
+    // Test Case 45: should preserve the existing right padding while compensating for a hidden scrollbar.
     it('should preserve the existing right padding while compensating for a hidden scrollbar', async () => {
       const originalClientWidth = Object.getOwnPropertyDescriptor(
         document.documentElement,
@@ -1342,7 +1384,7 @@ describe('App', () => {
     });
 
     // Should lock body scroll on small desktop overlay
-    // Test Case 45: should set body overflow hidden when sidebar opens on small desktop.
+    // Test Case 46: should set body overflow hidden when sidebar opens on small desktop.
     it('should set body overflow hidden when sidebar opens on small desktop', async () => {
       // Reset body style from previous tests
       document.body.style.overflow = '';
@@ -1381,7 +1423,7 @@ describe('App', () => {
 
   describe('lifecycle', () => {
     // Should call initialize on mount
-    // Test Case 46: should call initialize on mount.
+    // Test Case 47: should call initialize on mount.
     it('should call initialize on mount', () => {
       setInnerWidth(1280);
       createWrapper();
@@ -1389,7 +1431,7 @@ describe('App', () => {
     });
 
     // Should remove resize listener on unmount
-    // Test Case 47: should clean up resize event listener on unmount.
+    // Test Case 48: should clean up resize event listener on unmount.
     it('should clean up resize event listener on unmount', async () => {
       const removeSpy = vi.spyOn(window, 'removeEventListener');
 
@@ -1409,7 +1451,7 @@ describe('App', () => {
 
   describe('template editing', () => {
     // Should open an isolated editor without creating a checklist
-    // Test Case 48: should open an isolated editor without creating a checklist.
+    // Test Case 49: should open an isolated editor without creating a checklist.
     it('should open an isolated editor without creating a checklist', async () => {
       mockTemplates.value = [
         { id: 'template-1', name: 'Weekend', order: 0, categories: [], items: [] },
@@ -1429,7 +1471,7 @@ describe('App', () => {
     });
 
     // Should save only through the templates composable
-    // Test Case 49: should save only through the templates composable.
+    // Test Case 50: should save only through the templates composable.
     it('should save only through the templates composable', async () => {
       const template = {
         id: 'template-1',
@@ -1452,7 +1494,7 @@ describe('App', () => {
     });
 
     // Should save a selected checklist through the named template dialog
-    // Test Case 50: opens the named template dialog and saves its selected checklist.
+    // Test Case 51: opens the named template dialog and saves its selected checklist.
     it('opens the named template dialog and saves its selected checklist', async () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -1466,7 +1508,7 @@ describe('App', () => {
     });
 
     // Preserve the template dialog until retry succeeds.
-    // Test Case 51: keeps the template dialog open after failure and closes after retry succeeds.
+    // Test Case 52: keeps the template dialog open after failure and closes after retry succeeds.
     it('keeps the template dialog open after failure and closes after retry succeeds', async () => {
       mockSaveAsTemplate.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'template-1' });
       setInnerWidth(1280);
@@ -1486,7 +1528,7 @@ describe('App', () => {
     });
 
     // Should create a checklist from a selected personal template
-    // Test Case 52: creates a checklist from a selected personal template.
+    // Test Case 53: creates a checklist from a selected personal template.
     it('creates a checklist from a selected personal template', async () => {
       const longTemplateName = 'W'.repeat(100);
       mockTemplates.value = [
@@ -1520,7 +1562,7 @@ describe('App', () => {
     });
 
     // Should delete the active template and leave the editor
-    // Test Case 53: deletes the active template and leaves the editor.
+    // Test Case 54: deletes the active template and leaves the editor.
     it('deletes the active template and leaves the editor', async () => {
       const template = {
         id: 'template-1',
@@ -1545,7 +1587,7 @@ describe('App', () => {
     });
 
     // Should create an explicitly empty checklist
-    // Test Case 54: creates an explicitly empty checklist.
+    // Test Case 55: creates an explicitly empty checklist.
     it('creates an explicitly empty checklist', async () => {
       mockTemplates.value = [{ id: 'template-1', name: 'Weekend', categories: [], items: [] }];
       mockCreateChecklist.mockResolvedValue({ id: 'cl-empty' });
@@ -1564,7 +1606,7 @@ describe('App', () => {
     });
 
     // Should handle a failed template creation and ignore missing sources
-    // Test Case 55: handles failed template creation and ignores missing sources.
+    // Test Case 56: handles failed template creation and ignores missing sources.
     it('handles failed template creation and ignores missing sources', async () => {
       mockTemplates.value = [{ id: 'template-1', name: 'Weekend', categories: [], items: [] }];
       mockCreateChecklist.mockResolvedValue(null);
@@ -1588,7 +1630,7 @@ describe('App', () => {
     });
 
     // Preserve the checklist source selection until retry succeeds.
-    // Test Case 56: keeps checklist source selection open after a failed creation and closes on retry.
+    // Test Case 57: keeps checklist source selection open after a failed creation and closes on retry.
     it('keeps checklist source selection open after a failed creation and closes on retry', async () => {
       mockCreateChecklist.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'cl-retry' });
       setInnerWidth(1280);
@@ -1608,7 +1650,7 @@ describe('App', () => {
     });
 
     // Should ignore requests to edit a missing template
-    // Test Case 57: ignores requests to edit a missing template.
+    // Test Case 58: ignores requests to edit a missing template.
     it('ignores requests to edit a missing template', async () => {
       mockTemplates.value = [];
       setInnerWidth(1280);
@@ -1620,7 +1662,7 @@ describe('App', () => {
     });
 
     // Should keep the editor open when saving a template fails
-    // Test Case 58: keeps the editor open when saving a template fails.
+    // Test Case 59: keeps the editor open when saving a template fails.
     it('keeps the editor open when saving a template fails', async () => {
       const template = { id: 'template-1', name: 'Weekend', categories: [], items: [] };
       mockTemplates.value = [template];
@@ -1636,7 +1678,7 @@ describe('App', () => {
     });
 
     // Should discard a template draft when editing is canceled
-    // Test Case 59: discards a template draft when editing is canceled.
+    // Test Case 60: discards a template draft when editing is canceled.
     it('discards a template draft when editing is canceled', async () => {
       const template = { id: 'template-1', name: 'Weekend', categories: [], items: [] };
       mockTemplates.value = [template];
@@ -1653,7 +1695,7 @@ describe('App', () => {
     });
 
     // Should preserve a template when deletion is canceled
-    // Test Case 60: preserves a template when deletion is canceled.
+    // Test Case 61: preserves a template when deletion is canceled.
     it('preserves a template when deletion is canceled', async () => {
       const template = { id: 'template-1', name: 'Weekend', categories: [], items: [] };
       mockTemplates.value = [template];
@@ -1670,7 +1712,7 @@ describe('App', () => {
     });
 
     // Should close both template dialogs without performing an operation
-    // Test Case 61: closes both template dialogs without performing an operation.
+    // Test Case 62: closes both template dialogs without performing an operation.
     it('closes both template dialogs without performing an operation', async () => {
       mockTemplates.value = [{ id: 'template-1', name: 'Weekend', categories: [], items: [] }];
       setInnerWidth(1280);
@@ -1686,7 +1728,7 @@ describe('App', () => {
     });
 
     // Should leave checklist state unchanged when empty creation fails
-    // Test Case 62: leaves checklist state unchanged when empty creation fails.
+    // Test Case 63: leaves checklist state unchanged when empty creation fails.
     it('leaves checklist state unchanged when empty creation fails', async () => {
       mockTemplates.value = [{ id: 'template-1', name: 'Weekend', categories: [], items: [] }];
       mockCreateChecklist.mockResolvedValue(null);
@@ -1703,7 +1745,7 @@ describe('App', () => {
     });
 
     // Should keep the editor open when template deletion fails
-    // Test Case 63: keeps the editor open when template deletion fails.
+    // Test Case 64: keeps the editor open when template deletion fails.
     it('keeps the editor open when template deletion fails', async () => {
       const template = { id: 'template-1', name: 'Weekend', categories: [], items: [] };
       mockTemplates.value = [template];
@@ -1721,7 +1763,7 @@ describe('App', () => {
     });
 
     // Should use an empty initial name for an unknown checklist
-    // Test Case 64: uses an empty initial name for an unknown checklist.
+    // Test Case 65: uses an empty initial name for an unknown checklist.
     it('uses an empty initial name for an unknown checklist', async () => {
       setInnerWidth(1280);
       const wrapper = createWrapper();
@@ -1732,7 +1774,7 @@ describe('App', () => {
     });
 
     // Should ignore duplicate template save events after source state is cleared
-    // Test Case 65: ignores duplicate template save events after source state is cleared.
+    // Test Case 66: ignores duplicate template save events after source state is cleared.
     it('ignores duplicate template save events after source state is cleared', async () => {
       mockSaveAsTemplate.mockResolvedValue({ id: 'template-1' });
       setInnerWidth(1280);
@@ -1748,7 +1790,7 @@ describe('App', () => {
     });
 
     // Should create a checklist from a selected recommended list
-    // Test Case 66: creates a checklist from a selected recommended list.
+    // Test Case 67: creates a checklist from a selected recommended list.
     it('creates a checklist from a selected recommended list', async () => {
       const seedData = { categories: [{ id: 'category-new' }], items: [] };
       mockApplyRecommendedList.mockReturnValue(seedData);
@@ -1781,7 +1823,7 @@ describe('App', () => {
   // ---------------------------------------------------------------------------
 
   describe('packing undo', () => {
-    // Test Case 67: does not replace a newer barrier with an earlier delayed undo result.
+    // Test Case 68: does not replace a newer barrier with an earlier delayed undo result.
     it('does not replace a newer barrier with an earlier delayed undo result', async () => {
       mockCanUndoPackingChange.value = true;
       let finish;
@@ -1812,7 +1854,7 @@ describe('App', () => {
       expect(wrapper.find('[data-testid="cross-checklist-history-feedback"]').exists()).toBe(false);
     });
 
-    // Test Case 68: does not show an outdated batch toast after that batch was undone.
+    // Test Case 69: does not show an outdated batch toast after that batch was undone.
     it('does not show an outdated batch toast after that batch was undone', async () => {
       mockCanUndoPackingChange.value = true;
       let finish;
@@ -1835,7 +1877,7 @@ describe('App', () => {
       expect(wrapper.findComponent({ name: 'PackingCompletionOverlay' }).exists()).toBe(false);
     });
 
-    // Test Case 69: does not route global undo into the checklist while a template editor is open.
+    // Test Case 70: does not route global undo into the checklist while a template editor is open.
     it('does not route global undo into the checklist while a template editor is open', async () => {
       mockCanUndoPackingChange.value = true;
       mockTemplates.value = [
@@ -1852,7 +1894,7 @@ describe('App', () => {
       expect(wrapper.findComponent({ name: 'TemplateEditor' }).exists()).toBe(true);
     });
 
-    // Test Case 70: does not undo the underlying item when its inline edit failed to save.
+    // Test Case 71: does not undo the underlying item when its inline edit failed to save.
     it('does not undo the underlying item when its inline edit failed to save', async () => {
       mockCanUndoPackingChange.value = true;
       mockUpdateItem.mockResolvedValue(null);
@@ -1894,7 +1936,7 @@ describe('App', () => {
       expect(mockUndoPackingChange).toHaveBeenCalledOnce();
     });
 
-    // Test Case 71: keeps draft owners independent when another editor is displaced during a save.
+    // Test Case 72: keeps draft owners independent when another editor is displaced during a save.
     it('keeps draft owners independent when another editor is displaced during a save', async () => {
       mockCanUndoPackingChange.value = true;
       let finish;
@@ -1928,7 +1970,7 @@ describe('App', () => {
       expect(mockUndoPackingChange).toHaveBeenCalledOnce();
     });
 
-    // Test Case 72: keeps history blocked after a save until the editor actually closes.
+    // Test Case 73: keeps history blocked after a save until the editor actually closes.
     it('keeps history blocked after a save until the editor actually closes', async () => {
       mockCanUndoPackingChange.value = true;
       const wrapper = createWrapper();
@@ -1981,7 +2023,7 @@ describe('App', () => {
       expect(mockUndoPackingChange).toHaveBeenCalledOnce();
     });
 
-    // Test Case 73: does not dismiss a newer barrier after a delayed redo finishes.
+    // Test Case 74: does not dismiss a newer barrier after a delayed redo finishes.
     it('does not dismiss a newer barrier after a delayed redo finishes', async () => {
       setInnerWidth(1280);
       mockCanRedoPackingChange.value = true;
@@ -2012,7 +2054,7 @@ describe('App', () => {
       expect(wrapper.find('[data-testid="history-result"]').exists()).toBe(false);
     });
 
-    // Test Case 74: replaces the success notice with a subsequent external history barrier.
+    // Test Case 75: replaces the success notice with a subsequent external history barrier.
     it('replaces the success notice with a subsequent external history barrier', async () => {
       setInnerWidth(1280);
       mockCanUndoPackingChange.value = true;
@@ -2037,7 +2079,7 @@ describe('App', () => {
       expect(wrapper.find('[data-testid="history-barrier-feedback"]').exists()).toBe(true);
     });
 
-    // Test Case 75: replaces an older history barrier when a later undo succeeds.
+    // Test Case 76: replaces an older history barrier when a later undo succeeds.
     it('replaces an older history barrier when a later undo succeeds', async () => {
       setInnerWidth(1280);
       mockCanUndoPackingChange.value = true;
@@ -2062,7 +2104,7 @@ describe('App', () => {
       expect(wrapper.find('[data-testid="history-result"]').exists()).toBe(true);
     });
 
-    // Test Case 76: waits for a button history action before running the next keyboard shortcut.
+    // Test Case 77: waits for a button history action before running the next keyboard shortcut.
     it('waits for a button history action before running the next keyboard shortcut', async () => {
       mockCanUndoPackingChange.value = true;
       let finish;
@@ -2087,7 +2129,7 @@ describe('App', () => {
       expect(mockUndoPackingChange).toHaveBeenCalledTimes(2);
     });
 
-    // Test Case 77: waits for a pending item update before a toolbar undo.
+    // Test Case 78: waits for a pending item update before a toolbar undo.
     it('waits for a pending item update before a toolbar undo', async () => {
       mockCanUndoPackingChange.value = true;
       let finish;
@@ -2110,7 +2152,7 @@ describe('App', () => {
       expect(mockUndoPackingChange).toHaveBeenCalledTimes(1);
     });
 
-    // Test Case 78: explains when a newer action interrupts a queued shortcut.
+    // Test Case 79: explains when a newer action interrupts a queued shortcut.
     it('explains when a newer action interrupts a queued shortcut', async () => {
       setInnerWidth(1280);
       mockCanUndoPackingChange.value = true;
@@ -2137,7 +2179,7 @@ describe('App', () => {
       expect(wrapper.get('[data-testid="history-result"]').text()).toContain('history.interrupted');
     });
 
-    // Test Case 79: announces and dismisses a history barrier.
+    // Test Case 80: announces and dismisses a history barrier.
     it('announces and dismisses a history barrier', async () => {
       const wrapper = createWrapper();
       mockHistoryBarrierVersion.value += 1;
@@ -2151,7 +2193,7 @@ describe('App', () => {
     });
 
     // Category packing changes do not produce a contextual Undo notice.
-    // Test Case 80: applies a category packing change without a contextual undo notice.
+    // Test Case 81: applies a category packing change without a contextual undo notice.
     it('applies a category packing change without a contextual undo notice', async () => {
       mockSetCategoryPacked.mockResolvedValue([{ id: 'item-1', isPacked: true }]);
       mockCanUndoPackingChange.value = true;
@@ -2166,7 +2208,7 @@ describe('App', () => {
     });
 
     // Should preserve native undo inside an input
-    // Test Case 81: should use Ctrl+Z for packing undo but preserve input-native undo.
+    // Test Case 82: should use Ctrl+Z for packing undo but preserve input-native undo.
     it('should use Ctrl+Z for packing undo but preserve input-native undo', async () => {
       mockUndoPackingChange.mockResolvedValue(true);
       setInnerWidth(1280);

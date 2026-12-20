@@ -32,8 +32,10 @@ import type {
   Mutation,
 } from '../models/contracts';
 import { Item } from '../models/Item';
+import type { DataService } from '../services/dataService';
 import type { HistoryPatch } from '../services/historyPatch';
 import { LocalStorageService } from '../services/localStorageService';
+import type { SaveReceipt } from '../services/serviceEvents';
 import { StorageError } from '../services/storageTransaction';
 import type {
   ChecklistSourceOptions,
@@ -42,7 +44,6 @@ import type {
   StoredChecklist,
   StoredRecord,
 } from '../services/storageTypes';
-import { STORAGE_KEYS } from '../utils/constants';
 import { debounce } from '../utils/helpers';
 import { describeOperationError } from '../utils/operationErrors';
 import { useUndoHistory } from './useUndoHistory';
@@ -76,49 +77,24 @@ function requireEditBaseline<T extends { id: string }>(
  * Composable for managing packing list state and operations
  * @returns {object} Packing list management API with state, computed properties and CRUD operations
  */
-export function usePackingLists() {
+export function usePackingLists(dataService: DataService = new LocalStorageService()) {
   // ---------------------------------------------------------------------------
   // Service initialization
   // ---------------------------------------------------------------------------
 
-  const dataService = new LocalStorageService();
-
-  // ---------------------------------------------------------------------------
-  // Cross-tab sync (storage event)
-  // ---------------------------------------------------------------------------
-
-  const refreshFromStorage = debounce(() => {
-    // Refresh in-memory state after a short burst of cross-tab writes settles.
-    void initialize();
+  let disposed = false;
+  let mounted = false;
+  let initializationRevision = 0;
+  const lastWrite = ref<SaveReceipt | null>(null);
+  const refreshFromSource = debounce(() => {
+    if (!disposed) void initialize();
   }, 50);
 
-  const handleStorageEvent = (e: StorageEvent) => {
-    // Only react to app data changes coming from other tabs/windows.
-    if (!e || (e.key !== STORAGE_KEYS.APP_DATA && e.key !== null)) return;
-
-    // History becomes unsafe immediately, even while the refresh is debounced.
-    invalidateHistoryForUnsupportedChange();
-    itemsRequestRevision += 1;
-    categoriesRequestRevision += 1;
-    refreshFromStorage();
-  };
-
-  // Register lifecycle hooks only when used within a component `setup()`.
-  // (Unit tests may call this composable directly without an active instance.)
   if (getCurrentInstance()) {
     onMounted(() => {
-      if (typeof window !== 'undefined' && window.addEventListener) {
-        window.addEventListener('storage', handleStorageEvent);
-      }
+      mounted = true;
     });
-
-    onUnmounted(() => {
-      refreshFromStorage.cancel();
-      dataService.dispose();
-      if (typeof window !== 'undefined' && window.removeEventListener) {
-        window.removeEventListener('storage', handleStorageEvent);
-      }
-    });
+    onUnmounted(dispose);
   }
 
   // ---------------------------------------------------------------------------
@@ -149,11 +125,6 @@ export function usePackingLists() {
   const historyBarrierVersion = ref(0);
   const historyEventVersion = ref(0);
   const packingBatchVersions = new WeakMap<readonly CommittedItem[], number>();
-  dataService.onDataCommitted = (patch) => {
-    packingHistory.record(patch);
-    historyEventVersion.value += 1;
-  };
-
   /** Clear existing history and expose an explanation for an unsupported mutation. */
   function invalidateHistoryForUnsupportedChange() {
     if (!packingHistory.canUndo.value && !packingHistory.canRedo.value) return;
@@ -164,6 +135,25 @@ export function usePackingLists() {
   let selectionRevision = 0;
   let itemsRequestRevision = 0;
   let categoriesRequestRevision = 0;
+
+  const unsubscribe = dataService.subscribe((event) => {
+    if (disposed) return;
+    if (event.type === 'external-change') {
+      if (!mounted) return;
+      invalidateHistoryForUnsupportedChange();
+      itemsRequestRevision += 1;
+      categoriesRequestRevision += 1;
+      refreshFromSource();
+    } else if (event.type === 'committed') {
+      lastWrite.value = event.receipt;
+      if (event.history) {
+        packingHistory.record(event.history);
+        historyEventVersion.value += 1;
+      }
+    } else if (lastWrite.value?.id === event.receipt.id) {
+      lastWrite.value = event.receipt;
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // Computed properties
@@ -190,11 +180,7 @@ export function usePackingLists() {
    * @returns {string|null} Stored checklist ID, if available
    */
   function getLastOpenedChecklistId() {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.LAST_OPENED_CHECKLIST_ID) || null;
-    } catch {
-      return null;
-    }
+    return dataService.getLastOpenedChecklistId();
   }
 
   /**
@@ -202,16 +188,7 @@ export function usePackingLists() {
    * @param {string|null} checklistId - Checklist ID to persist
    */
   function persistLastOpenedChecklistId(checklistId: string | null) {
-    try {
-      if (checklistId) {
-        localStorage.setItem(STORAGE_KEYS.LAST_OPENED_CHECKLIST_ID, checklistId);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.LAST_OPENED_CHECKLIST_ID);
-      }
-    } catch {
-      // Storage can be unavailable (for example, disabled browser storage).
-      // Keep the in-memory selection usable even when it cannot be remembered.
-    }
+    if (!disposed) dataService.setLastOpenedChecklistId(checklistId);
   }
 
   /**
@@ -257,15 +234,18 @@ export function usePackingLists() {
     errorMessage: string,
     isRead = false
   ): Promise<T | null> {
+    if (disposed) return null;
     isLoading.value = true;
     try {
       const result = await loader();
+      if (disposed) return null;
       if (!isRead) {
         operationError.value = null;
         refreshAfterSaveFailed.value = false;
       }
       return result;
     } catch (caught) {
+      if (disposed) return null;
       const e = describeOperationError(caught);
       error.value = `${errorMessage}: ${e.message}`;
       if (isRead) {
@@ -277,7 +257,7 @@ export function usePackingLists() {
       }
       return null;
     } finally {
-      isLoading.value = false;
+      if (!disposed) isLoading.value = false;
     }
   }
 
@@ -317,15 +297,21 @@ export function usePackingLists() {
   ): Promise<boolean> {
     const result = await loadData(
       () =>
-        dataService.applyHistory(entry, direction === 'before', isCurrent, () => {
-          onCommitted();
-          historyEventVersion.value += 1;
-          lastPackingHistoryAction.value = {
-            checklistId: entry.checklistId,
-            direction: direction === 'before' ? 'undo' : 'redo',
-            eventVersion: historyEventVersion.value,
-          };
-        }),
+        dataService.applyHistory(
+          entry,
+          direction === 'before',
+          () => !disposed && isCurrent(),
+          () => {
+            if (disposed) return;
+            onCommitted();
+            historyEventVersion.value += 1;
+            lastPackingHistoryAction.value = {
+              checklistId: entry.checklistId,
+              direction: direction === 'before' ? 'undo' : 'redo',
+              eventVersion: historyEventVersion.value,
+            };
+          }
+        ),
       'Error applying history'
     );
     if (!result) return false;
@@ -360,11 +346,14 @@ export function usePackingLists() {
    * @returns {Promise<void>}
    */
   async function initialize(): Promise<void> {
+    if (disposed) return;
+    const revision = ++initializationRevision;
     // Load the entire storage once to avoid multiple JSON.parse calls
     try {
       isLoading.value = true;
       error.value = null;
       const raw = await dataService.getData();
+      if (disposed || revision !== initializationRevision) return;
       storageHealth.value = null;
       refreshAfterSaveFailed.value = false;
 
@@ -395,11 +384,12 @@ export function usePackingLists() {
         items.value = [];
       }
     } catch (caught) {
+      if (disposed || revision !== initializationRevision) return;
       const e = describeOperationError(caught);
       storageHealth.value = e.code;
       error.value = `Error initializing data: ${e.message}`;
     } finally {
-      isLoading.value = false;
+      if (!disposed && revision === initializationRevision) isLoading.value = false;
     }
   }
 
@@ -423,7 +413,7 @@ export function usePackingLists() {
     );
     if (result) {
       await refreshAfterCommit(getChecklists);
-      if (!refreshAfterSaveFailed.value) selectedChecklistId.value = result.id;
+      if (!disposed && !refreshAfterSaveFailed.value) selectedChecklistId.value = result.id;
       return result;
     }
     return null;
@@ -439,7 +429,7 @@ export function usePackingLists() {
       'Error getting checklists',
       true
     );
-    if (!result) return checklists.value;
+    if (disposed || !result) return checklists.value;
 
     checklists.value = result.sort((a, b) => (a.order || 0) - (b.order || 0));
     resolveSelectedChecklist();
@@ -817,6 +807,7 @@ export function usePackingLists() {
         ...(recordHistory
           ? {
               onCommitted: (before: ItemDTO[], after: CommittedItem[]) => {
+                if (disposed) return;
                 if (
                   before.some(
                     (item, index) =>
@@ -906,6 +897,27 @@ export function usePackingLists() {
     return null;
   }
 
+  /** Stop this immutable source scope; in-flight storage writes may still finish. */
+  function dispose(): void {
+    if (disposed) return;
+    disposed = true;
+    mounted = false;
+    unsubscribe();
+    refreshFromSource.cancel();
+    dataService.dispose();
+    packingHistory.clear();
+    checklists.value = [];
+    categories.value = [];
+    items.value = [];
+    selectedChecklistId.value = null;
+    lastWrite.value = null;
+    isLoading.value = false;
+    error.value = null;
+    storageHealth.value = null;
+    operationError.value = null;
+    refreshAfterSaveFailed.value = false;
+  }
+
   // -----------------------------------------------------------------------------
   // Watchers
   // -----------------------------------------------------------------------------
@@ -960,6 +972,7 @@ export function usePackingLists() {
     operationError: readonly(operationError),
     operationErrorVersion: readonly(operationErrorVersion),
     clearOperationError,
+    lastWrite: readonly(lastWrite),
     refreshAfterSaveFailed: readonly(refreshAfterSaveFailed),
 
     // Computed
@@ -978,6 +991,7 @@ export function usePackingLists() {
 
     // System
     initialize,
+    dispose,
 
     // CRUD Operations - Checklists
     createChecklist,
