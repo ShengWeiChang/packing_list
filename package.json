@@ -35,17 +35,21 @@
     "verify:feature": "node scripts/verify-feature.js",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui",
-    "test:e2e:production-theme": "playwright test --config playwright.production.config.js"
+    "test:e2e:production-theme": "playwright test --config playwright.production.config.js",
+    "test:firebase": "firebase emulators:exec --project demo-packinglist-p2 --only auth,firestore \"node scripts/testFirebase.js\""
   },
   "dependencies": {
     "@lucide/vue": "^1.61.0",
+    "firebase": "12.19.0",
     "patch-package": "8.0.1",
+    "reka-ui": "2.12.0",
     "vue": "^3.5.44",
-    "vue-i18n": "^11.4.16",
+    "vue-i18n": "^11.4.22",
     "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.38.0",
+    "@firebase/rules-unit-testing": "5.0.2",
     "@playwright/test": "^1.58.2",
     "@testing-library/vue": "^8.1.0",
     "@vitejs/plugin-vue": "^6.0.10",
@@ -73,5 +77,11 @@
     "vite": "^8.3.5",
     "vitest": "^4.1.12",
     "vue-tsc": "3.3.13"
+  },
+  "overrides": {
+    "firebase": {
+      "@firebase/app": "0.16.2",
+      "@firebase/app-compat": "0.5.18"
+    }
   }
 }

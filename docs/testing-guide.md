@@ -14,14 +14,16 @@ Applies to this project's stack: Vue 3 + Vite + Vitest + @vue/test-utils + Playw
 
 | Metric             | Value  |
 | ------------------ | ------ |
-| Total tests        | 999    |
-| Unit tests         | 396    |
-| Component tests    | 340    |
+| Total tests        | 1109   |
+| Unit tests         | 457    |
+| Component tests    | 389    |
 | E2E tests          | 263    |
-| Line coverage      | 87.62% |
-| Statement coverage | 85.61% |
-| Branch coverage    | 76.3%  |
+| Line coverage      | 88.26% |
+| Statement coverage | 85.95% |
+| Branch coverage    | 77.19% |
 | Pass rate          | 100%   |
+
+Coverage comes from the Vitest execution report. Test totals include Vitest and the standard Playwright suite.
 
 ## 2. Test Architecture
 
@@ -29,19 +31,19 @@ Applies to this project's stack: Vue 3 + Vite + Vitest + @vue/test-utils + Playw
 
 | Layer     | Tool                           | Tests | Purpose                                            |
 | --------- | ------------------------------ | ----- | -------------------------------------------------- |
-| Unit      | Vitest                         | 396   | Pure logic in models, services, composables, utils |
-| Component | Vitest + @vue/test-utils       | 340   | Vue component rendering, events, state             |
+| Unit      | Vitest                         | 457   | Pure logic in models, services, composables, utils |
+| Component | Vitest + @vue/test-utils       | 389   | Vue component rendering, events, state             |
 | E2E       | Playwright + Chromium / WebKit | 263   | Full user flows in browser engines                 |
 
 ### Platform Verification Matrix
 
 | Where                   | Unit / Component                                      | E2E                                                                                                   | How                                                                                                                   |
 | ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Local macOS             | All 396 Unit and 340 Component tests can run locally. | All 263 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
-| Local Linux container   | All 396 Unit and 340 Component tests.                 | All 263 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
+| Local macOS             | All 457 Unit and 389 Component tests can run locally. | All 263 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
+| Local Linux container   | All 457 Unit and 389 Component tests.                 | All 263 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
 | GitHub Linux CI         | Node container/report contract tests.                 | Six shared Chromium core smoke cases.                                                                 | `sh scripts/ci-container.sh smoke` runs in Docker on each PR.                                                         |
-| GitHub Windows runner   | All 396 Unit and 340 Component tests.                 | All 263 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
-| GitHub macOS runner     | All 396 Unit and 340 Component tests.                 | All 263 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
+| GitHub Windows runner   | All 457 Unit and 389 Component tests.                 | All 263 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
+| GitHub macOS runner     | All 457 Unit and 389 Component tests.                 | All 263 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
 | Android and iOS devices | Not applicable.                                       | No tests on mobile devices; Chromium and WebKit emulate mobile viewports and some touch interactions. | Browser emulation does not provide a mobile operating system.                                                         |
 
 The PR checks `macos-full` and `windows-full` run the full gates; `linux-smoke` runs the six shared core cases. Each full gate uploads available test reports, failure attachments, checkout metadata and Playwright browser versions in its own artifact. Linux smoke does not include the edit-while-dragging regression; use the focused or full container command below to check that scenario on Linux. A separate failure-artifact probe runs when workflows, Docker, test scripts, dependency manifests, patches or Playwright configuration change. Its path filters are maintained in `.github/workflows/failure-artifact-probe.yml`; the workflow can also be run manually after it exists on the default branch. The probe checks a controlled failure and attachment upload, not product behavior. When renaming platform checks, verify the new checks run and update GitHub required status checks; do not make the path-filtered probe globally required.
@@ -78,7 +80,7 @@ Composable compile-only suites check writable selection, readonly collections an
 
 The real-component compile-only suite checks nullable async actions, second-argument baselines, source-specific selections and semantic icons. An additional Vue template fixture checks invalid props/callbacks and wrong fields/methods in typed drag slots; IsAny assertions prove models, slots, change elements and forwarding baselines do not become any.
 
-The gate requires TypeScript application modules and Vue scripts and checks compiler roots; new JS, non-TS Vue scripts, allowJs or omitted source files fail. `skipLibCheck: true` is the accepted Vue/i18n declaration compatibility exception described in the Code Quality Guide.
+The gate requires TypeScript application modules and Vue scripts and checks compiler roots; new JS, non-TS Vue scripts, allowJs or omitted source files fail. `skipLibCheck: true` retains the Vue/i18n and Firebase Firestore declaration compatibility limitation described in the Code Quality Guide; application source and Vue template checks remain enabled.
 
 ## 3. Test File Structure
 
@@ -90,31 +92,35 @@ tests/
 ├── type-tests/                          # Compile-only; excluded from runtime counts
 │   ├── componentContracts.test.ts    # Real props/emits, async actions and drag slots
 │   ├── contracts.test.ts               # Domain/storage, snapshot, and callback contracts
+│   ├── dataSources.test.ts             # Source injection and per-write persistence contracts
 │   ├── usePackingLists.test.ts        # Reactive state, operation, and history contracts
 │   ├── useTemplates.test.ts           # Template state, snapshot, and callback contracts
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 396 tests
+├── unit-tests/                          # 457 tests
 │   ├── useTheme.test.js                  # 4 tests
 │   ├── data/                            # 19  tests
 │   │   └── recommendedLists.test.js        # 19  tests
 │   ├── models/                          # 40  tests
 │   │   ├── Item.test.js                 # 17  tests
 │   │   ├── Category.test.js             #  9  tests
-│   │   └── Checklist.test.js            # 11  tests
+│   │   ├── Checklist.test.js            # 11  tests
 │   │   └── Template.test.js             #  3  tests
-│   ├── services/                        # 133 tests
+│   ├── services/                        # 184 tests
 │   │   ├── localStorageService.test.js  # 87  tests
 │   │   ├── templateService.test.js      # 15  tests
 │   │   ├── storageTransaction.test.js  # 27  tests
-│   │   └── recommendedListService.test.js  #  4  tests
-│   ├── composables/                     # 97  tests
+│   │   ├── recommendedListService.test.js  # 4 tests
+│   │   ├── serviceEvents.test.js       # 4 tests
+│   │   └── authService.test.js         # 47 tests
+│   ├── composables/                     # 107  tests
 │   │   ├── useUndoHistory.test.js       # 6   tests
 │   │   ├── usePackingLists.test.js      # 73  tests
-│   │   └── useTemplates.test.js         # 16  tests
-│   │   └── useTouchLayout.test.js       #  1  test
-│   │   └── useVisualViewport.test.js    #  1  test
+│   │   ├── useTemplates.test.js         # 16  tests
+│   │   ├── useTouchLayout.test.js       #  1  test
+│   │   ├── useVisualViewport.test.js    # 1 test
+│   │   └── dataSourceLifecycle.test.js # 10 tests
 │   ├── i18n/                            # 38  tests
 │   │   └── index.test.js                # 38  tests
 │   ├── utils/                           # 41  tests
@@ -131,13 +137,13 @@ tests/
 │       ├── cssVars.test.js              #  6  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
-├── component-tests/                     # 340 tests
-│   ├── App.test.js                      # 81  tests
+├── component-tests/                     # 389 tests
+│   ├── App.test.js                      # 82  tests
 │   ├── PackingCompletionOverlay.test.js # 10  tests
 │   ├── AppIcon.test.js                  #  4  tests
 │   ├── Checklist.test.js                # 46  tests
 │   ├── Item.test.js                     # 37  tests
-│   ├── Sidebar.test.js                  # 36  tests
+│   ├── Sidebar.test.js                  # 37  tests
 │   ├── typedDraggable.test.js           #  7  tests
 │   ├── Category.test.js                 # 32  tests
 │   ├── OverflowMenu.test.js             # 24  tests
@@ -148,7 +154,10 @@ tests/
 │   ├── AddCategoryButton.test.js        #  2  tests
 │   ├── NewChecklistDialog.test.js       # 12  tests
 │   ├── TemplateEditor.test.js           # 16  tests
-│   └── SaveTemplateDialog.test.js       # 10  tests
+│   ├── SaveTemplateDialog.test.js       # 10 tests
+│   ├── AccountDialog.test.js            # 38 tests
+│   ├── AccountAvatar.test.js            # 3 tests
+│   └── AppDialog.test.js                # 6 tests
 │
 └── end2end-tests/                       # 263 tests
     ├── touchDragHelpers.js              # Hold-motion and native-scroll gestures
@@ -202,26 +211,26 @@ Validation: Local `npm run test:inventory` executes Vitest and Playwright, then 
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
 | scripts/     | 83.97%     | 74.47% | 83.39% |
-| source/      | 75.63%     | 65.83% | 79.48% |
-| components/  | 81.33%     | 73.56% | 84.01% |
-| composables/ | 92.71%     | 83.74% | 94.49% |
+| source/      | 74.93%     | 65.61% | 78.57% |
+| components/  | 83.25%     | 76.02% | 85.93% |
+| composables/ | 90.49%     | 80.31% | 94.16% |
 | i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
-| services/    | 95.04%     | 85.17% | 95.41% |
+| services/    | 95.33%     | 85.71% | 95.78% |
 | utils/       | 96.96%     | 87.4%  | 96.62% |
 
 ### By Component
 
 | Component                    | Statements | Lines  | Tests |
 | ---------------------------- | ---------- | ------ | ----- |
-| App.vue                      | 75.63%     | 79.48% | 81    |
+| App.vue                      | 74.93%     | 78.57% | 82    |
 | AppIcon.vue                  | 100%       | 100%   | 4     |
 | AddCategoryButton.vue        | 100%       | 100%   | 2     |
 | AddItemButton.vue            | 100%       | 100%   | 8     |
 | ProgressBar.vue              | 100%       | 100%   | 8     |
 | Topbar.vue                   | 57.14%     | 57.14% | 2     |
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
-| Sidebar.vue                  | 82.17%     | 83.78% | 36    |
+| Sidebar.vue                  | 82.77%     | 84.29% | 37    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
 | Category.vue                 | 80%        | 83.48% | 32    |
 | Checklist.vue                | 71.98%     | 75.55% | 46    |
@@ -230,6 +239,9 @@ Validation: Local `npm run test:inventory` executes Vitest and Playwright, then 
 | PackingCompletionOverlay.vue | 97.14%     | 100%   | 10    |
 | SaveTemplateDialog.vue       | 92.72%     | 93.87% | 10    |
 | TemplateEditor.vue           | 93.68%     | 95%    | 16    |
+| AccountDialog.vue            | 92.14%     | 95.51% | 41    |
+| AccountAvatar.vue            | 100%       | 100%   | 3     |
+| AppDialog.vue                | 100%       | 100%   | 6     |
 
 ### Coverage Metrics Explained
 
@@ -270,6 +282,38 @@ npm run test:e2e:ui   # Interactive UI mode
 npx playwright test tests/end2end-tests/app-loading.spec.js --headed
 ```
 
+### Firebase Development Preview
+
+The optional account preview runs only in development. After sign-in, the account view shows identity, a local storage notice, and Sign out. Guest development requires no Firebase configuration. The automated suite uses a demo project and sends no real email.
+
+1. Copy `.env.example` to ignored `.env.local` only when no local file already exists; preserve existing configuration when updating it.
+2. For real-service checks, set `VITE_FIREBASE_ENABLED=true`, `VITE_FIREBASE_USE_EMULATORS=false`, and the Web App's `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`. These are public client identifiers, not admin credentials.
+3. Enable Google and Email link in the development project's Authentication providers and authorize the exact local hostname used for login. Do not assume `localhost` also authorizes `127.0.0.1`. Restart Vite after changing environment variables.
+4. The development preview uses Authentication only. Repository Rules deny all Firestore client access.
+5. For automated checks, install the project's npm dependencies, Firebase CLI 15.38.1, Java 21, and the Playwright Chromium and WebKit browsers. The tracked `@firebase/rules-unit-testing` 5.0.2 package is used only by tests. The runner supplies demo settings instead of the real `.env.local` values.
+
+```bash
+npm run test:firebase
+```
+
+This command starts Auth at `127.0.0.1:9099` and Firestore at `127.0.0.1:8080` with project `demo-packinglist-p2`, runs the Node Rules and provider-link suites, then the isolated Chromium and WebKit suite using Vite at `127.0.0.1:4178`, and stops the emulators afterward. `scripts/testFirebase.js` rejects mismatched project/endpoints before running tests. In guarded demo mode only, the Auth SDK footer banner is disabled to keep the bottom account entry reachable; a console warning still identifies emulator use, and real-cloud mode does not suppress the banner. A successful completed run prints `Firebase development verification passed.`; a started or partial run is not a pass.
+
+Report Firebase Rules and dedicated browser runs separately. The totals above cover the standard Vitest and Playwright suites.
+
+- `tests/firebase-tests/closedFirestore.rules.test.js`: Firestore denies document reads, list queries, and writes for signed-in users and guests.
+- `tests/firebase-tests/providerLink.auth.test.js`: explicitly bound Auth Emulator SDK checks that the same Gmail keeps its UID for Google → Email link and the reverse sequence; uses fabricated tokens and sends no real mail, so real-provider configuration still requires acceptance.
+- `tests/firebase-tests/account-flow.spec.js`: Chromium and Playwright WebKit cover Email link, restored sessions, independent browser sign-in and logout, guest preservation, Chinese dialog keyboard and focus, and the bottom Sidebar account entry. Playwright WebKit does not substitute for native Safari or physical-device testing.
+- `tests/component-tests/AppDialog.test.js`: real Reka primitives cover the portal, accessible naming, initial focus, Tab/Escape, focus return, keyboard viewport, and body-style restoration after repeated open/close; browser cases additionally check mobile-drawer scroll ownership, Google artwork, sidebar alignment, and English/Traditional Chinese/Portuguese narrow and short layouts.
+- The browser suite fails on page errors, `window.error`, and unhandled promise rejections.
+- Account feedback includes the current identity and a local storage notice. Verify observer-driven restoring/signed-out/signed-in/unavailable Sidebar labels, including identity/avatar and accessible state without a check badge or repeated signed-in line, plus ready/sending/sent email feedback, failure recovery, a disabled sent main action, explicit resend, and address-change state/focus reset without clearing the accepted pending-email cache. A failed resend must preserve the prior accepted recipient/sent state and remain retryable; do not treat sent as signed in.
+- Avatar evidence must cover Firebase-user/Google-provider photo preference, HTTPS-only image rendering with decorative empty alt and no-referrer, missing/invalid/load-failed icon fallback, and recovery when the source changes. Check the shared Sidebar/account image against unchanged name/email text and footer bounds; restoring, signed-out, and unavailable observer states must clear the image without adding another profile API or auth observer.
+- Login-return evidence must distinguish initiated Google/manual Email success (dialog closes) from cached same-browser Email callbacks (automatic completion without a dialog), missing/blocked cache or automatic failure (manual form opens), and session restoration/other-tab auth changes (no automatic open or dismissal of an explicitly opened account view). Check that pending-email storage occurs only after successful link sending, successful Email completion clears the matching address but preserves a newer request for another address, successful logout clears it, and Google login does not consume it. Never use URL email or the current user as the receiving identity; storage failures must preserve manual completion.
+- Supplemental auth-audit regression scope: cover signed-out and already-signed-in callbacks with cached, absent, and blocked pending-email storage; cross-browser/profile receiving-email guidance; explicit different-account confirmation and cancellation that preserves the current session and guest data while removing callback parameters. Exercise malformed/incomplete URLs, stale send completion after logout/newer requests, delayed observer cleanup, and initiating-sign-in observer timing. Record focused command results separately; this scope does not establish new full-gate totals or real-provider verification.
+- Signed-in callback choice evidence must check the initial identity card has no recipient input or resend action, continuing removes callback parameters and returns to the main view with the same session and guest data, and Use this email link reveals a focused recipient field while preserving different-account confirmation. Recheck signed-out fallback and matching cached-email automatic completion.
+- `tests/unit-tests/services/authService.test.js` and `tests/component-tests/AccountDialog.test.js`: focused SDK boundary, account-scope, pending/error, and dialog-state evidence. Mocks do not prove real providers or deployed rules.
+
+Manual acceptance uses an isolated development account and test data: check Google popup success/cancellation, actual Email link delivery/completion/expiry, same-browser automatic completion and cross-browser/manual fallback, return to the main view after an initiated successful login, restoration after reload, and logout without losing guest lists or template drafts. Check that the account entry is below template/theme/language at the Sidebar bottom with a horizontal divider; check English/Traditional Chinese desktop and mobile drawer focus, Escape, and visible errors. With an account that provides a photo and one without it, check the shared profile image/icon fallback, failed-image recovery, and clearing after logout without changing the adjacent identity or footer layout. Record browser/device and actual results; emulator success does not replace these cloud or physical-device checks.
+
 ### Linux Container Tests
 
 With Docker running, `sh scripts/ci-container.sh smoke` runs the six shared core cases, `sh scripts/ci-container.sh focused` runs the selected high-risk cases, and `sh scripts/ci-container.sh full` runs the complete feature gate. Use `sh scripts/ci-container.sh case <Playwright arguments>` for an individual case. Each run installs Linux dependencies in a separate temporary volume and writes reports to a new `.container-test-artifacts/` directory; the Mac `node_modules` is not shared. The first image download and each dependency installation take time and disk space. A local ARM64 container and the CI amd64 runner use the same image definition but are not identical machines. When upgrading, maintain `.nvmrc`, the pinned image digest in `docker/Dockerfile`, the matching image and architecture digest metadata in `scripts/ci-container.sh` and `docker/test-entrypoint.sh`, the entrypoint version check, and the Playwright lockfile together as applicable. Re-run the Linux smoke and the macOS and Windows full gates, and verify both image architectures and the actual PR jobs. Reassess pinned runner versions when changing them; an image label does not freeze every installed update.
@@ -302,6 +346,15 @@ This project uses three layers to balance speed and reliability.
 | Component | Verify render output, props/emits contracts, local interaction/state transitions | Vue component boundaries  | Fast           | Confirms UI behavior without full-browser overhead           |
 | E2E       | Verify real user workflows in an actual browser/runtime environment              | cross-feature integration | Slowest        | Detects integration gaps that lower-level tests can miss     |
 
+### Data Source and Persistence Evidence
+
+- `serviceEvents.test.js` checks source notifications and local persistence receipts, including observer cleanup and the distinction between a saved mutation and a notification failure.
+- `dataSourceLifecycle.test.js` controls delayed source reads/writes and disposal. Late data, errors, loading updates, or history callbacks must not alter a retired scope; a new scope remains independent. Already issued writes may finish in their original source.
+- Keep the existing localStorage, template, and Undo regressions: raw legacy data is not rewritten on initialization, baseline/lock checks remain intact, and a successful save followed by a failed refresh is retried as a read without duplicating the write.
+- Persistence-state tests use a controlled injected service to separate local completion from pending or rejected remote acknowledgement. A readonly latest receipt is not evidence that every write succeeded. These tests do not prove Firestore behavior, cloud authentication, or complete offline website loading.
+- `tests/type-tests/dataSources.test.ts` checks source injection and receipt contracts without adding runtime cases. Actual browser storage events, reload, cross-tab behavior, and visible recovery remain Playwright integration responsibilities; true cloud and physical-device evidence are recorded separately.
+- `plans/` prototypes remain outside production lint/format scans and this tracked test inventory. Their recorded results cannot substitute for the corresponding production source-scope tests or final feature gate.
+
 ### Responsive Interaction Evidence
 
 `rwd-phone.spec.js` explicitly sets touch contexts and verifies phone/tablet actions, real hit areas, name geometry, once-one expansion, reload and long-press sorting, plus desktop mouse regression. `rwd-overlays.spec.js` covers drawer focus, nested dialogs, short screens, native dates and simulated keyboard geometry/error recovery. `rwd-webkit.spec.js` runs under both Chromium and `webkit-rwd` with the same touch-emulated settings; `webkit-core` additionally runs the selected desktop core cases. CI installs both engines. Emulation and synthetic viewport/IME events do not prove native keyboard or physical-device comfort; record physical-device results separately.
@@ -328,7 +381,7 @@ This project uses three layers to balance speed and reliability.
 
 ## 8. Complete Test Inventory
 
-### 8.1 Unit Tests (396 tests)
+### 8.1 Unit Tests (457 tests)
 
 #### 8.1.1 Models (40 tests)
 
@@ -547,6 +600,14 @@ This project uses three layers to balance speed and reliability.
 | 26  | preserves nested template fields and isolates newly materialized runtime state              | Snapshot preservation and fresh state        |
 | 27  | does not silently repair missing legacy names when duplicating raw records                  | Existing failure and byte preservation       |
 
+##### 8.1.2.5 serviceEvents.test.js (4 tests)
+
+Scoped events, observer failures and persistence receipts.
+
+##### 8.1.2.6 authService.test.js (47 tests)
+
+Firebase configuration, SDK initialization, Email link callbacks and auth races.
+
 #### 8.1.3 Composables (97 tests)
 
 ##### 8.1.3.1 usePackingLists.test.js (73 tests)
@@ -670,6 +731,10 @@ This project uses three layers to balance speed and reliability.
 | 4   | retains a newer action committed while an earlier undo refreshes                     |
 | 5   | does not commit queued undo when an editor begins saving before the lock is acquired |
 | 6   | retains only the most recent actions within the limit                                |
+
+##### 8.1.3.6 dataSourceLifecycle.test.js (10 tests)
+
+Source replacement, teardown and stale async results.
 
 #### 8.1.4 i18n (38 tests)
 
@@ -875,93 +940,94 @@ This project uses three layers to balance speed and reliability.
 | 3   | retains session selection if storage writes fail                         |
 | 4   | reads the latest preference on storage events and does not write it back |
 
-### 8.2 Component Tests (340 tests)
+### 8.2 Component Tests (389 tests)
 
-#### 8.2.1 App.test.js (81 tests)
+#### 8.2.1 App.test.js (82 tests)
 
 | #   | Test                                                                                       |
 | --- | ------------------------------------------------------------------------------------------ |
-| 1   | should render the main layout with sidebar and content                                     |
-| 2   | should show empty state when no checklist is selected                                      |
-| 3   | should show ChecklistComponent when a checklist is selected                                |
-| 4   | shows the completion overlay after the final local item is packed                          |
-| 5   | shows the completion overlay only when redo completes the checklist                        |
-| 6   | does not celebrate another checklist completing while redo is pending                      |
-| 7   | keeps completed initialization and checklist switching silent                              |
-| 8   | should set isMobileViewport to true for narrow screens                                     |
-| 9   | should auto-collapse sidebar on mobile viewport                                            |
-| 10  | should auto-expand sidebar on wide desktop when not manually collapsed                     |
-| 11  | should not auto-expand sidebar when manually collapsed key exists after resize from mobile |
-| 12  | should detect small desktop viewport as overlay zone                                       |
-| 13  | should toggle sidebar when sidebar emits toggle-sidebar                                    |
-| 14  | should persist sidebar collapse to localStorage on desktop                                 |
-| 15  | should remove collapsed key from localStorage when sidebar re-opened                       |
-| 16  | should toggle sidebar from Topbar on mobile                                                |
-| 17  | should open source selection from Sidebar without creating immediately                     |
-| 18  | should open source selection from Topbar on mobile                                         |
-| 19  | should select and mark checklist for editing on handleChecklistEdit                        |
-| 20  | should duplicate checklist and select the copy on handleChecklistCopy                      |
-| 21  | deletes a checklist without a confirmation dialog                                          |
-| 22  | delegates a failed checklist deletion without confirmation                                 |
-| 23  | should delegate selected checklist deletion to the composable                              |
-| 24  | should update checklist via ChecklistComponent emit                                        |
-| 25  | should call updateMultipleChecklists on handleChecklistMove                                |
-| 26  | should update selectedChecklistId from overlay sidebar select-checklist event              |
-| 27  | should update selectedChecklistId from inline sidebar select-checklist event               |
-| 28  | should create item with maxOrder + 1 in the target category                                |
-| 29  | should create item with order 0 in an empty category                                       |
-| 30  | should update item and clear newlyCreatedItemId if matching                                |
-| 31  | should call duplicateItem on copy:item emit                                                |
-| 32  | should call deleteItem on delete:item emit                                                 |
-| 33  | should batch all source and target item updates on move type                               |
-| 34  | should update all items with new order on reorder type                                     |
-| 35  | should ignore a move payload without item updates                                          |
-| 36  | should create category with correct order                                                  |
-| 37  | should update category and clear newlyCreatedCategoryId if matching                        |
-| 38  | should call duplicateCategory on copy:category emit                                        |
-| 39  | should call deleteCategory on delete:category emit                                         |
-| 40  | should submit all categories in one operation                                              |
-| 41  | should display overlay backdrop when sidebar is open on mobile                             |
-| 42  | should close sidebar when overlay backdrop is clicked                                      |
-| 43  | should set body overflow hidden when overlay is active                                     |
-| 44  | should preserve the existing right padding while compensating for a hidden scrollbar       |
-| 45  | should set body overflow hidden when sidebar opens on small desktop                        |
-| 46  | should call initialize on mount                                                            |
-| 47  | should clean up resize event listener on unmount                                           |
-| 48  | should open an isolated editor without creating a checklist                                |
-| 49  | should save only through the templates composable                                          |
-| 50  | opens the named template dialog and saves its selected checklist                           |
-| 51  | keeps the template dialog open after failure and closes after retry succeeds               |
-| 52  | creates a checklist from a selected personal template                                      |
-| 53  | deletes the active template and leaves the editor                                          |
-| 54  | creates an explicitly empty checklist                                                      |
-| 55  | handles failed template creation and ignores missing sources                               |
-| 56  | keeps checklist source selection open after a failed creation and closes on retry          |
-| 57  | ignores requests to edit a missing template                                                |
-| 58  | keeps the editor open when saving a template fails                                         |
-| 59  | discards a template draft when editing is canceled                                         |
-| 60  | preserves a template when deletion is canceled                                             |
-| 61  | closes both template dialogs without performing an operation                               |
-| 62  | leaves checklist state unchanged when empty creation fails                                 |
-| 63  | keeps the editor open when template deletion fails                                         |
-| 64  | uses an empty initial name for an unknown checklist                                        |
-| 65  | ignores duplicate template save events after source state is cleared                       |
-| 66  | creates a checklist from a selected recommended list                                       |
-| 67  | does not replace a newer barrier with an earlier delayed undo result                       |
-| 68  | does not show an outdated batch toast after that batch was undone                          |
-| 69  | does not route global undo into the checklist while a template editor is open              |
-| 70  | does not undo the underlying item when its inline edit failed to save                      |
-| 71  | keeps draft owners independent when another editor is displaced during a save              |
-| 72  | keeps history blocked after a save until the editor actually closes                        |
-| 73  | does not dismiss a newer barrier after a delayed redo finishes                             |
-| 74  | replaces the success notice with a subsequent external history barrier                     |
-| 75  | replaces an older history barrier when a later undo succeeds                               |
-| 76  | waits for a button history action before running the next keyboard shortcut                |
-| 77  | waits for a pending item update before a toolbar undo                                      |
-| 78  | explains when a newer action interrupts a queued shortcut                                  |
-| 79  | announces and dismisses a history barrier                                                  |
-| 80  | applies a category packing change without a contextual undo notice                         |
-| 81  | should use Ctrl+Z for packing undo but preserve input-native undo                          |
+| 1   | returns focus after sign-in to the remounted narrow-desktop navigation button              |
+| 2   | should render the main layout with sidebar and content                                     |
+| 3   | should show empty state when no checklist is selected                                      |
+| 4   | should show ChecklistComponent when a checklist is selected                                |
+| 5   | shows the completion overlay after the final local item is packed                          |
+| 6   | shows the completion overlay only when redo completes the checklist                        |
+| 7   | does not celebrate another checklist completing while redo is pending                      |
+| 8   | keeps completed initialization and checklist switching silent                              |
+| 9   | should set isMobileViewport to true for narrow screens                                     |
+| 10  | should auto-collapse sidebar on mobile viewport                                            |
+| 11  | should auto-expand sidebar on wide desktop when not manually collapsed                     |
+| 12  | should not auto-expand sidebar when manually collapsed key exists after resize from mobile |
+| 13  | should detect small desktop viewport as overlay zone                                       |
+| 14  | should toggle sidebar when sidebar emits toggle-sidebar                                    |
+| 15  | should persist sidebar collapse to localStorage on desktop                                 |
+| 16  | should remove collapsed key from localStorage when sidebar re-opened                       |
+| 17  | should toggle sidebar from Topbar on mobile                                                |
+| 18  | should open source selection from Sidebar without creating immediately                     |
+| 19  | should open source selection from Topbar on mobile                                         |
+| 20  | should select and mark checklist for editing on handleChecklistEdit                        |
+| 21  | should duplicate checklist and select the copy on handleChecklistCopy                      |
+| 22  | deletes a checklist without a confirmation dialog                                          |
+| 23  | delegates a failed checklist deletion without confirmation                                 |
+| 24  | should delegate selected checklist deletion to the composable                              |
+| 25  | should update checklist via ChecklistComponent emit                                        |
+| 26  | should call updateMultipleChecklists on handleChecklistMove                                |
+| 27  | should update selectedChecklistId from overlay sidebar select-checklist event              |
+| 28  | should update selectedChecklistId from inline sidebar select-checklist event               |
+| 29  | should create item with maxOrder + 1 in the target category                                |
+| 30  | should create item with order 0 in an empty category                                       |
+| 31  | should update item and clear newlyCreatedItemId if matching                                |
+| 32  | should call duplicateItem on copy:item emit                                                |
+| 33  | should call deleteItem on delete:item emit                                                 |
+| 34  | should batch all source and target item updates on move type                               |
+| 35  | should update all items with new order on reorder type                                     |
+| 36  | should ignore a move payload without item updates                                          |
+| 37  | should create category with correct order                                                  |
+| 38  | should update category and clear newlyCreatedCategoryId if matching                        |
+| 39  | should call duplicateCategory on copy:category emit                                        |
+| 40  | should call deleteCategory on delete:category emit                                         |
+| 41  | should submit all categories in one operation                                              |
+| 42  | should display overlay backdrop when sidebar is open on mobile                             |
+| 43  | should close sidebar when overlay backdrop is clicked                                      |
+| 44  | should set body overflow hidden when overlay is active                                     |
+| 45  | should preserve the existing right padding while compensating for a hidden scrollbar       |
+| 46  | should set body overflow hidden when sidebar opens on small desktop                        |
+| 47  | should call initialize on mount                                                            |
+| 48  | should clean up resize event listener on unmount                                           |
+| 49  | should open an isolated editor without creating a checklist                                |
+| 50  | should save only through the templates composable                                          |
+| 51  | opens the named template dialog and saves its selected checklist                           |
+| 52  | keeps the template dialog open after failure and closes after retry succeeds               |
+| 53  | creates a checklist from a selected personal template                                      |
+| 54  | deletes the active template and leaves the editor                                          |
+| 55  | creates an explicitly empty checklist                                                      |
+| 56  | handles failed template creation and ignores missing sources                               |
+| 57  | keeps checklist source selection open after a failed creation and closes on retry          |
+| 58  | ignores requests to edit a missing template                                                |
+| 59  | keeps the editor open when saving a template fails                                         |
+| 60  | discards a template draft when editing is canceled                                         |
+| 61  | preserves a template when deletion is canceled                                             |
+| 62  | closes both template dialogs without performing an operation                               |
+| 63  | leaves checklist state unchanged when empty creation fails                                 |
+| 64  | keeps the editor open when template deletion fails                                         |
+| 65  | uses an empty initial name for an unknown checklist                                        |
+| 66  | ignores duplicate template save events after source state is cleared                       |
+| 67  | creates a checklist from a selected recommended list                                       |
+| 68  | does not replace a newer barrier with an earlier delayed undo result                       |
+| 69  | does not show an outdated batch toast after that batch was undone                          |
+| 70  | does not route global undo into the checklist while a template editor is open              |
+| 71  | does not undo the underlying item when its inline edit failed to save                      |
+| 72  | keeps draft owners independent when another editor is displaced during a save              |
+| 73  | keeps history blocked after a save until the editor actually closes                        |
+| 74  | does not dismiss a newer barrier after a delayed redo finishes                             |
+| 75  | replaces the success notice with a subsequent external history barrier                     |
+| 76  | replaces an older history barrier when a later undo succeeds                               |
+| 77  | waits for a button history action before running the next keyboard shortcut                |
+| 78  | waits for a pending item update before a toolbar undo                                      |
+| 79  | explains when a newer action interrupts a queued shortcut                                  |
+| 80  | announces and dismisses a history barrier                                                  |
+| 81  | applies a category packing change without a contextual undo notice                         |
+| 82  | should use Ctrl+Z for packing undo but preserve input-native undo                          |
 
 #### 8.2.2 Topbar.test.js (2 tests)
 
@@ -1172,7 +1238,7 @@ This project uses three layers to balance speed and reliability.
 | 45  | uses the same rename flow and restores the trigger only for Escape             | Rename and focus ownership              |
 | 46  | clears invalid actions on collapse, removal and checklist switch               | Invalid expansion cleanup               |
 
-#### 8.2.11 Sidebar.test.js (36 tests)
+#### 8.2.11 Sidebar.test.js (37 tests)
 
 | #   | Test                                                                                 | What it verifies                             |
 | --- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
@@ -1212,6 +1278,7 @@ This project uses three layers to balance speed and reliability.
 | 34  | keeps the dropped order while preserving refreshed checklist fields                  | Order-only projection and saved-prop handoff |
 | 35  | keeps the latest drop until all saves settle and restores persisted order on failure | Consecutive drops and failed-save recovery   |
 | 36  | retains committed order when refresh fails and releases it on a later read           | Committed preview survives failed refresh    |
+| 37  | shows observer-derived states and keeps collapsed identity accessible                | Account state and accessibility              |
 
 #### 8.2.12 NewChecklistDialog.test.js (12 tests)
 
@@ -1301,6 +1368,18 @@ This project uses three layers to balance speed and reliability.
 | 5   | still commits a subsequent completed drop drop                                | Normal mouse drop after cancellation                          |
 | 6   | preserves vuedraggable add/remove semantics for touchend                      | Completed touch cross-list add/remove                         |
 | 7   | preserves vuedraggable add/remove semantics for drop                          | Completed mouse cross-list add/remove                         |
+
+#### 8.2.18 AccountDialog.test.js (38 tests)
+
+Account state, Email link behavior, feedback, focus and account-switch consent.
+
+#### 8.2.19 AccountAvatar.test.js (3 tests)
+
+Image rendering, failure fallback and identity changes.
+
+#### 8.2.20 AppDialog.test.js (6 tests)
+
+Shared dialog focus, dismissal and interaction boundaries.
 
 ### 8.3 E2E Tests (263 tests)
 

@@ -20,6 +20,8 @@ import type {
   ItemInput,
   ItemMutation,
 } from '../models/contracts';
+import type { HistoryPatch } from './historyPatch';
+import { ServiceEvents } from './serviceEvents';
 import type {
   ChecklistSourceOptions,
   CommittedItem,
@@ -31,9 +33,29 @@ import type {
 
 /**
  * Abstract data service interface defining all required methods
- * for managing packing list data following CRUD patterns
+ * for managing packing list data following CRUD patterns.
+ * Mutation results describe source-local completion, not remote acknowledgement.
+ * Subscribe to receipts for persistence evidence; an unconfirmed receipt must not
+ * be presented as durable or synchronized. Each composable owns one instance.
  */
-export class DataService {
+export class DataService extends ServiceEvents {
+  /** Apply history using the source's own concurrency and persistence boundary. */
+  async applyHistory(
+    _patch: HistoryPatch,
+    _undo: boolean,
+    _isCurrent: () => boolean,
+    _onCommitted: () => void
+  ): Promise<boolean> {
+    throw new Error('Not implemented');
+  }
+
+  /** Read this source's selection preference; sources without one return null. */
+  getLastOpenedChecklistId(): string | null {
+    return null;
+  }
+
+  /** Persist this source's selection preference when supported. */
+  setLastOpenedChecklistId(_id: string | null): void {}
   // ---------------------------------------------------------------------------
   // Bulk data access
   // ---------------------------------------------------------------------------
@@ -265,7 +287,4 @@ export class DataService {
   ): Promise<ItemDTO> {
     throw new Error('Not implemented');
   }
-
-  /** Release service resources. */
-  dispose(): void {}
 }

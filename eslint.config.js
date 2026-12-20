@@ -32,6 +32,7 @@ export default [
       'dist/',
       'node_modules/',
       '.container-test-artifacts/',
+      'plans/',
       '*.config.js',
       '!eslint.config.js',
       'build-*.js',

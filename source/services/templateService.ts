@@ -17,7 +17,9 @@ Created: 2026-10-13
 import type { TemplateDTO, TemplateInput } from '../models/contracts';
 import { Template } from '../models/Template';
 import { STORAGE_KEYS } from '../utils/constants';
+import { generateSecureId } from '../utils/helpers';
 import { instantiateTemplateContent } from '../utils/instantiateTemplate';
+import { ServiceEvents } from './serviceEvents';
 import {
   decodeAppData,
   decodeTemplates,
@@ -35,18 +37,27 @@ import type { StoredTemplate } from './storageTypes';
 /**
  * Service for managing personal checklist templates in localStorage
  */
-export class TemplateService {
+export class TemplateService extends ServiceEvents {
   declare STORAGE_KEY: string;
   declare _cache: StoredTemplate[] | null;
   declare _cacheRaw: string | null;
-  onTemplatesCommitted?: () => void;
+  private storageListener?: (event: StorageEvent) => void;
   /**
    * Create a new TemplateService instance
    */
   constructor() {
+    super();
     this.STORAGE_KEY = STORAGE_KEYS.TEMPLATES;
     this._cache = null;
     this._cacheRaw = null;
+    if (typeof window !== 'undefined') {
+      this.storageListener = (event) => {
+        if (event.key !== this.STORAGE_KEY && event.key !== null) return;
+        this.clearCache();
+        this.publish({ type: 'external-change' });
+      };
+      window.addEventListener('storage', this.storageListener);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -76,7 +87,12 @@ export class TemplateService {
     const raw = writeStorage(this.STORAGE_KEY, candidate);
     this._cache = decodeTemplates(raw);
     this._cacheRaw = raw;
-    if (changed) this.onTemplatesCommitted?.();
+    if (changed) {
+      this.publish({
+        type: 'committed',
+        receipt: { id: generateSecureId('write-'), local: 'persisted', remote: 'not-applicable' },
+      });
+    }
   }
 
   /**
@@ -284,5 +300,13 @@ export class TemplateService {
   clearCache() {
     this._cache = null;
     this._cacheRaw = null;
+  }
+
+  /** Release source observers without changing the saved templates. */
+  dispose(): void {
+    super.dispose();
+    if (this.storageListener) window.removeEventListener('storage', this.storageListener);
+    this.storageListener = undefined;
+    this.clearCache();
   }
 }

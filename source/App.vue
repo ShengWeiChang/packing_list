@@ -67,6 +67,10 @@ Created: 2025-09-19
           @keydown="handleSidebarKeydown"
         >
           <Sidebar
+            :account-enabled="firebaseEnabled"
+            :account-status="accountStatus"
+            :account-identity="accountIdentity"
+            :account-photo-url="accountPhotoUrl"
             :is-expanded="isSidebarOpen"
             :is-mobile="isMobileViewport"
             :is-narrow="isSmallDesktop"
@@ -78,6 +82,7 @@ Created: 2025-09-19
             :can-redo="canRedoPackingChange"
             :history-blocked="historyBlocked"
             :editing="activeEditors.size > 0"
+            @open-account="openAccountDialog"
             @undo="handleUndoPackingChange"
             @redo="handleRedoPackingChange"
             @toggle-sidebar="toggleSidebar"
@@ -152,6 +157,10 @@ Created: 2025-09-19
       class="relative z-50"
     >
       <Sidebar
+        :account-enabled="firebaseEnabled"
+        :account-status="accountStatus"
+        :account-identity="accountIdentity"
+        :account-photo-url="accountPhotoUrl"
         :is-expanded="isSidebarOpen"
         :is-mobile="isMobileViewport"
         :is-narrow="isSmallDesktop"
@@ -163,6 +172,7 @@ Created: 2025-09-19
         :can-redo="canRedoPackingChange"
         :history-blocked="historyBlocked"
         :editing="activeEditors.size > 0"
+        @open-account="openAccountDialog"
         @undo="handleUndoPackingChange"
         @redo="handleRedoPackingChange"
         @toggle-sidebar="toggleSidebar"
@@ -338,6 +348,16 @@ Created: 2025-09-19
 
     <!-- New Checklist Dialog -->
     <Teleport to="body">
+      <AccountDialog
+        v-if="firebaseEnabled"
+        :visible="showAccountDialog"
+        :return-focus="accountReturnFocus"
+        @close="showAccountDialog = false"
+        @request-open="openAccountDialog"
+        @signed-in="finishAccountSignIn"
+        @continue-current="finishAccountSignIn"
+        @session-state="updateAccountSession"
+      />
       <NewChecklistDialog
         :visible="showNewChecklistDialog"
         :templates="templates"
@@ -446,7 +466,7 @@ Created: 2025-09-19
 // Imports
 // ------------------------------------------------------------------------------
 
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ChecklistComponent from './components/Checklist.vue';
@@ -485,6 +505,12 @@ const { locale, t } = useI18n();
 
 // Local key for remembering manual sidebar collapse on desktop
 const SIDEBAR_COLLAPSED_KEY = 'sidebar-manually-collapsed';
+
+// Keep the unfinished account flow and its SDK out of production builds.
+const firebaseEnabled = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_ENABLED === 'true';
+const AccountDialog = firebaseEnabled
+  ? defineAsyncComponent(() => import('./components/AccountDialog.vue'))
+  : null;
 
 // Responsive breakpoints
 const BREAKPOINTS = {
@@ -583,6 +609,42 @@ const crossChecklistHistoryFeedback = computed(() => {
 const isSidebarOpen = ref(true);
 const isMobileViewport = ref(false);
 const isSmallDesktop = ref(false);
+const showAccountDialog = ref(false);
+const accountStatus = ref<'restoring' | 'signed-in' | 'signed-out' | 'unavailable'>('restoring');
+const accountIdentity = ref('');
+const accountPhotoUrl = ref('');
+const updateAccountSession = (
+  status: typeof accountStatus.value,
+  identity: string,
+  photoUrl = ''
+) => {
+  accountStatus.value = status;
+  accountIdentity.value = identity;
+  accountPhotoUrl.value = status === 'signed-in' ? photoUrl : '';
+};
+const accountReturnFocus = ref<HTMLElement | null>(null);
+const openAccountDialog = () => {
+  accountReturnFocus.value =
+    document.querySelector<HTMLElement>('[data-testid="sidebar-account"]') ??
+    document.querySelector<HTMLElement>('[data-testid="topbar-toggle"]');
+  showAccountDialog.value = true;
+};
+// A completed login returns to the existing checklist, including on mobile.
+const finishAccountSignIn = async () => {
+  const returningFromDrawer = isOverlayVisible.value;
+  const focusSelector = isMobileViewport.value
+    ? '[data-testid="topbar-toggle"]'
+    : '[data-testid="sidebar-toggle"]';
+  if (returningFromDrawer) isSidebarOpen.value = false;
+  showAccountDialog.value = false;
+  if (returningFromDrawer) {
+    // Narrow desktop replaces the drawer Sidebar with a fresh inline instance.
+    // Resolve its trigger after rendering rather than keeping a detached node.
+    await nextTick();
+    accountReturnFocus.value = document.querySelector<HTMLElement>(focusSelector);
+    accountReturnFocus.value?.focus({ preventScroll: true });
+  }
+};
 const showNewChecklistDialog = ref(false);
 const showSaveTemplateDialog = ref(false);
 const templateChecklistId = ref<string | null>(null);
@@ -646,7 +708,10 @@ const isOverlayVisible = computed(
 );
 const isDialogVisible = computed(
   () =>
-    showNewChecklistDialog.value || showSaveTemplateDialog.value || showUnsavedTemplateDialog.value
+    showAccountDialog.value ||
+    showNewChecklistDialog.value ||
+    showSaveTemplateDialog.value ||
+    showUnsavedTemplateDialog.value
 );
 const recommendedLists = computed(() => recommendedListService.getRecommendedLists(locale.value));
 const storageProblems = computed(() =>
@@ -1875,15 +1940,28 @@ function restoreBodyScroll() {
   previousBodyPaddingRight = null;
 }
 
-// Keep shared overlay locking and scrollbar compensation active until the last surface closes.
-watch([isOverlayVisible, isDialogVisible, showPackingCompletion], () => {
+// Reka owns account-modal scrolling; legacy surfaces resume only after it unmounts.
+let accountOwnsBodyScroll = false;
+watch([isOverlayVisible, isDialogVisible, showPackingCompletion, showAccountDialog], async () => {
   const overlayActive =
     showPackingCompletion.value || isOverlayVisible.value || isDialogVisible.value;
-  if (overlayActive) {
+  if (appShell.value) appShell.value.inert = overlayActive;
+
+  if (showAccountDialog.value) {
+    // Release compensation before Reka captures the original inline body styles.
+    restoreBodyScroll();
+    accountOwnsBodyScroll = true;
+    return;
+  }
+  if (accountOwnsBodyScroll) {
+    accountOwnsBodyScroll = false;
+    // Its portal releases the lock during this render, before a drawer resumes.
+    await nextTick();
+    if (showAccountDialog.value) return;
+  }
+  if (showPackingCompletion.value || isOverlayVisible.value || isDialogVisible.value) {
     lockBodyScroll();
   } else restoreBodyScroll();
-
-  if (appShell.value) appShell.value.inert = overlayActive;
 });
 
 watch(isOverlayVisible, async (open) => {

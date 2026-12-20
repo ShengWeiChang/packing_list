@@ -392,6 +392,40 @@ Created: 2025-09-19
         </div>
       </div>
     </div>
+    <div
+      v-if="accountEnabled"
+      class="mt-2 border-t border-border-color-light pt-2"
+      data-testid="sidebar-account-footer"
+    >
+      <button
+        class="touch-target flex w-full items-center overflow-hidden whitespace-nowrap rounded-lg transition-colors duration-200 hover:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-interactive-focus"
+        :aria-label="accountAccessibleLabel"
+        :title="accountAccessibleLabel"
+        data-sidebar-control
+        data-testid="sidebar-account"
+        :data-account-status="accountStatus"
+        @click="$emit('open-account')"
+      >
+        <span
+          class="relative shrink-0 p-3 text-secondary"
+          style="
+            width: 48px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          "
+        >
+          <AccountAvatar :photo-url="accountStatus === 'signed-in' ? accountPhotoUrl : ''" />
+        </span>
+        <span
+          v-if="isExpanded || isMobile"
+          class="min-w-0 flex-1 text-left"
+        >
+          <span class="block truncate text-base text-secondary md:text-sm">{{ accountLabel }}</span>
+        </span>
+      </button>
+    </div>
   </aside>
 </template>
 
@@ -408,6 +442,7 @@ import { useTheme } from '../composables/useTheme';
 import { useTouchLayout } from '../composables/useTouchLayout';
 import { AVAILABLE_LANGUAGES, setLocale } from '../i18n';
 import type { ChecklistDTO } from '../models/contracts';
+import AccountAvatar from './AccountAvatar.vue';
 import AppIcon from './AppIcon.vue';
 import type { DragStart, TemplateView } from './componentContracts';
 import HistoryControls from './HistoryControls.vue';
@@ -418,7 +453,7 @@ import { draggableFor, useDraggableControls } from './typedDraggable';
 // Internationalization (i18n)
 // ------------------------------------------------------------------------------
 
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const { touchControls } = useTouchLayout();
 
 const availableLanguages = AVAILABLE_LANGUAGES;
@@ -432,6 +467,13 @@ const checklistDraggable = useDraggableControls();
 
 // Props
 const props = defineProps({
+  accountEnabled: Boolean,
+  accountStatus: {
+    type: String as PropType<'restoring' | 'signed-in' | 'signed-out' | 'unavailable'>,
+    default: 'restoring',
+  },
+  accountIdentity: { type: String, default: '' },
+  accountPhotoUrl: { type: String, default: '' },
   canUndo: Boolean,
   canRedo: Boolean,
   historyBlocked: Boolean,
@@ -467,7 +509,21 @@ const props = defineProps({
 });
 
 // Emits
+const accountLabel = computed(() => {
+  if (props.accountStatus === 'signed-in')
+    return props.accountIdentity || t('account.accountTitle');
+  if (props.accountStatus === 'signed-out') return t('account.signInTitle');
+  return t(
+    props.accountStatus === 'restoring' ? 'account.restoring' : 'account.sessionUnavailable'
+  );
+});
+const accountAccessibleLabel = computed(() =>
+  props.accountStatus === 'signed-in'
+    ? t('account.signedIn', { email: props.accountIdentity || t('account.accountTitle') })
+    : accountLabel.value
+);
 const emit = defineEmits<{
+  'open-account': [];
   undo: [];
   redo: [];
   'toggle-sidebar': [];

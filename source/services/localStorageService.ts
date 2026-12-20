@@ -31,6 +31,7 @@ import type {
 import { Item } from '../models/Item';
 import { Template } from '../models/Template';
 import { STORAGE_KEYS, VALIDATION } from '../utils/constants';
+import { generateSecureId } from '../utils/helpers';
 import { instantiateTemplateContent } from '../utils/instantiateTemplate';
 import { DataService } from './dataService';
 import type { HistoryPatch } from './historyPatch';
@@ -119,7 +120,6 @@ export class LocalStorageService extends DataService {
   declare _cacheRaw: string | null;
   declare _initialized: boolean;
   declare _storageListener?: ((event: StorageEvent) => void) | null;
-  onDataCommitted?: (patch: HistoryPatch) => void;
   /**
    * Initialize the LocalStorage service with caching and cross-tab sync
    */
@@ -139,6 +139,7 @@ export class LocalStorageService extends DataService {
           if (e.newValue === null) {
             this._initialized = false;
           }
+          this.publish({ type: 'external-change' });
         }
       };
       window.addEventListener('storage', this._storageListener);
@@ -174,7 +175,11 @@ export class LocalStorageService extends DataService {
     const raw = writeStorage(this.STORAGE_KEY, candidate);
     this._cache = decodeAppData(raw);
     this._cacheRaw = raw;
-    if (patch) this.onDataCommitted?.(patch);
+    this.publish({
+      type: 'committed',
+      receipt: { id: generateSecureId('write-'), local: 'persisted', remote: 'not-applicable' },
+      ...(patch ? { history: patch } : {}),
+    });
   }
 
   /** Apply a recorded mutation against the latest data under the shared lock. */
@@ -1006,6 +1011,7 @@ export class LocalStorageService extends DataService {
    * Dispose service resources (e.g., remove event listeners)
    */
   dispose() {
+    super.dispose();
     // Clear storage event listener if it exists
     const isBrowser =
       typeof window !== 'undefined' && typeof window.addEventListener === 'function';
@@ -1018,5 +1024,24 @@ export class LocalStorageService extends DataService {
     this._cache = null;
     this._cacheRaw = null;
     this._initialized = false;
+  }
+
+  /** Read the guest selection without blocking the main data flow on preferences. */
+  getLastOpenedChecklistId(): string | null {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.LAST_OPENED_CHECKLIST_ID) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Keep the existing guest preference key and failure-tolerant behavior. */
+  setLastOpenedChecklistId(id: string | null): void {
+    try {
+      if (id) localStorage.setItem(STORAGE_KEYS.LAST_OPENED_CHECKLIST_ID, id);
+      else localStorage.removeItem(STORAGE_KEYS.LAST_OPENED_CHECKLIST_ID);
+    } catch {
+      // Preferences must not prevent data editing.
+    }
   }
 }

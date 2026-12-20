@@ -30,6 +30,8 @@ npm install
 npm run dev
 ```
 
+Optional: the Firebase account preview runs only in development mode; production remains guest-only. See [Firebase development setup and tests](docs/testing-guide.md#firebase-development-preview) before enabling it.
+
 ## Tech Stack
 
 - **Frontend:** Vue 3 (Composition API), Vite

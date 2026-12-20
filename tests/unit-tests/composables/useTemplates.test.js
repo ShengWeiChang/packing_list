@@ -23,6 +23,8 @@ const service = {
   updateTemplate: vi.fn(),
   applyToNewChecklist: vi.fn(),
   clearCache: vi.fn(),
+  subscribe: vi.fn(),
+  dispose: vi.fn(),
 };
 
 vi.mock('../../../source/services/templateService', () => ({
@@ -44,6 +46,7 @@ describe('useTemplates', () => {
   beforeEach(() => {
     Object.values(service).forEach((mock) => mock.mockReset());
     service.getTemplates.mockReturnValue([]);
+    service.subscribe.mockReturnValue(() => {});
   });
 
   // ---------------------------------------------------------------------------
@@ -206,23 +209,23 @@ describe('useTemplates', () => {
     expect(useTemplates().getService()).toBe(service);
   });
 
-  // Test Case 15: Should refresh templates on relevant storage events and clean up on unmount
-  it('refreshes for template and clear events only while mounted', () => {
+  // Test Case 15: Source notifications refresh the view only while its scope is mounted.
+  it('refreshes for source changes only while mounted', () => {
     const wrapper = mount({
       setup() {
         useTemplates();
         return () => null;
       },
     });
-    window.dispatchEvent(new StorageEvent('storage', { key: 'unrelated' }));
+    const notify = service.subscribe.mock.calls[0][0];
     expect(service.getTemplates).not.toHaveBeenCalled();
-    window.dispatchEvent(new StorageEvent('storage', { key: 'packingListTemplates' }));
-    window.dispatchEvent(new StorageEvent('storage', { key: null }));
-    expect(service.clearCache).toHaveBeenCalledTimes(2);
+    notify({ type: 'external-change' });
+    notify({ type: 'external-change' });
     expect(service.getTemplates).toHaveBeenCalledTimes(2);
     wrapper.unmount();
-    window.dispatchEvent(new StorageEvent('storage', { key: 'packingListTemplates' }));
+    notify({ type: 'external-change' });
     expect(service.getTemplates).toHaveBeenCalledTimes(2);
+    expect(service.dispose).toHaveBeenCalledOnce();
   });
 
   // Test Case 16: Keep the successful save result separate from a failed refresh.
