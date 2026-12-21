@@ -34,7 +34,7 @@ Created: 2026-10-13
         id="new-checklist-dialog-title"
         class="mb-4 text-lg font-semibold text-primary"
       >
-        {{ $t('template.newChecklistFrom') }}
+        {{ $t(accountMode ? 'sidebar.newChecklist' : 'template.newChecklistFrom') }}
       </h2>
       <p
         v-if="saveError"
@@ -50,6 +50,13 @@ Created: 2026-10-13
         }}
       </p>
 
+      <p
+        v-if="accountMode && saving"
+        class="mb-4 text-sm text-secondary"
+        role="status"
+      >
+        {{ $t('account.checklistsSaving') }}
+      </p>
       <!-- Step 1: Choose source -->
       <div
         v-if="!activeList"
@@ -78,6 +85,7 @@ Created: 2026-10-13
 
         <!-- Personal Templates -->
         <button
+          v-if="!accountMode"
           ref="templateOptionRef"
           class="flex w-full items-center rounded-lg border border-border-color-light px-4 py-3 text-left transition-colors hover:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-interactive-focus"
           :disabled="saving || templates.length === 0"
@@ -104,6 +112,7 @@ Created: 2026-10-13
 
         <!-- Recommended Lists -->
         <button
+          v-if="!accountMode"
           ref="recommendedOptionRef"
           class="flex w-full items-center rounded-lg border border-border-color-light px-4 py-3 text-left transition-colors hover:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-interactive-focus"
           type="button"
@@ -231,6 +240,7 @@ import type { ChecklistSelection, TemplateView } from './componentContracts';
 // ------------------------------------------------------------------------------
 
 const props = defineProps({
+  accountMode: Boolean,
   saving: { type: Boolean, default: false },
   saveError: { type: Boolean, default: false },
   errorCode: { type: String as PropType<string | null>, default: null },

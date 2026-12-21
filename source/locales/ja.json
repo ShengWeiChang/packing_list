@@ -145,6 +145,14 @@
     "switchDark": "ダークモードに切り替え"
   },
   "account": {
+    "checklistsPreview": "アカウントのプレビューでは、空のリストの作成と名前の変更ができます。他の操作はゲストモードで利用できます。",
+    "checklistsLoading": "アカウントのリストに接続しています…",
+    "checklistsWaiting": "リストの内容がサーバーで確認されるのを待っています。",
+    "checklistsReadFailed": "アカウントのリストを読み込めませんでした。",
+    "checklistsSaving": "変更がサーバーで確認されるのを待っています。",
+    "checklistsFinishEdit": "アカウントを切り替える前に、編集を保存するか破棄してください。",
+    "discardRenameDraft": "名前の下書きを破棄",
+    "checklistsExit": "ゲストモードに戻る",
     "restoring": "ログイン状態を復元中…",
     "google": "Google で続行",
     "email": "メールアドレス",

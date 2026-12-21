@@ -57,7 +57,7 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 ### Data Storage
 
 - MVP: Browser localStorage
-- Development preview: Firebase Web SDK 12.19.0 and Firebase Authentication.
+- Development preview: Firebase Web SDK 12.19.0 with Firebase Authentication and an optional Firestore Emulator preview.
 
 ### Deployment
 
@@ -83,7 +83,7 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 #### Account Sign-In (Development Preview)
 
 - Availability: The Sidebar account entry and `AccountDialog.vue` require Vite development mode and `VITE_FIREBASE_ENABLED=true`. Production builds retain the existing guest experience, even if that variable is set.
-- Scope: When accounts are enabled in development, sign-in verifies identity. The account view shows the current identity, a local storage notice, and Sign out. Checklists and templates still use the local guest data source after sign-in.
+- Scope: In development, the account view shows the confirmed identity and Sign out. With `VITE_FIREBASE_ACCOUNT_PREVIEW=true` and the demo emulators enabled, a signed-in user can create blank account checklists, select them, and rename them. With the checklist preview flag off, sign-in continues to use the local guest source.
 - Authentication: Google opens a popup; Email link sends a sign-in link. Only after the SDK confirms sending, a dedicated localStorage entry remembers the receiving email on that browser/origin. A valid callback with that cached email completes automatically without opening a dialog when no different account is signed in; another browser, missing/blocked storage, or a failed automatic attempt uses the existing manual receiving-email form. Sending a link is not a successful sign-in.
 - Callback context and consent: A link opened in another browser/profile may need the receiving email even when that browser already has a signed-in account. Show the current account and require explicit confirmation before a different receiving address replaces its session; automatic completion must not silently switch accounts. Cancelling link sign-in removes its callback parameters and preserves the existing session and guest data.
 - Signed-in callback choice: When a callback cannot safely complete automatically and an account is already signed in, first show the current identity with Continue with current account and Use this email link, without an email field or resend action. Continuing removes the callback and returns to the main view without changing authentication or guest data; using the link reveals and focuses the receiving-email form, with different-account consent still required. Matching cached-email automatic completion and signed-out fallback remain unchanged.
@@ -95,7 +95,8 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 - Login return: Successful Google login or manually completed Email link login initiated in this view closes the account dialog and returns to the main view. Restoring a session or receiving another tab’s auth-state change does not automatically open the dialog or close an account view the user explicitly opened. The existing appearance and guest data scope remain unchanged.
 - Pending-email privacy: This convenience entry contains only the receiving email, not the one-time action code or an auth token. Successful Email link completion clears a matching pending address while preserving a newer request for another address; successful logout clears the entry. Google login does not consume an outstanding email-link request. Cache access and cleanup failures do not fail authentication, and unavailable cache falls back to manual entry. Never take the receiving email from URL parameters or infer it from the currently signed-in user; Firebase still verifies the link and recipient.
 - Session: The Firebase SDK uses `browserLocalPersistence` and restores the current user through its auth-state observer. There is no application inactivity timer or fixed session-duration guarantee; provider revocation, browser storage removal, and SDK policies still apply.
-- Data boundary: The app initializes Firebase Authentication only. The repository Firestore rules deny all client access. Account switching and logout preserve local guest checklists and template drafts.
+- Data boundary: Firestore Rules allow only the owner to read, create, and rename checklist root documents. The preview shows only the signed-in account’s confirmed lists. It offers retry and a return to guest mode while waiting or after a read error. Returning to guest restores the original local checklists and templates.
+- Account edits: Unconfirmed input stays in that account’s memory while the page is open. An in-flight write blocks App-initiated account changes. Closing or crashing the page can lose unconfirmed input. Dates, categories, items, reorder, templates and checklist history remain guest features during the preview.
 - Interaction: The account entry sits at the very bottom of the Sidebar, below template, theme, and language controls, with a horizontal divider above it and its icon aligned to their utility slot. `AccountDialog.vue` uses the local `AppDialog.vue` wrapper backed by real Reka Dialog primitives; the login layout adapts shadcn-vue source to project colors and spacing. Reka supplies modal focus, portal, and dismissal behavior; App retains background/drawer precedence and viewport integration, while Firebase services own authentication. Account text is provided in all seven supported locales.
 - Scope and provenance: This is a login-only UI adoption, not a migration of existing checklist, template, overflow-menu, or other dialog components. It adds neither React nor a Tailwind upgrade. `AccountDialog.vue` records its shadcn-vue login-03 source and adaptations, and `source/assets/auth/shadcn-license.txt` retains the upstream MIT notice; preserve both with adapted source. Google branding remains governed separately by `assets.md`.
 - Setup and evidence: See the Firebase development preview section in `testing-guide.md`. Emulator results do not establish real Google OAuth, email delivery, deployed cloud rules, or physical-device behavior.
@@ -468,7 +469,7 @@ packing-list/
 ├── .env.example                      # Optional development-only account configuration
 ├── .firebaserc                       # Safe demo project default for local emulators
 ├── firebase.json                     # Firestore rules and loopback emulators; no Hosting
-├── firestore.rules                   # Deny all Firestore client access
+├── firestore.rules                   # Owner-only checklist root access
 ├── playwright.firebase.config.js     # Isolated Chromium/WebKit account/emulator integration
 ├── .nvmrc                            # Shared Node.js version for local development and CI
 ├── vercel.json                       # Vercel deployment configuration (SPA routing, caching)
@@ -522,6 +523,7 @@ packing-list/
     ├── composables/                  # Vue composables (state + logic)
     │   ├── useMasonryMotion.ts        # Observed column reflow through Sortable motion
     │   ├── usePackingLists.ts        # Core state and CRUD logic
+    │   ├── useAccountChecklists.ts   # Confirmed account list view and edit lifecycle
     │   ├── useTemplates.ts           # Template state and CRUD logic
     │   ├── useTouchLayout.ts         # Checklist input-capability subscriptions
     │   └── useVisualViewport.ts      # Visible viewport bounds for modal surfaces
@@ -556,6 +558,7 @@ packing-list/
     │   ├── firebaseClient.ts         # Lazy, explicitly enabled development Firebase client
     │   ├── storageTypes.ts           # Legacy decoder guarantees and service boundary types
     │   ├── dataService.ts            # Abstract data service interface
+    │   ├── accountChecklistRepository.ts # Emulator checklist paths, decoding and writes
     │   ├── serviceEvents.ts          # Source change events and per-write persistence evidence
     │   ├── templateDataService.ts    # Template local-view and mutation contract
     │   ├── localStorageService.ts    # Checklist localStorage implementation
@@ -689,6 +692,8 @@ The examples below describe normal UI-created data. `contracts.ts` and `storageT
   order: number         // Display order (default: 0)
 }
 ```
+
+The development account root lives at `users/{uid}/checklists/{listId}`. The document ID supplies the DTO `id`. Its fields are `schemaVersion: 1`, `name`, `startDate` and `endDate` in `YYYY-MM-DD`, non-negative integer `order`, `state: active`, and `deletedAt: null`. Rename patches only `name`.
 
 ### Category Model
 

@@ -1,6 +1,8 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { effectScope } from 'vue';
 
+import { useAccountChecklists } from '../../../source/composables/useAccountChecklists';
 import { usePackingLists } from '../../../source/composables/usePackingLists';
 import { useTemplates } from '../../../source/composables/useTemplates';
 import { DataService } from '../../../source/services/dataService';
@@ -215,4 +217,113 @@ describe('immutable source scopes', () => {
       expect(api.loadTemplates()).toBe(false);
     }
   );
+});
+
+describe('account checklist source scopes', () => {
+  const setupAccount = () => {
+    const subscriptions = [];
+    const rename = vi.fn();
+    const subscribe = vi.fn((receive, fail) => {
+      const stop = vi.fn();
+      subscriptions.push({ receive, fail, stop });
+      return stop;
+    });
+    const scope = effectScope();
+    const account = scope.run(() =>
+      useAccountChecklists(async (uid) => ({
+        selectionKey: `test:${uid}`,
+        subscribe,
+        rename,
+      }))
+    );
+    return { account, rename, scope, subscriptions };
+  };
+
+  // Test Case 11: keeps one reader across retries and ignores retired callbacks
+  it('keeps one reader across retries and ignores retired callbacks', async () => {
+    vi.useFakeTimers();
+    const { account, scope, subscriptions } = setupAccount();
+    try {
+      account.setAccount('A');
+      await flushPromises();
+      vi.advanceTimersByTime(8_000);
+      expect(account.readState.value).toBe('waiting');
+      await account.retryRead();
+      expect(subscriptions[0].stop).toHaveBeenCalledOnce();
+      subscriptions[0].receive([]);
+      expect(account.readState.value).toBe('loading');
+      subscriptions[1].receive([]);
+      expect(account.readState.value).toBe('ready');
+    } finally {
+      scope.stop();
+      vi.useRealTimers();
+    }
+  });
+
+  // Test Case 12: protects a rejected edit through an external UID change
+  it('protects a rejected edit through an external UID change', async () => {
+    const { account, rename, scope, subscriptions } = setupAccount();
+    const write = deferred();
+    rename.mockReturnValueOnce(write.promise);
+    const row = { id: 'list-a', name: 'List A', order: 0 };
+    try {
+      account.setAccount('A');
+      await flushPromises();
+      subscriptions[0].receive([row]);
+      const rawDraft = '  Draft A  ';
+      account.editName(row.id, rawDraft);
+      const saving = account.rename(row.id, 'Draft A');
+      expect(account.edit.value.state).toBe('pending');
+      await expect(account.rename(row.id, 'Duplicate')).resolves.toBe(false);
+      expect(rename).toHaveBeenCalledExactlyOnceWith(row.id, 'Draft A');
+
+      account.setAccount('B');
+      await flushPromises();
+      const rowB = { id: 'list-b', name: 'List B', order: 0 };
+      subscriptions[1].receive([rowB]);
+      subscriptions[0].receive([row]);
+      write.reject(new Error('permission-denied'));
+      await expect(saving).resolves.toBe(false);
+      expect(account.edit.value).toBeUndefined();
+      expect(account.rows.value).toEqual([rowB]);
+
+      account.setAccount('A');
+      await flushPromises();
+      subscriptions[2].receive([row]);
+      expect(account.edit.value).toMatchObject({ name: rawDraft, state: 'rejected' });
+      account.discardEdit();
+      expect(account.edit.value).toBeUndefined();
+    } finally {
+      scope.stop();
+      sessionStorage.clear();
+    }
+  });
+
+  // Test Case 13: uses a separate account selection when several rows are confirmed
+  it('uses a separate account selection when several rows are confirmed', async () => {
+    const { account, scope, subscriptions } = setupAccount();
+    try {
+      const rows = [
+        { id: 'earlier', order: 0 },
+        { id: 'later', order: 1 },
+      ];
+      const guestPreference = localStorage.getItem('packingListLastOpenedChecklistId');
+      account.setAccount('A');
+      await flushPromises();
+      subscriptions[0].receive(rows);
+      account.select('earlier');
+      account.setAccount('B');
+      await flushPromises();
+      subscriptions[1].receive(rows);
+      expect(account.selectedId.value).toBe('later');
+      account.setAccount('A');
+      await flushPromises();
+      subscriptions[2].receive(rows);
+      expect(account.selectedId.value).toBe('earlier');
+      expect(localStorage.getItem('packingListLastOpenedChecklistId')).toBe(guestPreference);
+    } finally {
+      scope.stop();
+      sessionStorage.clear();
+    }
+  });
 });

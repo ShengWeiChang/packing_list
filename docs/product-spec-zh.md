@@ -57,7 +57,7 @@
 ### Data Storage 資料存儲
 
 - MVP: Browser localStorage
-- 開發預覽：使用 Firebase Web SDK 12.19.0 與 Firebase Authentication。
+- 開發預覽：使用 Firebase Web SDK 12.19.0、Firebase Authentication 及選用的 Firestore Emulator 預覽。
 
 ### Deployment 部署
 
@@ -83,7 +83,7 @@
 #### Account Sign-In 帳戶登入（開發預覽）
 
 - 開放方式：Sidebar 帳戶入口與 `AccountDialog.vue` 必須同時處於 Vite 開發模式且設定 `VITE_FIREBASE_ENABLED=true`。Production build 保留既有訪客體驗，即使設定該變數也不開放。
-- 範圍：開發模式啟用帳戶功能後，登入可驗證身分。帳戶畫面顯示身分、資料僅存本機的提示及登出操作。登入後清單與範本仍使用訪客的本機資料來源。
+- 範圍：開發模式的帳戶畫面顯示已確認的身分及登出操作。設定 `VITE_FIREBASE_ACCOUNT_PREVIEW=true` 並啟用 demo emulators 後，登入使用者可建立、選取及重新命名空白帳戶清單。關閉清單預覽時，登入後仍使用訪客本機資料來源。
 - 登入：Google 開啟 popup；Email link 寄出登入連結。只有 SDK 確認寄送後，才透過專用 localStorage 項目在該瀏覽器／origin 記住收件 Email。有效 callback 有此快取 Email 且未登入不同帳戶時，不開啟 dialog 即自動完成登入；另一瀏覽器、快取缺漏／儲存被封鎖，或自動嘗試失敗時，使用既有手動收件 Email 表單。寄出連結不代表已登入成功。
 - Callback 情境與同意：在另一瀏覽器／使用者設定檔開啟連結時，即使該瀏覽器已有登入帳戶，仍可能需要輸入收件 Email。顯示目前帳戶，並在不同收件地址取代其工作階段前要求明確確認；自動完成不得靜默切換帳戶。取消連結登入會移除其 callback 參數，保留既有工作階段與訪客資料。
 - 已登入 callback 選擇：callback 無法安全自動完成且已有登入帳戶時，先顯示目前身分，以及繼續使用目前帳戶和使用此連結登入，不顯示 Email 欄位或重新寄送操作。繼續使用會移除 callback 並返回主畫面，不改變登入與訪客資料；使用連結才展開並聚焦收件 Email 表單，不同帳戶仍須確認同意。相符快取 Email 的自動完成與未登入後備流程不變。
@@ -95,7 +95,8 @@
 - 登入後返回：從此檢視主動發起的 Google 登入或手動完成的 Email link 登入成功時，關閉帳戶 dialog 並回到主畫面。恢復工作階段或收到其他分頁的 auth-state 變更時，不自動開啟 dialog，也不關閉使用者明確開啟的帳戶檢視。既有外觀與訪客資料 scope 不變。
 - 待登入 Email 隱私：這項便利快取只包含收件 Email，不儲存一次性 action code 或 auth token。Email link 成功完成後清除相符的待登入地址，並保留另一地址較新的要求；成功登出後清除該項目。Google 登入不會消耗尚未完成的 Email link 要求。快取存取及清理失敗不使登入失敗，快取不可用時改為手動輸入。不得從 URL 參數取得收件 Email，也不得從目前登入者推測；Firebase 仍驗證連結與收件者。
 - 工作階段：Firebase SDK 使用 `browserLocalPersistence`，並透過 auth-state observer 恢復目前使用者。應用沒有閒置登出計時器，也不保證固定登入期限；供應商撤銷、清除瀏覽器儲存及 SDK 政策仍會影響登入。
-- 資料邊界：App 只初始化 Firebase Authentication。儲存庫的 Firestore Rules 拒絕所有客戶端存取。帳戶切換與登出保留本機訪客清單和範本草稿。
+- 資料邊界：Firestore Rules 只允許擁有者讀取、建立及重新命名清單根文件。預覽只顯示目前帳戶已確認的清單。等待或讀取失敗時提供重試及返回訪客。返回後恢復原本的本機清單和範本。
+- 帳戶編輯：頁面開啟期間，未確認輸入保存在該帳戶的記憶體中。寫入進行中時阻擋從 App 主動切換帳戶。關閉頁面或瀏覽器崩潰可能遺失未確認輸入。預覽期間，日期、分類、物品、排序、範本及清單歷史皆在訪客模式使用。
 - 互動：帳戶入口位於 Sidebar 最底部，在範本、主題與語言控制下方，並以上方水平分隔線區隔，圖示對齊既有輔助控制的 slot。`AccountDialog.vue` 使用以真實 Reka Dialog primitives 建立的本地 `AppDialog.vue` wrapper；登入版面由 shadcn-vue source 調整為專案色彩與間距。Reka 提供 modal 焦點、portal 與關閉行為；App 保留背景／抽屜優先順序與 viewport 整合，Firebase services 則負責身分驗證。帳戶文字提供全部七種支援語系。
 - 範圍與來源：這是僅限登入流程的 UI 採用，不遷移既有清單、範本、overflow menu 或其他 dialog 元件；不新增 React，也不升級 Tailwind。`AccountDialog.vue` 記錄 shadcn-vue login-03 來源與調整，`source/assets/auth/shadcn-license.txt` 則保留上游 MIT notice；兩者必須隨調整後的 source 一起保留。Google 品牌另依 `assets.md` 管理。
 - 設定與證據：見 `testing-guide.md` 的 Firebase 開發預覽章節。Emulator 結果不能證明真實 Google OAuth、信件送達、雲端規則部署或實機行為。
@@ -468,7 +469,7 @@ packing-list/
 ├── .env.example                      # 選用的僅限開發模式帳戶設定
 ├── .firebaserc                       # 本機 emulator 的安全 demo 專案預設值
 ├── firebase.json                     # Firestore 規則與 loopback emulators；不含 Hosting
-├── firestore.rules                   # 拒絕所有 Firestore 客戶端存取
+├── firestore.rules                   # 只允許擁有者存取清單根文件
 ├── playwright.firebase.config.js     # 隔離的 Chromium／WebKit 帳戶／emulator 整合
 ├── .nvmrc                            # 本機開發與 CI 共用的 Node.js 版本
 ├── vercel.json                       # Vercel 部署配置（SPA 路由、快取設定）
@@ -522,6 +523,7 @@ packing-list/
     ├── composables/                  # Vue組合式函數
     │   ├── useMasonryMotion.ts        # 透過 Sortable 動畫處理觀測到的換欄重排
     │   ├── usePackingLists.ts        # 核心業務邏輯組合函數
+    │   ├── useAccountChecklists.ts   # 帳戶清單確認檢視與編輯生命週期
     │   ├── useTemplates.ts           # 範本 state 與 CRUD 邏輯
     │   ├── useTouchLayout.ts         # Checklist 輸入能力訂閱
     │   └── useVisualViewport.ts      # Modal 表面的可見 viewport 範圍
@@ -556,6 +558,7 @@ packing-list/
     │   ├── firebaseClient.ts         # 延遲建立且明確啟用的開發用 Firebase client
     │   ├── storageTypes.ts           # 舊資料解碼保證與 service 邊界型別
     │   ├── dataService.ts            # 抽象資料服務介面
+    │   ├── accountChecklistRepository.ts # Emulator 清單路徑、解碼及寫入
     │   ├── serviceEvents.ts          # 來源變更事件與單筆寫入持久化證據
     │   ├── templateDataService.ts    # 範本 local-view 與 mutation 契約
     │   ├── localStorageService.ts    # 清單 localStorage 實現
@@ -689,6 +692,8 @@ packing-list/
   order: number         // 顯示順序 (預設: 0)
 }
 ```
+
+開發預覽的帳戶根文件位於 `users/{uid}/checklists/{listId}`。DTO 的 `id` 來自 document ID。欄位為 `schemaVersion: 1`、`name`、`YYYY-MM-DD` 格式的 `startDate` 和 `endDate`、非負整數 `order`、`state: active` 及 `deletedAt: null`。改名只更新 `name`。
 
 ### Category 分類模型
 

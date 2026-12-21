@@ -58,6 +58,7 @@ Created: 2025-09-19
         @transitionend="handleHistoryTransitionEnd"
       >
         <HistoryControls
+          v-if="!accountMode"
           :can-undo="canUndo"
           :can-redo="canRedo"
           :blocked="historyBlocked"
@@ -74,6 +75,7 @@ Created: 2025-09-19
       :class="[isExpanded || isMobile ? 'pr-4' : '']"
       :aria-label="$t('sidebar.newChecklist')"
       :title="isExpanded || isMobile ? undefined : $t('sidebar.newChecklist')"
+      :disabled="createDisabled"
       data-sidebar-control
       data-testid="sidebar-new-checklist"
       @click="$emit('create-checklist')"
@@ -130,7 +132,7 @@ Created: 2025-09-19
           :ghost-class="'ghost-checklist'"
           :chosen-class="'chosen-checklist'"
           :drag-class="'drag-checklist'"
-          :disabled="!isExpanded && !isMobile"
+          :disabled="accountMode || (!isExpanded && !isMobile)"
           data-testid="sidebar-checklists-draggable"
           @start="onChecklistDragStart"
           @end="onChecklistDragEnd"
@@ -164,7 +166,10 @@ Created: 2025-09-19
                             ? 'font-medium text-primary'
                             : 'text-secondary',
                           // Apply cursor styles only when dragging is enabled
-                          draggingChecklistId === checklist.id ? 'cursor-grabbing' : 'cursor-grab',
+                          !accountMode &&
+                            (draggingChecklistId === checklist.id
+                              ? 'cursor-grabbing'
+                              : 'cursor-grab'),
                         ]
                       : [
                           selectedChecklistId === checklist.id
@@ -177,6 +182,7 @@ Created: 2025-09-19
                     isExpanded || isMobile ? undefined : checklist.name || $t('checklist.untitled')
                   "
                   :aria-current="selectedChecklistId === checklist.id ? 'page' : undefined"
+                  :disabled="selectionDisabled"
                   data-testid="sidebar-checklist-item"
                   :data-checklist-id="checklist.id"
                   @click="$emit('select-checklist', checklist.id)"
@@ -199,7 +205,7 @@ Created: 2025-09-19
 
                 <!-- Overflow Menu for Checklist -->
                 <div
-                  v-if="isExpanded || isMobile"
+                  v-if="!accountMode && (isExpanded || isMobile)"
                   class="absolute right-1 shrink-0"
                   :data-sidebar-delayed-menu="!isMobile ? '' : undefined"
                 >
@@ -231,7 +237,10 @@ Created: 2025-09-19
       data-testid="sidebar-language-settings"
       @focusout="handleSettingsFocusOut"
     >
-      <div class="relative">
+      <div
+        v-if="!accountMode"
+        class="relative"
+      >
         <button
           ref="templatesButtonRef"
           class="touch-target flex w-full items-center overflow-hidden whitespace-nowrap rounded-lg transition-colors duration-200 hover:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-interactive-focus"
@@ -467,6 +476,9 @@ const checklistDraggable = useDraggableControls();
 
 // Props
 const props = defineProps({
+  accountMode: Boolean,
+  createDisabled: Boolean,
+  selectionDisabled: Boolean,
   accountEnabled: Boolean,
   accountStatus: {
     type: String as PropType<'restoring' | 'signed-in' | 'signed-out' | 'unavailable'>,

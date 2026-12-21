@@ -145,6 +145,14 @@
     "switchDark": "Mudar para modo escuro"
   },
   "account": {
+    "checklistsPreview": "Prévia da conta: crie listas vazias e renomeie-as. As outras ações estão disponíveis no modo visitante.",
+    "checklistsLoading": "Conectando às listas da conta…",
+    "checklistsWaiting": "Ainda aguardando a confirmação das listas pelo servidor.",
+    "checklistsReadFailed": "Não foi possível carregar as listas da conta.",
+    "checklistsSaving": "Aguardando a confirmação desta alteração pelo servidor.",
+    "checklistsFinishEdit": "Salve ou descarte a edição antes de sair desta conta.",
+    "discardRenameDraft": "Descartar rascunho do nome",
+    "checklistsExit": "Voltar ao modo visitante",
     "restoring": "Restaurando o login…",
     "google": "Continuar com Google",
     "email": "Endereço de e-mail",

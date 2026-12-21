@@ -30,13 +30,14 @@ Created: 2025-09-19
               :id="`checklist-${checklist.id}-name`"
               ref="nameInput"
               v-model="editedName"
-              :disabled="isSavingEdit"
+              :disabled="isSavingEdit || accountNamePending"
               :name="`checklist-${checklist.id}-name`"
               :placeholder="$t('checklist.name')"
               :aria-label="$t('checklist.name')"
               data-testid="checklist-name-input"
               class="w-full bg-transparent p-1 text-3xl font-bold text-primary focus:outline-none"
               style="box-shadow: inset 0 -2px 0 0 var(--interactive-focus)"
+              @input="reportNameInput"
               @keydown.enter="handleEnterKey"
               @keyup.escape="cancelEdit"
               @compositionstart="handleCompositionStart"
@@ -44,6 +45,7 @@ Created: 2025-09-19
             />
             <h2
               v-else
+              ref="nameHeading"
               class="min-w-0 cursor-pointer break-words rounded p-1 text-3xl font-bold text-primary hover:bg-interactive-hover-light focus:outline-none focus-visible:ring-2 focus-visible:ring-interactive-focus focus-visible:ring-offset-2"
               role="button"
               tabindex="0"
@@ -77,7 +79,7 @@ Created: 2025-09-19
                   :id="`checklist-${checklist.id}-start-date`"
                   ref="startDateInput"
                   v-model="editedStartDate"
-                  :disabled="isSavingEdit"
+                  :disabled="isSavingEdit || accountNamePending"
                   :name="`checklist-${checklist.id}-start-date`"
                   type="date"
                   :aria-label="$t('checklist.startDate')"
@@ -95,7 +97,7 @@ Created: 2025-09-19
                   :id="`checklist-${checklist.id}-end-date`"
                   ref="endDateInput"
                   v-model="editedEndDate"
-                  :disabled="isSavingEdit"
+                  :disabled="isSavingEdit || accountNamePending"
                   :name="`checklist-${checklist.id}-end-date`"
                   type="date"
                   :min="editedStartDate as string"
@@ -159,7 +161,7 @@ Created: 2025-09-19
               :force-visible="true"
               :use-group-hover="false"
               :is-editing="isEditing"
-              :disabled="isSavingEdit"
+              :disabled="isSavingEdit || accountNamePending"
               menu-type="checklist"
               alignment="left"
               trigger-icon-size="navigation"
@@ -176,7 +178,7 @@ Created: 2025-09-19
           <button
             v-else-if="isEditing"
             type="button"
-            :disabled="isSavingEdit"
+            :disabled="isSavingEdit || accountNamePending"
             :aria-label="$t('common.save')"
             :data-inline-edit-confirm="`checklist:${checklist.id}`"
             data-testid="checklist-edit-confirm"
@@ -190,11 +192,20 @@ Created: 2025-09-19
               size="navigation"
             />
           </button>
+          <button
+            v-if="nameOnly && isEditing && !isSavingEdit && !accountNamePending"
+            type="button"
+            class="touch-target rounded px-2 text-sm text-secondary focus-visible:ring-2 focus-visible:ring-interactive-focus"
+            @pointerdown.prevent
+            @click="cancelEdit"
+          >
+            {{ $t('common.cancel') }}
+          </button>
         </div>
       </div>
 
       <p
-        v-if="editSaveFailed"
+        v-if="editSaveFailed && !nameOnly"
         class="text-sm text-danger-text"
         role="alert"
       >
@@ -211,6 +222,7 @@ Created: 2025-09-19
 
       <!-- Progress bar -->
       <ProgressBar
+        v-if="!nameOnly"
         class="px-1"
         :total="items.length"
         :completed="items.filter((item) => item.isPacked).length"
@@ -219,7 +231,7 @@ Created: 2025-09-19
 
     <!-- Pending Items (Virtual Category for to-buy items) -->
     <div
-      v-if="pendingItemsForDisplay.length > 0"
+      v-if="!nameOnly && pendingItemsForDisplay.length > 0"
       class="category-item mb-3"
     >
       <PendingItemsCategory
@@ -230,7 +242,7 @@ Created: 2025-09-19
     </div>
 
     <!-- Categories Grid -->
-    <div>
+    <div v-if="!nameOnly">
       <draggable
         ref="categoryDraggable"
         v-model="draggableCategories"
@@ -368,6 +380,9 @@ const { animationDuration } = useMasonryMotion(categoryDraggable, () => isDraggi
 
 // Props validation
 const props = defineProps({
+  nameOnly: Boolean,
+  accountNameDraft: { type: String as PropType<string | undefined>, default: undefined },
+  accountNamePending: Boolean,
   commitEditOnBlur: { type: Boolean, default: false },
   retainDraft: { type: Function as PropType<RetainDraft | null>, default: null },
   editCancelled: { type: Function as PropType<EditCancelled | null>, default: null },
@@ -432,6 +447,7 @@ const props = defineProps({
 
 // Emits
 const emit = defineEmits<{
+  'name-input': [id: string, name: string];
   'update:checklist': [checklist: ChecklistDTO, expected?: ChecklistDTO];
   'copy:checklist': [id: string];
   'delete:checklist': [id: string];
@@ -623,6 +639,7 @@ watch(
 // Editing state
 const isEditing = ref(false);
 const isSavingEdit = ref(false);
+let editorMounted = true;
 const editSaveFailed = ref(false);
 const editedName = ref('');
 let editBaseline: ChecklistDTO | null = null;
@@ -631,6 +648,7 @@ let editBaseline: ChecklistDTO | null = null;
 const editedStartDate = ref<unknown>('');
 const editedEndDate = ref<unknown>('');
 const nameInput = ref<HTMLInputElement | null>(null);
+const nameHeading = ref<HTMLElement | null>(null);
 const startDateInput = ref<HTMLInputElement | null>(null);
 const endDateInput = ref<HTMLInputElement | null>(null);
 const isComposing = ref(false);
@@ -832,7 +850,7 @@ async function startEdit() {
   props.editStarted?.('checklist', props.checklist.id);
   editSaveFailed.value = false;
   editBaseline = { ...props.checklist };
-  editedName.value = props.checklist.name;
+  editedName.value = props.accountNameDraft ?? props.checklist.name;
   editedStartDate.value = props.checklist.startDate;
   editedEndDate.value = props.checklist.endDate;
 
@@ -844,7 +862,7 @@ async function startEdit() {
  * Save changes to checklist if any values were modified
  */
 async function saveEdit() {
-  if (isSavingEdit.value) return;
+  if (isSavingEdit.value || props.accountNamePending) return;
   cleanupEditingFocus();
   if (!editBaseline) return;
   const hasNameChanged = editedName.value.trim() !== editBaseline.name;
@@ -867,11 +885,13 @@ async function saveEdit() {
       isSavingEdit.value = true;
       editSaveFailed.value = false;
       try {
-        if (!(await props.saveChecklistEdit(updatedChecklist, editBaseline))) {
+        const saved = await props.saveChecklistEdit(updatedChecklist, editBaseline);
+        if (!editorMounted) return;
+        if (!saved) {
           editSaveFailed.value = true;
           isSavingEdit.value = false;
           await nextTick();
-          if (restoreFocus)
+          if (restoreFocus?.isConnected)
             cleanupEditingFocus = focusEditingInput(restoreFocus as HTMLInputElement, {
               select: false,
             });
@@ -895,11 +915,12 @@ async function saveEdit() {
  * Cancel editing and restore original values
  */
 function cancelEdit() {
-  if (isSavingEdit.value) return;
+  if (isSavingEdit.value || props.accountNamePending) return;
   cleanupEditingFocus();
   editSaveFailed.value = false;
   props.editCancelled?.('checklist', props.checklist.id);
   isEditing.value = false;
+  if (props.nameOnly) void nextTick(() => nameHeading.value?.focus());
   editedName.value = props.checklist.name;
   editedStartDate.value = props.checklist.startDate;
   editedEndDate.value = props.checklist.endDate;
@@ -1064,8 +1085,30 @@ watch(editedEndDate, (newEndDate) => {
   }
 });
 
+/** Persist the current input in the account scope before any asynchronous save. */
+function reportNameInput(event: Event) {
+  if (props.nameOnly && event.target instanceof HTMLInputElement) {
+    emit('name-input', props.checklist.id, event.target.value);
+  }
+}
+
+onMounted(() => {
+  if (props.accountNameDraft !== undefined) void startEdit();
+});
+
+watch(
+  () => props.accountNamePending,
+  (pending, wasPending) => {
+    if (!pending && wasPending && !isSavingEdit.value && props.accountNameDraft === undefined) {
+      cancelEdit();
+    }
+  }
+);
+
 onBeforeUnmount(() => {
+  editorMounted = false;
   cleanupDragPreview?.();
+  if (props.nameOnly) return;
   if (
     isEditing.value &&
     editBaseline &&

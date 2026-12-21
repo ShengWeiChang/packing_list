@@ -9,15 +9,30 @@ if (
 ) {
   throw new Error('Run with the demo Firebase Emulator configuration.');
 }
-for (const args of [
-  [
-    '--test',
-    'tests/firebase-tests/closedFirestore.rules.test.js',
-    'tests/firebase-tests/providerLink.auth.test.js',
-  ],
-  ['node_modules/@playwright/test/cli.js', 'test', '--config', 'playwright.firebase.config.js'],
+const browser = [
+  'node_modules/@playwright/test/cli.js',
+  'test',
+  '--config',
+  'playwright.firebase.config.js',
+];
+for (const { args, mode } of [
+  {
+    args: [
+      '--test',
+      '--test-concurrency=1',
+      'tests/firebase-tests/accountChecklist.rules.test.js',
+      'tests/firebase-tests/providerLink.auth.test.js',
+      'tests/firebase-tests/accountFieldConcurrency.test.js',
+    ],
+  },
+  { args: browser },
+  { args: [...browser, '--project=chromium'], mode: 'account' },
+  { args: [...browser, '--project=chromium'], mode: 'production' },
 ]) {
-  const result = spawnSync(process.execPath, args, { stdio: 'inherit', env: process.env });
+  const result = spawnSync(process.execPath, args, {
+    stdio: 'inherit',
+    env: { ...process.env, PACKING_LIST_FIREBASE_TEST_MODE: mode ?? '' },
+  });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status || 1);
 }

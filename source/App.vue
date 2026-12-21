@@ -31,7 +31,13 @@ Created: 2025-09-19
     <!-- Mobile Topbar -->
     <Topbar
       v-if="isMobileViewport"
-      :title="templateEditing?.name || selectedChecklist?.name || 'Packing List'"
+      :title="
+        (guestMode ? templateEditing?.name : accountSelected?.name) ||
+        selectedChecklist?.name ||
+        'Packing List'
+      "
+      :account-mode="!guestMode"
+      :create-disabled="accountCreateDisabled"
       :can-undo="canUndoPackingChange"
       :can-redo="canRedoPackingChange"
       :history-blocked="historyBlocked"
@@ -74,10 +80,13 @@ Created: 2025-09-19
             :is-expanded="isSidebarOpen"
             :is-mobile="isMobileViewport"
             :is-narrow="isSmallDesktop"
-            :checklists="checklists"
-            :templates="templates"
-            :selected-checklist-id="templateEditing ? null : selectedChecklistId"
-            :selected-template-id="templateEditing?.id || null"
+            :checklists="guestMode ? checklists : accountRows"
+            :templates="guestMode ? templates : []"
+            :selected-checklist-id="displayedSelection"
+            :selected-template-id="guestMode ? templateEditing?.id || null : null"
+            :account-mode="!guestMode"
+            :create-disabled="accountCreateDisabled"
+            :selection-disabled="!guestMode && Boolean(accountEdit || accountAwaitingCreatedId)"
             :can-undo="canUndoPackingChange"
             :can-redo="canRedoPackingChange"
             :history-blocked="historyBlocked"
@@ -98,6 +107,7 @@ Created: 2025-09-19
           />
           <div
             v-if="
+              guestMode &&
               !drawerFeedbackDismissed &&
               (visibleOperationError ||
                 crossChecklistHistoryFeedback ||
@@ -164,10 +174,13 @@ Created: 2025-09-19
         :is-expanded="isSidebarOpen"
         :is-mobile="isMobileViewport"
         :is-narrow="isSmallDesktop"
-        :checklists="checklists"
-        :templates="templates"
-        :selected-checklist-id="templateEditing ? null : selectedChecklistId"
-        :selected-template-id="templateEditing?.id || null"
+        :checklists="guestMode ? checklists : accountRows"
+        :templates="guestMode ? templates : []"
+        :selected-checklist-id="displayedSelection"
+        :selected-template-id="guestMode ? templateEditing?.id || null : null"
+        :account-mode="!guestMode"
+        :create-disabled="accountCreateDisabled"
+        :selection-disabled="!guestMode && Boolean(accountEdit || accountAwaitingCreatedId)"
         :can-undo="canUndoPackingChange"
         :can-redo="canRedoPackingChange"
         :history-blocked="historyBlocked"
@@ -193,7 +206,7 @@ Created: 2025-09-19
       ref="mainScrollport"
       :class="[
         'min-w-0 flex-1 bg-bg-secondary p-4 transition-[filter] duration-200 md:p-6',
-        !templateEditing && 'overflow-y-auto',
+        (!guestMode || !templateEditing) && 'overflow-y-auto',
         {
           'pointer-events-none blur-sm': isSidebarOpen && (isMobileViewport || isSmallDesktop),
         },
@@ -207,91 +220,174 @@ Created: 2025-09-19
         {{ $t('storage.mainHeading') }}
       </h1>
       <section
-        v-for="problem in storageProblems"
-        :key="problem.domain"
-        class="mb-4 rounded-lg border border-border-color-medium bg-bg-primary p-4"
-        role="alert"
+        v-if="!guestMode"
+        class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-secondary"
+        data-testid="account-checklist-preview"
       >
-        <h2 class="font-semibold text-primary">
-          {{ $t(`storage.${problem.domain}`) }}
-        </h2>
-        <p class="mt-1 text-sm text-secondary">
-          {{
-            $t(
-              `storage.${problem.code === 'corrupt' || problem.code === 'unsupported' ? problem.code : 'unavailable'}`
-            )
-          }}
+        <p>{{ $t('account.checklistsPreview') }}</p>
+        <p
+          v-if="accountStatus === 'restoring' || accountReadState === 'loading'"
+          role="status"
+        >
+          {{ $t('account.checklistsLoading') }}
         </p>
         <p
-          v-if="exportFailure === problem.domain"
-          class="mt-2 text-sm text-danger-text"
+          v-else-if="accountReadState === 'waiting' || accountAwaitingCreatedId"
+          role="status"
         >
-          {{ $t('storage.exportFailed') }}
+          {{ $t('account.checklistsWaiting') }}
         </p>
-        <div class="mt-3 flex flex-wrap gap-3">
+        <p
+          v-if="accountReadState === 'error'"
+          role="alert"
+        >
+          {{ $t('account.checklistsReadFailed') }}
+        </p>
+        <p
+          v-if="accountEdit?.state === 'pending'"
+          role="status"
+        >
+          {{ $t('account.checklistsSaving') }}
+        </p>
+        <p
+          v-else-if="accountEdit?.state === 'rejected'"
+          role="alert"
+        >
+          {{ $t('common.saveFailed') }}
+        </p>
+        <div v-if="accountRenameEditorUnavailable && accountEdit?.state !== 'pending'">
+          <p>{{ $t('storage.displacedDraft') }}</p>
+          <p
+            class="whitespace-pre-wrap break-words"
+            data-testid="account-retained-rename"
+          >
+            {{ accountEdit?.name }}
+          </p>
           <button
             type="button"
-            class="rounded-lg bg-theme-primary px-3 py-2 text-sm text-white"
-            @click="retryStorage(problem.domain, $event)"
+            class="touch-target underline focus-visible:ring-2 focus-visible:ring-interactive-focus"
+            data-testid="account-discard-rename"
+            @click="discardAccountEdit"
+          >
+            {{ $t('account.discardRenameDraft') }}
+          </button>
+        </div>
+        <div
+          v-if="accountMode && (accountReadState !== 'ready' || accountAwaitingCreatedId)"
+          class="mt-2 flex flex-wrap gap-3"
+        >
+          <button
+            v-if="
+              accountReadState === 'waiting' ||
+              accountReadState === 'error' ||
+              accountAwaitingCreatedId
+            "
+            type="button"
+            class="touch-target underline focus-visible:ring-2 focus-visible:ring-interactive-focus"
+            data-testid="account-checklists-retry"
+            @click="retryAccountRead"
           >
             {{ $t('storage.retry') }}
           </button>
           <button
-            v-if="problem.code === 'corrupt' || problem.code === 'unsupported'"
             type="button"
-            class="rounded-lg px-3 py-2 text-sm text-primary underline"
-            @click="exportStorage(problem.domain)"
+            class="touch-target underline focus-visible:ring-2 focus-visible:ring-interactive-focus"
+            data-testid="account-checklists-exit"
+            @click="openAccountDialog"
           >
-            {{ $t('storage.export') }}
+            {{ $t('account.checklistsExit') }}
           </button>
         </div>
       </section>
-      <p
-        v-if="visibleOperationError"
-        class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-danger-text"
-        role="alert"
-      >
-        {{ $t(`storage.${visibleOperationError}`) }}
-      </p>
-      <p
-        v-if="templateNavigationMissing"
-        class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-danger-text"
-        role="alert"
-        data-testid="template-navigation-missing"
-      >
-        {{ $t('template.destinationMissing') }}
-      </p>
-      <p
-        v-if="checklistRefreshAfterSaveFailed || templateRefreshAfterSaveFailed"
-        class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-primary"
-        role="status"
-      >
-        {{ $t('storage.savedRefreshFailed') }}
-      </p>
-      <section
-        v-for="draft in displacedDrafts"
-        :key="draft.id"
-        class="mb-4 rounded-lg border border-border-color-medium bg-bg-primary p-4"
-        role="status"
-      >
-        <p>{{ $t('storage.displacedDraft') }}</p>
-        <p class="mt-2 break-words font-semibold">{{ draft.name }}</p>
+      <template v-if="guestMode">
+        <section
+          v-for="problem in storageProblems"
+          :key="problem.domain"
+          class="mb-4 rounded-lg border border-border-color-medium bg-bg-primary p-4"
+          role="alert"
+        >
+          <h2 class="font-semibold text-primary">
+            {{ $t(`storage.${problem.domain}`) }}
+          </h2>
+          <p class="mt-1 text-sm text-secondary">
+            {{
+              $t(
+                `storage.${problem.code === 'corrupt' || problem.code === 'unsupported' ? problem.code : 'unavailable'}`
+              )
+            }}
+          </p>
+          <p
+            v-if="exportFailure === problem.domain"
+            class="mt-2 text-sm text-danger-text"
+          >
+            {{ $t('storage.exportFailed') }}
+          </p>
+          <div class="mt-3 flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="rounded-lg bg-theme-primary px-3 py-2 text-sm text-white"
+              @click="retryStorage(problem.domain, $event)"
+            >
+              {{ $t('storage.retry') }}
+            </button>
+            <button
+              v-if="problem.code === 'corrupt' || problem.code === 'unsupported'"
+              type="button"
+              class="rounded-lg px-3 py-2 text-sm text-primary underline"
+              @click="exportStorage(problem.domain)"
+            >
+              {{ $t('storage.export') }}
+            </button>
+          </div>
+        </section>
         <p
-          v-if="draft.startDate || draft.endDate"
-          class="text-sm text-secondary"
+          v-if="visibleOperationError"
+          class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-danger-text"
+          role="alert"
         >
-          {{ draft.startDate }} – {{ draft.endDate }}
+          {{ $t(`storage.${visibleOperationError}`) }}
         </p>
-        <button
-          type="button"
-          class="mt-2 underline"
-          @click="dismissDraft(draft.id)"
+        <p
+          v-if="templateNavigationMissing"
+          class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-danger-text"
+          role="alert"
+          data-testid="template-navigation-missing"
         >
-          {{ $t('storage.dismissDraft') }}
-        </button>
-      </section>
+          {{ $t('template.destinationMissing') }}
+        </p>
+        <p
+          v-if="checklistRefreshAfterSaveFailed || templateRefreshAfterSaveFailed"
+          class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-primary"
+          role="status"
+        >
+          {{ $t('storage.savedRefreshFailed') }}
+        </p>
+        <section
+          v-for="draft in displacedDrafts"
+          :key="draft.id"
+          class="mb-4 rounded-lg border border-border-color-medium bg-bg-primary p-4"
+          role="status"
+        >
+          <p>{{ $t('storage.displacedDraft') }}</p>
+          <p class="mt-2 break-words font-semibold">{{ draft.name }}</p>
+          <p
+            v-if="draft.startDate || draft.endDate"
+            class="text-sm text-secondary"
+          >
+            {{ draft.startDate }} – {{ draft.endDate }}
+          </p>
+          <button
+            type="button"
+            class="mt-2 underline"
+            @click="dismissDraft(draft.id)"
+          >
+            {{ $t('storage.dismissDraft') }}
+          </button>
+        </section>
+      </template>
       <TemplateEditor
         v-if="templateEditing"
+        v-show="guestMode"
         ref="templateEditorRef"
         :template="templateEditing"
         :saving="isSavingTemplateEdit"
@@ -302,7 +398,7 @@ Created: 2025-09-19
         @save="handleTemplateEditSave"
         @composition-end="resumeTemplateNavigation"
       />
-      <div v-else-if="selectedChecklist">
+      <div v-if="guestMode && !templateEditing && selectedChecklist">
         <ChecklistComponent
           :key="selectedChecklist.id"
           :checklist="selectedChecklist"
@@ -338,9 +434,37 @@ Created: 2025-09-19
         />
       </div>
       <div
-        v-else-if="!checklistStorageHealth"
+        v-else-if="guestMode && !templateEditing && !checklistStorageHealth"
         class="mt-20 text-center text-secondary"
         data-testid="empty-state"
+      >
+        {{ $t('checklist.pleaseCreate') }}
+      </div>
+      <ChecklistComponent
+        v-if="accountMode && accountSelected && !accountRenameEditorUnavailable"
+        :key="`${accountScopeVersion}:${accountSelected.id}`"
+        :checklist="accountSelected"
+        :categories="[]"
+        :items="[]"
+        :show-dates="false"
+        :show-overflow-menu="false"
+        :show-item-filter="false"
+        :save-checklist-edit="saveAccountChecklistName"
+        :account-name-draft="accountEdit?.kind === 'rename' ? accountEdit.name : undefined"
+        :account-name-pending="accountEdit?.state === 'pending'"
+        :edit-cancelled="discardAccountEdit"
+        name-only
+        @name-input="editAccountChecklistName"
+      />
+      <div
+        v-else-if="
+          accountMode &&
+          !accountSelected &&
+          accountReadState === 'ready' &&
+          !accountAwaitingCreatedId
+        "
+        class="mt-20 text-center text-secondary"
+        data-testid="account-checklists-empty"
       >
         {{ $t('checklist.pleaseCreate') }}
       </div>
@@ -350,7 +474,10 @@ Created: 2025-09-19
     <Teleport to="body">
       <AccountDialog
         v-if="firebaseEnabled"
-        :visible="showAccountDialog"
+        :visible="showAccountDialog && !showUnsavedTemplateDialog"
+        :account-checklist-preview="accountPreviewEnabled"
+        :session-change-blocked="Boolean(accountEdit)"
+        :prepare-session-change="accountPreviewEnabled ? prepareAccountSessionChange : undefined"
         :return-focus="accountReturnFocus"
         @close="showAccountDialog = false"
         @request-open="openAccountDialog"
@@ -359,18 +486,20 @@ Created: 2025-09-19
         @session-state="updateAccountSession"
       />
       <NewChecklistDialog
-        :visible="showNewChecklistDialog"
-        :templates="templates"
-        :recommended-lists="recommendedLists"
-        :saving="isCreatingChecklist"
-        :save-error="checklistCreateFailed"
+        :key="accountScopeVersion"
+        :visible="accountMode ? showAccountCreateDialog : guestMode && showNewChecklistDialog"
+        :templates="guestMode ? templates : []"
+        :recommended-lists="guestMode ? recommendedLists : []"
+        :account-mode="accountMode"
+        :saving="accountMode ? accountEdit?.state === 'pending' : isCreatingChecklist"
+        :save-error="accountMode ? accountEdit?.state === 'rejected' : checklistCreateFailed"
         :error-code="checklistOperationError"
-        @close="showNewChecklistDialog = false"
+        @close="closeNewChecklistDialog"
         @select="handleNewChecklistSelect"
       />
       <SaveTemplateDialog
         :initial-name="templateChecklistName"
-        :visible="showSaveTemplateDialog"
+        :visible="guestMode && showSaveTemplateDialog"
         :saving="isSavingTemplate"
         :save-error="templateSaveFailed"
         :error-code="templateOperationError"
@@ -378,7 +507,7 @@ Created: 2025-09-19
         @save="handleTemplateSave"
       />
       <UnsavedTemplateDialog
-        v-if="showUnsavedTemplateDialog"
+        v-if="guestMode && showUnsavedTemplateDialog"
         @stay="stayInTemplate"
         @discard="discardTemplateAndContinue"
         @save="saveTemplateAndContinue"
@@ -387,7 +516,7 @@ Created: 2025-09-19
 
     <Teleport to="body">
       <PackingCompletionOverlay
-        v-if="showPackingCompletion && packingCompletion"
+        v-if="guestMode && showPackingCompletion && packingCompletion"
         :checklist-name="packingCompletion.checklistName"
         :end-date="packingCompletion.endDate"
         :start-date="packingCompletion.startDate"
@@ -398,6 +527,7 @@ Created: 2025-09-19
     <Teleport to="body">
       <div
         v-if="
+          guestMode &&
           historyBarrierVersion &&
           historyBarrierVersion > dismissedHistoryBarrierVersion &&
           !crossChecklistHistoryFeedback &&
@@ -423,6 +553,7 @@ Created: 2025-09-19
     <Teleport to="body">
       <div
         v-if="
+          guestMode &&
           crossChecklistHistoryFeedback &&
           !showPackingCompletion &&
           !isDialogVisible &&
@@ -438,6 +569,7 @@ Created: 2025-09-19
 
     <div
       v-if="
+        guestMode &&
         historyResult &&
         !crossChecklistHistoryFeedback &&
         !showPackingCompletion &&
@@ -485,6 +617,7 @@ import Sidebar from './components/Sidebar.vue';
 import TemplateEditor from './components/TemplateEditor.vue';
 import Topbar from './components/Topbar.vue';
 import UnsavedTemplateDialog from './components/UnsavedTemplateDialog.vue';
+import { useAccountChecklists } from './composables/useAccountChecklists';
 import { usePackingLists } from './composables/usePackingLists';
 import { useTemplates } from './composables/useTemplates';
 import type { CategoryDTO, ChecklistDTO, ItemDTO, TemplateDTO } from './models/contracts';
@@ -508,6 +641,11 @@ const SIDEBAR_COLLAPSED_KEY = 'sidebar-manually-collapsed';
 
 // Keep the unfinished account flow and its SDK out of production builds.
 const firebaseEnabled = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_ENABLED === 'true';
+const accountPreviewEnabled =
+  firebaseEnabled &&
+  import.meta.env.VITE_FIREBASE_USE_EMULATORS === 'true' &&
+  import.meta.env.VITE_FIREBASE_ACCOUNT_PREVIEW === 'true' &&
+  import.meta.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-');
 const AccountDialog = firebaseEnabled
   ? defineAsyncComponent(() => import('./components/AccountDialog.vue'))
   : null;
@@ -613,19 +751,86 @@ const showAccountDialog = ref(false);
 const accountStatus = ref<'restoring' | 'signed-in' | 'signed-out' | 'unavailable'>('restoring');
 const accountIdentity = ref('');
 const accountPhotoUrl = ref('');
+const accountUid = ref<string | null>(null);
+const accountScopeVersion = ref(0);
+const {
+  rows: accountRows,
+  selectedId: accountSelectedId,
+  selected: accountSelected,
+  readState: accountReadState,
+  edit: accountEdit,
+  awaitingCreatedId: accountAwaitingCreatedId,
+  setAccount,
+  retryRead: retryAccountRead,
+  select: selectAccountChecklist,
+  create: createAccountChecklist,
+  editName: editAccountChecklistName,
+  discardEdit: discardAccountEdit,
+  rename: renameAccountChecklist,
+} = useAccountChecklists(async (uid) => {
+  const { createAccountChecklistSource } = await import('./services/accountChecklistRepository');
+  return createAccountChecklistSource(uid);
+});
+const accountMode = computed(() => accountUid.value !== null);
+const guestMode = computed(
+  () => !accountPreviewEnabled || (!accountMode.value && accountStatus.value !== 'restoring')
+);
+const accountRenameEditorUnavailable = computed(
+  () => accountEdit.value?.kind === 'rename' && accountSelected.value?.id !== accountEdit.value.id
+);
+const accountCreateDisabled = computed(
+  () =>
+    !guestMode.value &&
+    (!accountMode.value ||
+      accountReadState.value !== 'ready' ||
+      Boolean(accountEdit.value || accountAwaitingCreatedId.value))
+);
+const displayedSelection = computed(() =>
+  guestMode.value
+    ? templateEditing.value
+      ? null
+      : selectedChecklistId.value
+    : accountSelectedId.value
+);
+const showAccountCreateDialog = ref(false);
 const updateAccountSession = (
   status: typeof accountStatus.value,
   identity: string,
-  photoUrl = ''
+  photoUrl = '',
+  uid?: string
 ) => {
   accountStatus.value = status;
   accountIdentity.value = identity;
   accountPhotoUrl.value = status === 'signed-in' ? photoUrl : '';
+  const nextUid = accountPreviewEnabled && status === 'signed-in' ? (uid ?? null) : null;
+  if (nextUid !== accountUid.value) {
+    accountScopeVersion.value++;
+    accountUid.value = nextUid;
+    setAccount(nextUid);
+    if (!nextUid && showAccountDialog.value) {
+      accountReturnFocus.value =
+        document.querySelector<HTMLElement>('[data-testid="sidebar-account"]') ??
+        document.querySelector<HTMLElement>('[data-testid="topbar-toggle"]');
+    }
+    showAccountCreateDialog.value = accountEdit.value?.kind === 'create';
+    showNewChecklistDialog.value = false;
+    showSaveTemplateDialog.value = false;
+    showUnsavedTemplateDialog.value = false;
+    pendingTemplateNavigation = null;
+    composingTemplateNavigation = null;
+    showPackingCompletion.value = false;
+    historyResult.value = null;
+    crossChecklistHistoryAction.value = null;
+    dismissedHistoryBarrierVersion.value = historyBarrierVersion?.value ?? 0;
+  }
 };
 const accountReturnFocus = ref<HTMLElement | null>(null);
 const openAccountDialog = () => {
   accountReturnFocus.value =
-    document.querySelector<HTMLElement>('[data-testid="sidebar-account"]') ??
+    (document.activeElement instanceof HTMLElement &&
+    document.activeElement.matches('[data-testid="account-checklists-exit"]')
+      ? document.activeElement
+      : document.querySelector<HTMLElement>('[data-testid="sidebar-account"]')) ??
     document.querySelector<HTMLElement>('[data-testid="topbar-toggle"]');
   showAccountDialog.value = true;
 };
@@ -746,6 +951,7 @@ function retainDisplacedDraft(draft: RetainedDraft) {
 
 /** Track edit mode before blur can submit a draft. */
 function startInlineEdit(kind: EditKind, id: string) {
+  if (!guestMode.value) return;
   activeEditors.value.add(`${kind}:${id}`);
   mobileTopbarOffset.value = 0;
 }
@@ -781,6 +987,7 @@ function dismissDraft(id: number) {
  * @param {Event} event - Event from the retry control.
  */
 async function retryStorage(domain: string, event: Event) {
+  if (!guestMode.value) return;
   const focusedRetry = document.activeElement === event.currentTarget;
   if (domain === 'checklists') await initialize();
   else loadTemplates();
@@ -796,6 +1003,7 @@ async function retryStorage(domain: string, event: Event) {
  * @param {string} domain - Domain whose original data is exported.
  */
 function exportStorage(domain: string) {
+  if (!guestMode.value) return;
   exportFailure.value = null;
   try {
     const key = domain === 'checklists' ? STORAGE_KEYS.APP_DATA : STORAGE_KEYS.TEMPLATES;
@@ -1014,6 +1222,7 @@ function handleSidebarKeydown(event: KeyboardEvent) {
  * @param {string} categoryId - The ID of the category to add the item to
  */
 async function handleItemCreate(categoryId: string) {
+  if (!guestMode.value) return;
   // Find the max order in this category
   const categoryItems = items.value.filter((item) => item.categoryId === categoryId);
   const maxOrder =
@@ -1040,6 +1249,7 @@ async function handleItemCreate(categoryId: string) {
  * @returns {Promise<object|null>} Committed item or null on failure.
  */
 async function handleItemUpdate(item: ItemDTO, expected?: ItemDTO) {
+  if (!guestMode.value) return null;
   const before = getPackingCompletionSnapshot();
   const draftOwner = `item:${item.id}`;
   const draftToken = expected ? Symbol(draftOwner) : null;
@@ -1068,6 +1278,7 @@ async function handleItemUpdate(item: ItemDTO, expected?: ItemDTO) {
  * @param {string} itemId - The ID of the item to copy
  */
 async function handleItemCopy(itemId: string) {
+  if (!guestMode.value) return;
   await handleAsyncAction(duplicateItem, itemId);
 }
 
@@ -1076,6 +1287,7 @@ async function handleItemCopy(itemId: string) {
  * @param {string} itemId - The ID of the item to delete
  */
 async function handleItemDelete(itemId: string) {
+  if (!guestMode.value) return;
   await handleAsyncAction(deleteItem, itemId);
 }
 
@@ -1087,6 +1299,10 @@ async function handleItemMove(
   moveData: ItemMove,
   settled?: (succeeded: boolean, awaitingRefresh?: boolean) => void
 ) {
+  if (!guestMode.value) {
+    settled?.(false);
+    return;
+  }
   let succeeded = false;
   let awaitingRefresh = false;
   try {
@@ -1109,6 +1325,7 @@ async function handleItemMove(
  * Create a new category with default values
  */
 async function handleCategoryCreate() {
+  if (!guestMode.value) return;
   // Find the highest order among all categories
   const maxOrder =
     categories.value.length > 0 ? Math.max(...categories.value.map((cat) => cat.order || 0)) : -1;
@@ -1131,6 +1348,7 @@ async function handleCategoryCreate() {
  * @returns {Promise<object|null>} Committed category or null on failure.
  */
 async function handleCategoryUpdate(category: CategoryDTO, expected?: CategoryDTO) {
+  if (!guestMode.value) return null;
   const draftOwner = `category:${category.id}`;
   const draftToken = expected ? Symbol(draftOwner) : null;
   if (draftToken) failedInlineDrafts.set(draftOwner, draftToken);
@@ -1157,6 +1375,7 @@ async function handleCategoryUpdate(category: CategoryDTO, expected?: CategoryDT
  * @param {string} categoryId - The ID of the category to copy
  */
 async function handleCategoryCopy(categoryId: string) {
+  if (!guestMode.value) return;
   await handleAsyncAction(duplicateCategory, categoryId);
 }
 
@@ -1165,6 +1384,7 @@ async function handleCategoryCopy(categoryId: string) {
  * @param {string} categoryId - The ID of the category to delete
  */
 async function handleCategoryDelete(categoryId: string) {
+  if (!guestMode.value) return;
   await handleAsyncAction(deleteCategory, categoryId);
 }
 
@@ -1175,6 +1395,7 @@ async function handleCategoryDelete(categoryId: string) {
  * @param {boolean} change.isPacked - Target packed state
  */
 async function handleCategoryPacked({ categoryId, isPacked }: CategoryPackedChange) {
+  if (!guestMode.value) return;
   const checklistId = selectedChecklistId.value;
   const before = getPackingCompletionSnapshot();
   const updatedItems = await handleAsyncAction(setCategoryPacked, categoryId, isPacked);
@@ -1262,6 +1483,8 @@ function runHistoryAction(redo: boolean): Promise<void> {
 
 /** Serialize toolbar and keyboard history after the mutations they follow. */
 function queueHistoryAction(redo: boolean): Promise<void> {
+  if (!guestMode.value) return Promise.resolve();
+  const scope = accountScopeVersion.value;
   const pending = [...pendingActions];
   const actionVersion = actionStartVersion;
   const activeHistory = ongoingHistory;
@@ -1270,6 +1493,7 @@ function queueHistoryAction(redo: boolean): Promise<void> {
     const completed = await Promise.all(pending);
     if (activeHistory) await activeHistory;
     if (
+      scope !== accountScopeVersion.value ||
       completed.some((success) => !success) ||
       barrierVersion !== (historyBarrierVersion?.value ?? 0) ||
       !isHistoryActionAllowed()
@@ -1325,6 +1549,7 @@ function isEditableTarget(target: EventTarget | null) {
 /** History may be waiting for the storage lock while an editor starts saving. */
 function isHistoryActionAllowed() {
   return (
+    guestMode.value &&
     !showPackingCompletion.value &&
     !isDialogVisible.value &&
     !templateEditing.value &&
@@ -1384,6 +1609,7 @@ function handleMobileScroll(event: Event) {
  */
 function handlePackingHistoryKeydown(event: KeyboardEvent) {
   if (
+    !guestMode.value ||
     event.isComposing ||
     event.altKey ||
     (!event.ctrlKey && !event.metaKey) ||
@@ -1427,6 +1653,10 @@ async function handleCategoryReorder(
   expectedCategories?: CategoryDTO[],
   settled?: (awaitingRefresh?: boolean) => void
 ) {
+  if (!guestMode.value) {
+    settled?.(false);
+    return;
+  }
   let awaitingRefresh = false;
   try {
     const result = await handleAsyncAction(
@@ -1459,10 +1689,39 @@ function buildSourceAwareChecklistName(source: ChecklistSelection['source'], sou
   return t(key, { name: sourceName.slice(0, availableNameLength) });
 }
 
-/**
- * Open the new checklist dialog to let user choose source
- */
+/** Resolve a guest template draft before dispatching a local sign-in. */
+function prepareAccountSessionChange(proceed: () => void) {
+  if (accountEdit.value) return;
+  if (guestMode.value && templateEditing.value) {
+    void requestTemplateNavigation(proceed);
+  } else {
+    proceed();
+  }
+}
+
+/** Dismiss a checklist dialog without abandoning an in-flight account write. */
+function closeNewChecklistDialog() {
+  if (accountMode.value) {
+    if (accountEdit.value?.state === 'pending') return;
+    discardAccountEdit();
+    showAccountCreateDialog.value = false;
+  } else {
+    showNewChecklistDialog.value = false;
+  }
+}
+
+/** Submit only the edited name from the shared checklist editor. */
+async function saveAccountChecklistName(checklist: ChecklistDTO) {
+  if (!accountMode.value) return null;
+  return (await renameAccountChecklist(checklist.id, checklist.name)) ? checklist : null;
+}
+
+/** Open the checklist creation dialog with the active source’s available choices. */
 function handleChecklistCreate() {
+  if (!guestMode.value) {
+    if (!accountCreateDisabled.value) showAccountCreateDialog.value = true;
+    return;
+  }
   void requestTemplateNavigation(() => {
     checklistCreateFailed.value = false;
     showNewChecklistDialog.value = true;
@@ -1474,6 +1733,16 @@ function handleChecklistCreate() {
  * @param {object} selection - Selected source and optional template/list ID.
  */
 async function handleNewChecklistSelect(selection: ChecklistSelection) {
+  if (!guestMode.value) {
+    if (!accountMode.value || selection.source !== 'empty') return;
+    const scope = accountScopeVersion.value;
+    const created = await createAccountChecklist(buildSourceAwareChecklistName('empty'));
+    if (created && scope === accountScopeVersion.value) {
+      showAccountCreateDialog.value = false;
+      if (isOverlayVisible.value) isSidebarOpen.value = false;
+    }
+    return;
+  }
   if (isCreatingChecklist.value) return;
   isCreatingChecklist.value = true;
   checklistCreateFailed.value = false;
@@ -1564,6 +1833,7 @@ async function handleNewChecklistSelect(selection: ChecklistSelection) {
  * @returns {Promise<object|null>} Committed checklist or null on failure.
  */
 async function handleChecklistUpdate(checklist: ChecklistDTO, expected?: ChecklistDTO) {
+  if (!guestMode.value) return null;
   const draftOwner = `checklist:${checklist.id}`;
   const draftToken = expected ? Symbol(draftOwner) : null;
   if (draftToken) failedInlineDrafts.set(draftOwner, draftToken);
@@ -1584,6 +1854,7 @@ async function handleChecklistUpdate(checklist: ChecklistDTO, expected?: Checkli
  * @param {string} checklistId - The ID of the checklist to edit
  */
 function handleChecklistEdit(checklistId: string) {
+  if (!guestMode.value) return;
   void requestTemplateNavigation(
     () => {
       if (!checklists.value.some((checklist) => checklist.id === checklistId)) return;
@@ -1597,6 +1868,11 @@ function handleChecklistEdit(checklistId: string) {
 
 /** Navigate to a checklist only after the template draft is resolved. */
 function handleChecklistSelect(checklistId: string) {
+  if (!guestMode.value) {
+    selectAccountChecklist(checklistId);
+    if (!accountEdit.value && isOverlayVisible.value) isSidebarOpen.value = false;
+    return;
+  }
   void requestTemplateNavigation(
     () => {
       if (!checklists.value.some((checklist) => checklist.id === checklistId)) return;
@@ -1612,6 +1888,7 @@ function handleChecklistSelect(checklistId: string) {
  * @param {string} checklistId - The ID of the checklist to copy
  */
 function handleChecklistCopy(checklistId: string) {
+  if (!guestMode.value) return;
   void requestTemplateNavigation(
     () => {
       void copyChecklistAfterNavigation(checklistId);
@@ -1622,6 +1899,7 @@ function handleChecklistCopy(checklistId: string) {
 
 /** Copy after any template draft has been resolved. */
 async function copyChecklistAfterNavigation(checklistId: string) {
+  if (!guestMode.value) return;
   const result = await handleAsyncAction(duplicateChecklist, checklistId);
   if (result && !checklistRefreshAfterSaveFailed?.value) {
     // Select the new checklist
@@ -1636,6 +1914,7 @@ async function copyChecklistAfterNavigation(checklistId: string) {
  * @param {string} checklistId - The ID of the checklist to delete
  */
 async function handleChecklistDelete(checklistId: string) {
+  if (!guestMode.value) return;
   const active = document.activeElement;
   const wasInDrawer = Boolean(active && sidebarOverlay.value?.contains(active));
   await handleAsyncAction(deleteChecklist, checklistId);
@@ -1655,6 +1934,10 @@ async function handleChecklistMove(
   expectedChecklists?: ChecklistDTO[],
   settled?: (succeeded: boolean, awaitingRefresh?: boolean) => void
 ) {
+  if (!guestMode.value) {
+    settled?.(false);
+    return;
+  }
   let succeeded = false;
   let awaitingRefresh = false;
   try {
@@ -1679,6 +1962,7 @@ async function handleChecklistMove(
  * @param {string} checklistId - Checklist ID to snapshot
  */
 function handleSaveAsTemplate(checklistId: string) {
+  if (!guestMode.value) return;
   const checklist = checklists.value.find((item) => item.id === checklistId);
   templateChecklistId.value = checklistId;
   templateChecklistName.value = checklist?.name || '';
@@ -1691,6 +1975,7 @@ function handleSaveAsTemplate(checklistId: string) {
  * @param {string} templateName - User-supplied template name
  */
 async function handleTemplateSave(templateName: string) {
+  if (!guestMode.value) return;
   if (isSavingTemplate.value || !templateChecklistId.value) return;
   isSavingTemplate.value = true;
   templateSaveFailed.value = false;
@@ -1712,6 +1997,7 @@ async function handleTemplateSave(templateName: string) {
  * @param {string} templateId - Template ID to edit
  */
 function handleTemplateEdit(templateId: string) {
+  if (!guestMode.value) return;
   if (isSavingTemplateEdit.value || templateEditing.value?.id === templateId) return;
   void requestTemplateNavigation(
     () => {
@@ -1731,7 +2017,12 @@ async function requestTemplateNavigation(
   action: () => void,
   isAvailable: () => boolean = () => true
 ) {
-  if (isSavingTemplateEdit.value || showUnsavedTemplateDialog.value || resolvingTemplateNavigation)
+  if (
+    !guestMode.value ||
+    isSavingTemplateEdit.value ||
+    showUnsavedTemplateDialog.value ||
+    resolvingTemplateNavigation
+  )
     return;
   templateNavigationMissing.value = false;
   const navigation: TemplateNavigation = { run: action, isAvailable };
@@ -1747,6 +2038,7 @@ async function requestTemplateNavigation(
   resolvingTemplateNavigation = true;
   try {
     await nextTick();
+    if (!guestMode.value) return;
     if (templateEditorRef.value?.hasChanges() || templateDraftAtRisk.value) {
       pendingTemplateNavigation = navigation;
       showUnsavedTemplateDialog.value = true;
@@ -1820,6 +2112,7 @@ function copyTemplateBaseline(template: TemplateView | null): TemplateDTO | unde
  * @param {object} template - Complete template snapshot from the editor
  */
 async function handleTemplateEditSave(template: TemplateDTO) {
+  if (!guestMode.value) return;
   if (isSavingTemplateEdit.value) return;
   isSavingTemplateEdit.value = true;
   templateEditSaveFailed.value = false;
@@ -1845,6 +2138,7 @@ async function handleTemplateEditSave(template: TemplateDTO) {
 
 /** Discard the in-memory template draft. */
 function handleTemplateEditCancel() {
+  if (!guestMode.value) return;
   void requestTemplateNavigation(() => {
     templateEditSaveFailed.value = false;
     templateDraftAtRisk.value = false;
@@ -1856,6 +2150,7 @@ function handleTemplateEditCancel() {
  * @param {string} templateId - Active template ID
  */
 async function handleTemplateEditDelete(templateId: string) {
+  if (!guestMode.value) return;
   await handleTemplateDelete(templateId);
 }
 
@@ -1864,6 +2159,7 @@ async function handleTemplateEditDelete(templateId: string) {
  * @param {string} templateId - Template ID to delete
  */
 async function handleTemplateDelete(templateId: string) {
+  if (!guestMode.value) return;
   if (isSavingTemplateEdit.value) return;
   templateEditSaveFailed.value = false;
   if (confirm(t('template.deleteConfirm'))) {
@@ -1880,9 +2176,29 @@ async function handleTemplateDelete(templateId: string) {
 // ------------------------------------------------------------------------------
 
 // Initialize app and set up responsive behavior
-onMounted(async () => {
-  await initialize();
+watch([accountUid, accountEdit], ([uid, edit], [previousUid, previousEdit]) => {
+  if (
+    uid === previousUid &&
+    !edit &&
+    previousEdit?.kind === 'create' &&
+    previousEdit.state === 'pending'
+  ) {
+    showAccountCreateDialog.value = false;
+  }
+});
+
+/** Resume the independently owned guest view after account preview. */
+function loadGuestData() {
+  void initialize();
   loadTemplates();
+}
+
+watch(guestMode, (active) => {
+  if (active) loadGuestData();
+});
+
+onMounted(() => {
+  if (guestMode.value) loadGuestData();
 
   // Set up responsive behavior
   checkScreenSize();

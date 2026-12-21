@@ -145,6 +145,14 @@
     "switchDark": "切換為深色模式"
   },
   "account": {
+    "checklistsPreview": "帳戶預覽可建立空白清單及改名。其他清單功能可在訪客模式使用。",
+    "checklistsLoading": "正在連線以讀取帳戶清單…",
+    "checklistsWaiting": "仍在等待伺服器確認清單資料。",
+    "checklistsReadFailed": "無法載入帳戶清單。",
+    "checklistsSaving": "正在等待伺服器確認這項變更。",
+    "checklistsFinishEdit": "請完成儲存或放棄編輯，再離開此帳戶。",
+    "discardRenameDraft": "放棄名稱草稿",
+    "checklistsExit": "返回訪客模式",
     "restoring": "正在恢復登入狀態…",
     "google": "使用 Google 繼續",
     "email": "電子郵件地址",

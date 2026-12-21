@@ -50,6 +50,13 @@ official Google artwork, development-only account content.
     >
       {{ $t(`account.${message}`) }}
     </p>
+    <p
+      v-if="sessionChangeBlocked"
+      class="mb-4 text-sm text-secondary"
+      role="status"
+    >
+      {{ $t('account.checklistsFinishEdit') }}
+    </p>
     <div
       v-if="user && !emailLink"
       class="space-y-6"
@@ -70,14 +77,16 @@ official Google artwork, development-only account content.
         <button
           type="button"
           class="touch-target rounded-lg border border-border-color-light px-4 py-2 text-primary hover:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-interactive-focus disabled:opacity-50"
-          :disabled="busy || !ready"
+          :disabled="busy || !ready || sessionChangeBlocked"
           data-testid="account-sign-out"
           @click="signOut"
         >
           {{ $t('account.signOut') }}
         </button>
       </div>
-      <p class="text-xs leading-relaxed text-secondary">{{ $t('account.localOnly') }}</p>
+      <p class="text-xs leading-relaxed text-secondary">
+        {{ $t(accountChecklistPreview ? 'account.checklistsPreview' : 'account.localOnly') }}
+      </p>
     </div>
     <div
       v-else-if="!restoring && ready && offerCurrentAccount"
@@ -294,7 +303,13 @@ import { getAuthService } from '../services/authService';
 import AccountAvatar from './AccountAvatar.vue';
 import AppDialog from './AppDialog.vue';
 
-defineProps<{ visible: boolean; returnFocus?: HTMLElement | null }>();
+const props = defineProps<{
+  visible: boolean;
+  returnFocus?: HTMLElement | null;
+  accountChecklistPreview?: boolean;
+  sessionChangeBlocked?: boolean;
+  prepareSessionChange?: (proceed: () => void) => void;
+}>();
 const emit = defineEmits<{
   close: [];
   'request-open': [];
@@ -304,6 +319,7 @@ const emit = defineEmits<{
     status: 'restoring' | 'signed-in' | 'signed-out' | 'unavailable',
     identity: string,
     photoUrl: string,
+    uid?: string,
   ];
 }>();
 
@@ -417,7 +433,7 @@ const run = async (action: () => Promise<void>) => {
 // Auth observers can run before the SDK sign-in promise resolves. Completion
 // belongs to this initiated attempt, not to observer epochs or restored sessions.
 const signIn = async (action: () => Promise<void>, automatic = false) => {
-  if (signInInProgress || busy.value || !ready.value) return;
+  if (signInInProgress || busy.value || !ready.value || props.sessionChangeBlocked) return;
   const startedIdentityVersion = identityVersion;
   const startedUid = observedUid;
   dismissedAttempt = false;
@@ -451,7 +467,16 @@ const signIn = async (action: () => Promise<void>, automatic = false) => {
     }
   }
 };
-const googleSignIn = () => signIn(() => service!.signInWithGoogle());
+const prepareSignIn = (action: () => Promise<void>, automatic = false) => {
+  if (props.sessionChangeBlocked) {
+    if (automatic) emit('request-open');
+    return;
+  }
+  const proceed = () => void signIn(action, automatic);
+  if (props.prepareSessionChange) props.prepareSessionChange(proceed);
+  else proceed();
+};
+const googleSignIn = () => prepareSignIn(() => service!.signInWithGoogle());
 const completeLink = (address: string, automatic = false) => {
   if (busy.value || !ready.value) return;
   if (needsAccountSwitch(address)) {
@@ -459,12 +484,12 @@ const completeLink = (address: string, automatic = false) => {
     if (automatic) emit('request-open');
     return;
   }
-  return signIn(() => service!.completeEmailLink(address), automatic);
+  return prepareSignIn(() => service!.completeEmailLink(address), automatic);
 };
 const completeConfirmedLink = () => {
   const address = confirmationEmail.value;
   if (!address || address !== email.value.trim()) return;
-  return signIn(() => service!.completeEmailLink(address));
+  return prepareSignIn(() => service!.completeEmailLink(address));
 };
 const submitEmail = (event?: Event) => {
   const address = email.value.trim();
@@ -495,7 +520,9 @@ const changeEmail = async () => {
   await nextTick();
   emailInput.value?.focus();
 };
-const signOut = () => run(() => service!.signOut());
+const signOut = () => {
+  if (!props.sessionChangeBlocked) return run(() => service!.signOut());
+};
 
 onMounted(() => {
   emit('session-state', 'restoring', '', '');
@@ -526,7 +553,8 @@ onMounted(() => {
           'session-state',
           value ? 'signed-in' : 'signed-out',
           value?.displayName || value?.email || '',
-          photoForUser(value)
+          photoForUser(value),
+          ...(props.accountChecklistPreview && value ? ([value.uid] as const) : ([] as const))
         );
         epoch++;
         user.value = value;

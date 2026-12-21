@@ -145,6 +145,14 @@
     "switchDark": "Passer au mode sombre"
   },
   "account": {
+    "checklistsPreview": "Aperçu du compte : créez des listes vides et renommez-les. Les autres actions sont disponibles en mode invité.",
+    "checklistsLoading": "Connexion aux listes du compte…",
+    "checklistsWaiting": "Le serveur n’a pas encore confirmé vos listes.",
+    "checklistsReadFailed": "Impossible de charger les listes du compte.",
+    "checklistsSaving": "En attente de la confirmation de cette modification par le serveur.",
+    "checklistsFinishEdit": "Enregistrez ou abandonnez votre modification avant de quitter ce compte.",
+    "discardRenameDraft": "Abandonner le brouillon du nom",
+    "checklistsExit": "Revenir au mode invité",
     "restoring": "Restauration de la connexion…",
     "google": "Continuer avec Google",
     "email": "Adresse e-mail",
