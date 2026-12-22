@@ -321,3 +321,39 @@ for (const state of ['editing', 'rejected']) {
     }
   });
 }
+
+for (const mobile of [false, true]) {
+  test(`account creation isolates the ${mobile ? 'mobile drawer' : 'desktop background'}`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await signIn(page, request, email());
+    await expect(page.getByTestId('account-checklists-empty')).toBeVisible();
+
+    if (mobile) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByTestId('topbar-toggle').click();
+    }
+
+    const background = mobile
+      ? page.getByTestId('overlay-sidebar')
+      : page.locator('main').locator('..');
+    const trigger = page.getByTestId('sidebar-new-checklist');
+    const previousOverflow = await page.evaluate(() => document.body.style.overflow);
+    await trigger.click();
+    await expect(page.getByTestId('new-checklist-dialog')).toBeVisible();
+    await expect(background).toHaveJSProperty('inert', true);
+    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+    await expect(page.getByTestId('new-checklist-option-empty')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('new-checklist-dialog')).toHaveCount(0);
+    await expect(background).toHaveJSProperty('inert', false);
+    await expect
+      .poll(() => page.evaluate(() => document.body.style.overflow))
+      .toBe(previousOverflow);
+    await expect(trigger).toBeFocused();
+  });
+}

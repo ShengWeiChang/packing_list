@@ -487,7 +487,7 @@ Created: 2025-09-19
       />
       <NewChecklistDialog
         :key="accountScopeVersion"
-        :visible="accountMode ? showAccountCreateDialog : guestMode && showNewChecklistDialog"
+        :visible="isNewChecklistDialogVisible"
         :templates="guestMode ? templates : []"
         :recommended-lists="guestMode ? recommendedLists : []"
         :account-mode="accountMode"
@@ -911,10 +911,15 @@ const isOverlayVisible = computed(
   () =>
     (isMobileViewport.value || (isSmallDesktop.value && isSidebarOpen.value)) && isSidebarOpen.value
 );
+const isNewChecklistDialogVisible = computed(() =>
+  accountMode.value
+    ? showAccountCreateDialog.value
+    : guestMode.value && showNewChecklistDialog.value
+);
 const isDialogVisible = computed(
   () =>
     showAccountDialog.value ||
-    showNewChecklistDialog.value ||
+    isNewChecklistDialogVisible.value ||
     showSaveTemplateDialog.value ||
     showUnsavedTemplateDialog.value
 );
