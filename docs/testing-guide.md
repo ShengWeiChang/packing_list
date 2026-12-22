@@ -14,13 +14,13 @@ Applies to this project's stack: Vue 3 + Vite + Vitest + @vue/test-utils + Playw
 
 | Metric             | Value  |
 | ------------------ | ------ |
-| Total tests        | 1109   |
-| Unit tests         | 457    |
-| Component tests    | 389    |
+| Total tests        | 1113   |
+| Unit tests         | 460    |
+| Component tests    | 390    |
 | E2E tests          | 263    |
-| Line coverage      | 88.26% |
-| Statement coverage | 85.95% |
-| Branch coverage    | 77.19% |
+| Line coverage      | 87.62% |
+| Statement coverage | 84.77% |
+| Branch coverage    | 75.35% |
 | Pass rate          | 100%   |
 
 Coverage comes from the Vitest execution report. Test totals include Vitest and the standard Playwright suite.
@@ -31,19 +31,19 @@ Coverage comes from the Vitest execution report. Test totals include Vitest and 
 
 | Layer     | Tool                           | Tests | Purpose                                            |
 | --------- | ------------------------------ | ----- | -------------------------------------------------- |
-| Unit      | Vitest                         | 457   | Pure logic in models, services, composables, utils |
-| Component | Vitest + @vue/test-utils       | 389   | Vue component rendering, events, state             |
+| Unit      | Vitest                         | 460   | Pure logic in models, services, composables, utils |
+| Component | Vitest + @vue/test-utils       | 390   | Vue component rendering, events, state             |
 | E2E       | Playwright + Chromium / WebKit | 263   | Full user flows in browser engines                 |
 
 ### Platform Verification Matrix
 
 | Where                   | Unit / Component                                      | E2E                                                                                                   | How                                                                                                                   |
 | ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Local macOS             | All 457 Unit and 389 Component tests can run locally. | All 263 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
-| Local Linux container   | All 457 Unit and 389 Component tests.                 | All 263 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
+| Local macOS             | All 460 Unit and 390 Component tests can run locally. | All 263 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
+| Local Linux container   | All 460 Unit and 390 Component tests.                 | All 263 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
 | GitHub Linux CI         | Node container/report contract tests.                 | Six shared Chromium core smoke cases.                                                                 | `sh scripts/ci-container.sh smoke` runs in Docker on each PR.                                                         |
-| GitHub Windows runner   | All 457 Unit and 389 Component tests.                 | All 263 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
-| GitHub macOS runner     | All 457 Unit and 389 Component tests.                 | All 263 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
+| GitHub Windows runner   | All 460 Unit and 390 Component tests.                 | All 263 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
+| GitHub macOS runner     | All 460 Unit and 390 Component tests.                 | All 263 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
 | Android and iOS devices | Not applicable.                                       | No tests on mobile devices; Chromium and WebKit emulate mobile viewports and some touch interactions. | Browser emulation does not provide a mobile operating system.                                                         |
 
 The PR checks `macos-full` and `windows-full` run the full gates; `linux-smoke` runs the six shared core cases. Each full gate uploads available test reports, failure attachments, checkout metadata and Playwright browser versions in its own artifact. Linux smoke does not include the edit-while-dragging regression; use the focused or full container command below to check that scenario on Linux. A separate failure-artifact probe runs when workflows, Docker, test scripts, dependency manifests, patches or Playwright configuration change. Its path filters are maintained in `.github/workflows/failure-artifact-probe.yml`; the workflow can also be run manually after it exists on the default branch. The probe checks a controlled failure and attachment upload, not product behavior. When renaming platform checks, verify the new checks run and update GitHub required status checks; do not make the path-filtered probe globally required.
@@ -98,7 +98,7 @@ tests/
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 457 tests
+├── unit-tests/                          # 460 tests
 │   ├── useTheme.test.js                  # 4 tests
 │   ├── data/                            # 19  tests
 │   │   └── recommendedLists.test.js        # 19  tests
@@ -120,7 +120,7 @@ tests/
 │   │   ├── useTemplates.test.js         # 16  tests
 │   │   ├── useTouchLayout.test.js       #  1  test
 │   │   ├── useVisualViewport.test.js    # 1 test
-│   │   └── dataSourceLifecycle.test.js # 10 tests
+│   │   └── dataSourceLifecycle.test.js # 13 tests
 │   ├── i18n/                            # 38  tests
 │   │   └── index.test.js                # 38  tests
 │   ├── utils/                           # 41  tests
@@ -137,8 +137,8 @@ tests/
 │       ├── cssVars.test.js              #  6  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
-├── component-tests/                     # 389 tests
-│   ├── App.test.js                      # 82  tests
+├── component-tests/                     # 390 tests
+│   ├── App.test.js                      # 83  tests
 │   ├── PackingCompletionOverlay.test.js # 10  tests
 │   ├── AppIcon.test.js                  #  4  tests
 │   ├── Checklist.test.js                # 46  tests
@@ -211,35 +211,35 @@ Validation: Local `npm run test:inventory` executes Vitest and Playwright, then 
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
 | scripts/     | 83.97%     | 74.47% | 83.39% |
-| source/      | 74.93%     | 65.61% | 78.57% |
-| components/  | 83.25%     | 76.02% | 85.93% |
-| composables/ | 90.49%     | 80.31% | 94.16% |
+| source/      | 72.29%     | 63.89% | 77.93% |
+| components/  | 82.72%     | 75%    | 85.71% |
+| composables/ | 88.32%     | 77.62% | 91.95% |
 | i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
-| services/    | 95.33%     | 85.71% | 95.78% |
+| services/    | 95.04%     | 85.22% | 95.53% |
 | utils/       | 96.96%     | 87.4%  | 96.62% |
 
 ### By Component
 
 | Component                    | Statements | Lines  | Tests |
 | ---------------------------- | ---------- | ------ | ----- |
-| App.vue                      | 74.93%     | 78.57% | 82    |
+| App.vue                      | 72.29%     | 77.93% | 83    |
 | AppIcon.vue                  | 100%       | 100%   | 4     |
 | AddCategoryButton.vue        | 100%       | 100%   | 2     |
 | AddItemButton.vue            | 100%       | 100%   | 8     |
 | ProgressBar.vue              | 100%       | 100%   | 8     |
 | Topbar.vue                   | 57.14%     | 57.14% | 2     |
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
-| Sidebar.vue                  | 82.77%     | 84.29% | 37    |
+| Sidebar.vue                  | 82.69%     | 84.21% | 37    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
 | Category.vue                 | 80%        | 83.48% | 32    |
-| Checklist.vue                | 71.98%     | 75.55% | 46    |
+| Checklist.vue                | 71.35%     | 75.75% | 46    |
 | Item.vue                     | 88.65%     | 92.49% | 37    |
 | NewChecklistDialog.vue       | 95%        | 95.94% | 12    |
 | PackingCompletionOverlay.vue | 97.14%     | 100%   | 10    |
 | SaveTemplateDialog.vue       | 92.72%     | 93.87% | 10    |
 | TemplateEditor.vue           | 93.68%     | 95%    | 16    |
-| AccountDialog.vue            | 92.14%     | 95.51% | 41    |
+| AccountDialog.vue            | 91.28%     | 95.71% | 41    |
 | AccountAvatar.vue            | 100%       | 100%   | 3     |
 | AppDialog.vue                | 100%       | 100%   | 6     |
 
@@ -284,28 +284,30 @@ npx playwright test tests/end2end-tests/app-loading.spec.js --headed
 
 ### Firebase Development Preview
 
-The optional account preview runs only in development. After sign-in, the account view shows identity, a local storage notice, and Sign out. Guest development requires no Firebase configuration. The automated suite uses a demo project and sends no real email.
+The optional Auth and account checklist previews run only in development. The checklist preview also requires a demo project and both emulators. Guest development requires no Firebase configuration. The automated suite sends no real email.
 
 1. Copy `.env.example` to ignored `.env.local` only when no local file already exists; preserve existing configuration when updating it.
 2. For real-service checks, set `VITE_FIREBASE_ENABLED=true`, `VITE_FIREBASE_USE_EMULATORS=false`, and the Web App's `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`. These are public client identifiers, not admin credentials.
 3. Enable Google and Email link in the development project's Authentication providers and authorize the exact local hostname used for login. Do not assume `localhost` also authorizes `127.0.0.1`. Restart Vite after changing environment variables.
-4. The development preview uses Authentication only. Repository Rules deny all Firestore client access.
+4. For account checklist checks, use `demo-packinglist-p2` with `VITE_FIREBASE_ENABLED=true`, `VITE_FIREBASE_USE_EMULATORS=true`, and `VITE_FIREBASE_ACCOUNT_PREVIEW=true`. The checklist flag defaults to off and is unavailable in live Auth mode.
 5. For automated checks, install the project's npm dependencies, Firebase CLI 15.38.1, Java 21, and the Playwright Chromium and WebKit browsers. The tracked `@firebase/rules-unit-testing` 5.0.2 package is used only by tests. The runner supplies demo settings instead of the real `.env.local` values.
 
 ```bash
 npm run test:firebase
 ```
 
-This command starts Auth at `127.0.0.1:9099` and Firestore at `127.0.0.1:8080` with project `demo-packinglist-p2`, runs the Node Rules and provider-link suites, then the isolated Chromium and WebKit suite using Vite at `127.0.0.1:4178`, and stops the emulators afterward. `scripts/testFirebase.js` rejects mismatched project/endpoints before running tests. In guarded demo mode only, the Auth SDK footer banner is disabled to keep the bottom account entry reachable; a console warning still identifies emulator use, and real-cloud mode does not suppress the banner. A successful completed run prints `Firebase development verification passed.`; a started or partial run is not a pass.
+This command starts Auth at `127.0.0.1:9099` and Firestore at `127.0.0.1:8080` with project `demo-packinglist-p2`, runs the Node Rules, X1, and provider-link suites serially, then the Auth-only Chromium and WebKit tests, account checklist Chromium tests, and a production Chromium guard at `127.0.0.1:4178`. It stops the emulators afterward. `scripts/testFirebase.js` rejects mismatched project/endpoints before running tests. In guarded demo mode only, the Auth SDK footer banner is disabled to keep the bottom account entry reachable; a console warning still identifies emulator use, and real-cloud mode does not suppress the banner. A successful completed run prints `Firebase development verification passed.`; a started or partial run is not a pass.
 
 Report Firebase Rules and dedicated browser runs separately. The totals above cover the standard Vitest and Playwright suites.
 
-- `tests/firebase-tests/closedFirestore.rules.test.js`: Firestore denies document reads, list queries, and writes for signed-in users and guests.
+- `tests/firebase-tests/accountChecklist.rules.test.js`: Owner get, list, create and name updates succeed. Other accounts, guests, invalid root writes and retired paths are denied.
+- `tests/firebase-tests/accountFieldConcurrency.test.js`: Isolated X1 SDK case with two offline clients, ordered acknowledgements, a same-field conflict and a move concurrent with a quantity edit on one document.
 - `tests/firebase-tests/providerLink.auth.test.js`: explicitly bound Auth Emulator SDK checks that the same Gmail keeps its UID for Google → Email link and the reverse sequence; uses fabricated tokens and sends no real mail, so real-provider configuration still requires acceptance.
 - `tests/firebase-tests/account-flow.spec.js`: Chromium and Playwright WebKit cover Email link, restored sessions, independent browser sign-in and logout, guest preservation, Chinese dialog keyboard and focus, and the bottom Sidebar account entry. Playwright WebKit does not substitute for native Safari or physical-device testing.
+- `tests/firebase-tests/account-checklists.spec.js`: Guest → A → reload the same ID → B → guest, scoped storage, initial reader wait and retry, pending or rejected writes, and a private draft across a sibling-tab account change. `tests/firebase-tests/account-production.spec.js` checks that production remains guest-only with all Firebase flags set.
 - `tests/component-tests/AppDialog.test.js`: real Reka primitives cover the portal, accessible naming, initial focus, Tab/Escape, focus return, keyboard viewport, and body-style restoration after repeated open/close; browser cases additionally check mobile-drawer scroll ownership, Google artwork, sidebar alignment, and English/Traditional Chinese/Portuguese narrow and short layouts.
 - The browser suite fails on page errors, `window.error`, and unhandled promise rejections.
-- Account feedback includes the current identity and a local storage notice. Verify observer-driven restoring/signed-out/signed-in/unavailable Sidebar labels, including identity/avatar and accessible state without a check badge or repeated signed-in line, plus ready/sending/sent email feedback, failure recovery, a disabled sent main action, explicit resend, and address-change state/focus reset without clearing the accepted pending-email cache. A failed resend must preserve the prior accepted recipient/sent state and remain retryable; do not treat sent as signed in.
+- Account feedback includes the current identity and a preview or local storage notice. Verify observer-driven restoring/signed-out/signed-in/unavailable Sidebar labels, including identity/avatar and accessible state without a check badge or repeated signed-in line, plus ready/sending/sent email feedback, failure recovery, a disabled sent main action, explicit resend, and address-change state/focus reset without clearing the accepted pending-email cache. A failed resend must preserve the prior accepted recipient/sent state and remain retryable; do not treat sent as signed in.
 - Avatar evidence must cover Firebase-user/Google-provider photo preference, HTTPS-only image rendering with decorative empty alt and no-referrer, missing/invalid/load-failed icon fallback, and recovery when the source changes. Check the shared Sidebar/account image against unchanged name/email text and footer bounds; restoring, signed-out, and unavailable observer states must clear the image without adding another profile API or auth observer.
 - Login-return evidence must distinguish initiated Google/manual Email success (dialog closes) from cached same-browser Email callbacks (automatic completion without a dialog), missing/blocked cache or automatic failure (manual form opens), and session restoration/other-tab auth changes (no automatic open or dismissal of an explicitly opened account view). Check that pending-email storage occurs only after successful link sending, successful Email completion clears the matching address but preserves a newer request for another address, successful logout clears it, and Google login does not consume it. Never use URL email or the current user as the receiving identity; storage failures must preserve manual completion.
 - Supplemental auth-audit regression scope: cover signed-out and already-signed-in callbacks with cached, absent, and blocked pending-email storage; cross-browser/profile receiving-email guidance; explicit different-account confirmation and cancellation that preserves the current session and guest data while removing callback parameters. Exercise malformed/incomplete URLs, stale send completion after logout/newer requests, delayed observer cleanup, and initiating-sign-in observer timing. Record focused command results separately; this scope does not establish new full-gate totals or real-provider verification.
@@ -381,7 +383,7 @@ This project uses three layers to balance speed and reliability.
 
 ## 8. Complete Test Inventory
 
-### 8.1 Unit Tests (457 tests)
+### 8.1 Unit Tests (460 tests)
 
 #### 8.1.1 Models (40 tests)
 
@@ -608,7 +610,7 @@ Scoped events, observer failures and persistence receipts.
 
 Firebase configuration, SDK initialization, Email link callbacks and auth races.
 
-#### 8.1.3 Composables (97 tests)
+#### 8.1.3 Composables (110 tests)
 
 ##### 8.1.3.1 usePackingLists.test.js (73 tests)
 
@@ -732,9 +734,9 @@ Firebase configuration, SDK initialization, Email link callbacks and auth races.
 | 5   | does not commit queued undo when an editor begins saving before the lock is acquired |
 | 6   | retains only the most recent actions within the limit                                |
 
-##### 8.1.3.6 dataSourceLifecycle.test.js (10 tests)
+##### 8.1.3.6 dataSourceLifecycle.test.js (13 tests)
 
-Source replacement, teardown and stale async results.
+Source replacement, teardown, stale async results, account reader retry, UID-private edits and account-scoped selection.
 
 #### 8.1.4 i18n (38 tests)
 
@@ -940,9 +942,9 @@ Source replacement, teardown and stale async results.
 | 3   | retains session selection if storage writes fail                         |
 | 4   | reads the latest preference on storage events and does not write it back |
 
-### 8.2 Component Tests (389 tests)
+### 8.2 Component Tests (390 tests)
 
-#### 8.2.1 App.test.js (82 tests)
+#### 8.2.1 App.test.js (83 tests)
 
 | #   | Test                                                                                       |
 | --- | ------------------------------------------------------------------------------------------ |
@@ -1028,6 +1030,7 @@ Source replacement, teardown and stale async results.
 | 80  | announces and dismisses a history barrier                                                  |
 | 81  | applies a category packing change without a contextual undo notice                         |
 | 82  | should use Ctrl+Z for packing undo but preserve input-native undo                          |
+| 83  | blocks guest reordering, template opening and history dispatch in account mode             |
 
 #### 8.2.2 Topbar.test.js (2 tests)
 

@@ -14,13 +14,13 @@
 
 | Metric                        | Value  |
 | ----------------------------- | ------ |
-| Total tests 總測試數          | 1109   |
-| Unit tests 單元測試           | 457    |
-| Component tests 組件測試      | 389    |
+| Total tests 總測試數          | 1113   |
+| Unit tests 單元測試           | 460    |
+| Component tests 組件測試      | 390    |
 | E2E tests E2E 測試            | 263    |
-| Line coverage 行覆蓋率        | 88.26% |
-| Statement coverage 語句覆蓋率 | 85.95% |
-| Branch coverage 分支覆蓋率    | 77.19% |
+| Line coverage 行覆蓋率        | 87.62% |
+| Statement coverage 語句覆蓋率 | 84.77% |
+| Branch coverage 分支覆蓋率    | 75.35% |
 | Pass rate 測試通過率          | 100%   |
 
 覆蓋率以 Vitest 執行報告為準。測試總數包含 Vitest 與一般 Playwright 案例。
@@ -31,19 +31,19 @@
 
 | Layer     | Tool                           | Tests | Purpose                                     |
 | --------- | ------------------------------ | ----- | ------------------------------------------- |
-| Unit      | Vitest                         | 457   | models、services、composables、utils 純邏輯 |
-| Component | Vitest + @vue/test-utils       | 389   | Vue 組件渲染、事件、狀態                    |
+| Unit      | Vitest                         | 460   | models、services、composables、utils 純邏輯 |
+| Component | Vitest + @vue/test-utils       | 390   | Vue 組件渲染、事件、狀態                    |
 | E2E       | Playwright + Chromium / WebKit | 263   | 在瀏覽器中檢查完整使用者流程                |
 
 ### Platform Verification Matrix 平台驗證矩陣
 
 | 在哪裡跑              | Unit／Component                                       | E2E                                                               | 怎麼跑                                                                                                   |
 | --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 本機 macOS            | 可在本機跑全部 457 個 Unit 和 389 個 Component 測試。 | 可跑全部 263 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
-| 本機 Linux container  | 全部 457 個 Unit 和 389 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
+| 本機 macOS            | 可在本機跑全部 460 個 Unit 和 390 個 Component 測試。 | 可跑全部 263 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
+| 本機 Linux container  | 全部 460 個 Unit 和 390 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
 | GitHub Linux CI       | Node 容器／報告契約測試。                             | Chromium 的 6 個共用核心 smoke 案例。                             | 每個 PR 以 Docker 執行 `sh scripts/ci-container.sh smoke`。                                              |
-| GitHub Windows runner | 全部 457 個 Unit 和 389 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
-| GitHub macOS runner   | 全部 457 個 Unit 和 389 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
+| GitHub Windows runner | 全部 460 個 Unit 和 390 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
+| GitHub macOS runner   | 全部 460 個 Unit 和 390 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
 | Android 與 iOS 裝置   | 不適用。                                              | 沒有手機實機測試；Chromium 與 WebKit 模擬手機畫面及部分觸控操作。 | 瀏覽器模擬不提供手機作業系統。                                                                           |
 
 PR 的 `macos-full` 和 `windows-full` 執行完整 gate；`linux-smoke` 執行六個共用核心案例。各完整 gate 分別上傳執行時已產生的測試報告、失敗附件、checkout 資訊及 Playwright 瀏覽器版本。Linux smoke 不包含編輯中拖曳另一物品的回歸案例；要在 Linux 檢查此情境，可使用下方 focused 或 full container 指令。獨立的 failure-artifact probe 只在 workflow、Docker、測試腳本、依賴清單、patch 或 Playwright 設定變更時執行。路徑篩選維護於 `.github/workflows/failure-artifact-probe.yml`；該 workflow 存在於預設分支後也可手動執行。probe 檢查受控失敗與附件上傳，不測試產品行為。變更平台 check 名稱時，先確認新 check 能執行，再同步更新 GitHub required status checks；不要將路徑篩選的 probe 設為全域 required。
@@ -98,7 +98,7 @@ tests/
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 457 tests
+├── unit-tests/                          # 460 tests
 │   ├── useTheme.test.js                  # 4 tests
 │   ├── data/                            # 19  tests
 │   │   └── recommendedLists.test.js        # 19  tests
@@ -120,7 +120,7 @@ tests/
 │   │   ├── useTemplates.test.js         # 16  tests
 │   │   ├── useTouchLayout.test.js       #  1  test
 │   │   ├── useVisualViewport.test.js    # 1 test
-│   │   └── dataSourceLifecycle.test.js # 10 tests
+│   │   └── dataSourceLifecycle.test.js # 13 tests
 │   ├── i18n/                            # 38  tests
 │   │   └── index.test.js                # 38  tests
 │   ├── utils/                           # 41  tests
@@ -137,8 +137,8 @@ tests/
 │       ├── cssVars.test.js              #  6  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
-├── component-tests/                     # 389 tests
-│   ├── App.test.js                      # 82  tests
+├── component-tests/                     # 390 tests
+│   ├── App.test.js                      # 83  tests
 │   ├── PackingCompletionOverlay.test.js # 10  tests
 │   ├── AppIcon.test.js                  #  4  tests
 │   ├── Checklist.test.js                # 46  tests
@@ -211,35 +211,35 @@ tests/
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
 | scripts/     | 83.97%     | 74.47% | 83.39% |
-| source/      | 74.93%     | 65.61% | 78.57% |
-| components/  | 83.25%     | 76.02% | 85.93% |
-| composables/ | 90.49%     | 80.31% | 94.16% |
+| source/      | 72.29%     | 63.89% | 77.93% |
+| components/  | 82.72%     | 75%    | 85.71% |
+| composables/ | 88.32%     | 77.62% | 91.95% |
 | i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
-| services/    | 95.33%     | 85.71% | 95.78% |
+| services/    | 95.04%     | 85.22% | 95.53% |
 | utils/       | 96.96%     | 87.4%  | 96.62% |
 
 ### By Component 各組件覆蓋率
 
 | Component                    | Statements | Lines  | Tests |
 | ---------------------------- | ---------- | ------ | ----- |
-| App.vue                      | 74.93%     | 78.57% | 82    |
+| App.vue                      | 72.29%     | 77.93% | 83    |
 | AppIcon.vue                  | 100%       | 100%   | 4     |
 | AddCategoryButton.vue        | 100%       | 100%   | 2     |
 | AddItemButton.vue            | 100%       | 100%   | 8     |
 | ProgressBar.vue              | 100%       | 100%   | 8     |
 | Topbar.vue                   | 57.14%     | 57.14% | 2     |
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
-| Sidebar.vue                  | 82.77%     | 84.29% | 37    |
+| Sidebar.vue                  | 82.69%     | 84.21% | 37    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
 | Category.vue                 | 80%        | 83.48% | 32    |
-| Checklist.vue                | 71.98%     | 75.55% | 46    |
+| Checklist.vue                | 71.35%     | 75.75% | 46    |
 | Item.vue                     | 88.65%     | 92.49% | 37    |
 | NewChecklistDialog.vue       | 95%        | 95.94% | 12    |
 | PackingCompletionOverlay.vue | 97.14%     | 100%   | 10    |
 | SaveTemplateDialog.vue       | 92.72%     | 93.87% | 10    |
 | TemplateEditor.vue           | 93.68%     | 95%    | 16    |
-| AccountDialog.vue            | 92.14%     | 95.51% | 41    |
+| AccountDialog.vue            | 91.28%     | 95.71% | 41    |
 | AccountAvatar.vue            | 100%       | 100%   | 3     |
 | AppDialog.vue                | 100%       | 100%   | 6     |
 
@@ -284,28 +284,30 @@ npx playwright test tests/end2end-tests/app-loading.spec.js --headed
 
 ### Firebase Development Preview Firebase 開發預覽
 
-帳戶預覽僅限開發模式。登入後可查看身分及本機儲存提示，或登出。一般訪客開發無需 Firebase 設定。下列自動化測試使用 demo 專案，不寄出真實郵件。
+Auth 與帳戶清單預覽僅限開發模式。清單預覽另需 demo 專案與兩個 emulators。一般訪客開發無需 Firebase 設定。自動化測試不寄出真實郵件。
 
 1. 只有在本機檔案不存在時才將 `.env.example` 複製為被忽略的 `.env.local`；更新時保留既有設定。
 2. 真服務檢查設定 `VITE_FIREBASE_ENABLED=true`、`VITE_FIREBASE_USE_EMULATORS=false`，以及 Web App 的 `VITE_FIREBASE_API_KEY`、`VITE_FIREBASE_AUTH_DOMAIN`、`VITE_FIREBASE_PROJECT_ID`、`VITE_FIREBASE_APP_ID`。這些是公開的 client 識別值，不是管理憑證。
 3. 在開發專案 Authentication providers 啟用 Google 與 Email link，並授權登入實際使用的本機 hostname。不得假設 `localhost` 也會授權 `127.0.0.1`。修改環境變數後重新啟動 Vite。
-4. 開發預覽只使用 Authentication。儲存庫的 Firestore Rules 拒絕所有客戶端存取。
+4. 帳戶清單驗證使用 `demo-packinglist-p2` 並設定 `VITE_FIREBASE_ENABLED=true`、`VITE_FIREBASE_USE_EMULATORS=true` 及 `VITE_FIREBASE_ACCOUNT_PREVIEW=true`。獨立清單旗標預設關閉，真實 Auth 模式無法啟用。
 5. 自動檢查需安裝專案 npm 依賴、Firebase CLI 15.38.1、Java 21 及 Playwright Chromium、WebKit 瀏覽器。受追蹤的 `@firebase/rules-unit-testing` 5.0.2 套件僅供測試使用。Runner 提供 demo 設定，取代真實 `.env.local` 值。
 
 ```bash
 npm run test:firebase
 ```
 
-此指令以專案 `demo-packinglist-p2` 啟動 `127.0.0.1:9099` 的 Auth 與 `127.0.0.1:8080` 的 Firestore，先執行 Node Rules 與 provider-link suites，再以 `127.0.0.1:4178` 的 Vite 執行隔離 Chromium、WebKit suite，最後停止 emulators。`scripts/testFirebase.js` 在執行測試前拒絕不符的專案／端點。只有受防護的 demo 模式會停用 Auth SDK 底部 banner，讓最底部帳戶入口保持可操作；console warning 仍標示 emulator 使用中，真雲端模式不抑制 banner。成功完成後會印出 `Firebase development verification passed.`；只有啟動或部分輸出不算通過。
+此指令以專案 `demo-packinglist-p2` 啟動 `127.0.0.1:9099` 的 Auth 與 `127.0.0.1:8080` 的 Firestore，依序執行 Node Rules、X1 和 provider-link suites，再於 `127.0.0.1:4178` 跑 Auth-only 的 Chromium 與 WebKit、帳戶清單 Chromium 及正式建置 Chromium 檢查，最後停止 emulators。`scripts/testFirebase.js` 在執行測試前拒絕不符的專案／端點。只有受防護的 demo 模式會停用 Auth SDK 底部 banner，讓最底部帳戶入口保持可操作；console warning 仍標示 emulator 使用中，真雲端模式不抑制 banner。成功完成後會印出 `Firebase development verification passed.`；只有啟動或部分輸出不算通過。
 
 Firebase Rules 與獨立瀏覽器設定的執行結果另外報告。上方統計只包含標準 Vitest 與 Playwright 測試。
 
-- `tests/firebase-tests/closedFirestore.rules.test.js`：驗證登入與訪客用戶均無法讀取、列出或寫入 Firestore 清單。
+- `tests/firebase-tests/accountChecklist.rules.test.js`：擁有者可讀取、列出、建立及改名。其他帳戶、訪客、無效寫入及已退役路徑被拒絕。
+- `tests/firebase-tests/accountFieldConcurrency.test.js`：隔離的 X1 SDK 案例，驗證兩個離線 client 依序確認、同欄位衝突與同文件移動和數量並行編輯。
 - `tests/firebase-tests/providerLink.auth.test.js`：在明確綁定本機 Auth Emulator 的 SDK 驗證同一個 Gmail 以 Google → Email link 及反方向登入仍維持同 UID；使用虛構 token，不寄送真信，不能取代真實 provider 設定驗收。
 - `tests/firebase-tests/account-flow.spec.js`：Chromium 與 Playwright WebKit 驗證 Email link、登入恢復、獨立瀏覽器登入與登出、訪客資料保留、繁中對話框鍵盤及焦點、Sidebar 底部帳戶入口。Playwright WebKit 無法代替 Safari 或實機。
+- `tests/firebase-tests/account-checklists.spec.js`：訪客 → A → 重載同 ID → B → 訪客、儲存隔離、首次讀取等待及重試、未確認或被拒絕的寫入，以及另一分頁切換帳戶時的草稿隔離。`tests/firebase-tests/account-production.spec.js` 驗證全部 Firebase 旗標打開時正式建置仍是訪客模式。
 - `tests/component-tests/AppDialog.test.js`：使用真實 Reka 元件驗證 Portal、可及名稱、初始焦點、Tab／Escape、關閉回焦、虛擬鍵盤 viewport 與重複開關後 body 樣式復原；瀏覽器 suite 另檢查手機抽屜的捲動鎖交接、Google 圖樣、側欄對齊及英／繁中／葡語窄短版面。
 - 瀏覽器套件將頁面錯誤、`window.error` 及未處理的 Promise rejection 視為失敗。
-- 帳戶畫面應呈現登入身分與本機儲存提示。驗證由 observer 驅動的側欄恢復中／已登出／已登入／不可用標籤，包含身分／大頭貼與可及狀態，不加勾選徽章或重複的已登入文字，以及寄信的可寄送／寄送中／已寄出回饋、失敗復原、停用已寄出的主要操作、明確重新寄送，以及不清除已接受待登入 Email 快取的更改地址狀態／焦點重設。重新寄送失敗須保留先前接受的收件者／已寄出狀態並保持可重試；不得把已寄出當成已登入。
+- 帳戶畫面應呈現登入身分與預覽或本機儲存提示。驗證由 observer 驅動的側欄恢復中／已登出／已登入／不可用標籤，包含身分／大頭貼與可及狀態，不加勾選徽章或重複的已登入文字，以及寄信的可寄送／寄送中／已寄出回饋、失敗復原、停用已寄出的主要操作、明確重新寄送，以及不清除已接受待登入 Email 快取的更改地址狀態／焦點重設。重新寄送失敗須保留先前接受的收件者／已寄出狀態並保持可重試；不得把已寄出當成已登入。
 - 大頭貼證據必須涵蓋 Firebase user／Google provider 圖片的選取優先順序、僅限 HTTPS 的裝飾性空 alt 與 no-referrer 圖片渲染、缺漏／無效／載入失敗時的圖示後備，以及來源變更後的復原。檢查 Sidebar／帳戶共用圖片且名稱／Email 文字及 footer 範圍不變；恢復中、已登出及不可用的 observer 狀態必須清空圖片，不得新增個人資料 API 或 auth observer。
 - 登入返回證據必須區分主動發起的 Google／手動 Email 成功（關閉 dialog）、有快取的同瀏覽器 Email callback（不開 dialog 即自動完成）、快取缺漏／被封鎖或自動失敗（開啟手動表單），以及工作階段恢復／其他分頁登入變更（不自動開啟或關閉明確開啟的帳戶檢視）。檢查待登入 Email 只在成功寄送連結後儲存，Email 成功完成時清除相符地址，但保留另一地址較新的要求，成功登出後清除，且 Google 登入不會消耗它。不得以 URL Email 或目前使用者作為收件身分；儲存失敗仍須保留手動完成。
 - 補充登入稽核回歸範圍：涵蓋已登出與已登入情況下，具有快取、缺漏快取及儲存被封鎖的 callback；跨瀏覽器／使用者設定檔的收件 Email 說明；不同帳戶的明確確認，以及保留目前工作階段與訪客資料、同時移除 callback 參數的取消。檢查錯誤／不完整 URL、登出或較新要求後才完成的過時寄信、延遲 observer 清理，以及主動登入的 observer 時序。聚焦指令結果另行記錄；此範圍不能建立新的完整 gate 總數，也不能證明真實供應商驗證。
@@ -381,7 +383,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 
 ## 8. Complete Test Inventory 完整測試案例清單
 
-### 8.1 Unit Tests（457）
+### 8.1 Unit Tests（460）
 
 #### 8.1.1 Models（40）
 
@@ -608,7 +610,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 
 Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 
-#### 8.1.3 Composables（107）
+#### 8.1.3 Composables（110）
 
 ##### 8.1.3.1 usePackingLists.test.js（73）
 
@@ -732,9 +734,9 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 | 5   | does not commit queued undo when an editor begins saving before the lock is acquired |
 | 6   | retains only the most recent actions within the limit                                |
 
-##### 8.1.3.6 dataSourceLifecycle.test.js（10）
+##### 8.1.3.6 dataSourceLifecycle.test.js（13）
 
-資料來源切換、清理與過時的非同步結果。
+資料來源切換、清理、過時的非同步結果、帳戶 reader 重試、UID 私有編輯與帳戶專屬選取。
 
 #### 8.1.4 i18n（38）
 
@@ -940,9 +942,9 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 | 3   | retains session selection if storage writes fail                         |
 | 4   | reads the latest preference on storage events and does not write it back |
 
-### 8.2 Component Tests（389）
+### 8.2 Component Tests（390）
 
-#### 8.2.1 App.test.js（82）
+#### 8.2.1 App.test.js（83）
 
 | #   | Test                                                                                       |
 | --- | ------------------------------------------------------------------------------------------ |
@@ -1028,6 +1030,7 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 | 80  | announces and dismisses a history barrier                                                  |
 | 81  | applies a category packing change without a contextual undo notice                         |
 | 82  | should use Ctrl+Z for packing undo but preserve input-native undo                          |
+| 83  | blocks guest reordering, template opening and history dispatch in account mode             |
 
 #### 8.2.2 Topbar.test.js（2）
 

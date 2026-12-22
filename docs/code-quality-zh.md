@@ -380,9 +380,10 @@ Validation 驗證
 - 防禦性解析 callback URL：錯誤編碼或不完整 action 欄位必須產生可復原的無效連結狀態，不得在 mount 期間拋出錯誤。收件 Email 不放入 URL，也不得從目前帳戶推測。收件地址與已登入帳戶不同時，必須先明確同意切換工作階段，才呼叫 SDK 完成登入；取消會移除 callback 參數而不登出。Firebase 仍驗證 action code、收件者、過期、重複使用與供應商／帳戶連結。
 - 保留 `index.html` 中資源載入前的 `no-referrer` meta policy，以及 `vercel.json` 全路徑的 `Referrer-Policy: no-referrer` 回應 header。驗證 callback 頁面後續實際要求未帶 Referer header；這不會向目的伺服器隱藏初始 URL，也不能證明尚未部署的 header 已在線上生效。
 - 防止過時要求回饋及待登入 Email 快取變更覆蓋較新操作、登出、unmount 與被取代的 auth-state 觀測。序列化 observer 驅動的帳戶清理並阻擋過時延續，同時允許目前主動登入在自己預期的 observer 通知後完成。不得實作自製 token 驗證，也不得將前端同意 UI 宣稱為伺服器授權邊界。
-- 帳戶 UI 顯示身分、僅存本機提示及登出。正式版維持訪客模式。
+- 帳戶 UI 顯示身分、對應的儲存或預覽提示及登出。正式版維持訪客模式。
 - 由 SDK observer 發布側欄帳戶狀態，明確區分恢復中、已登出、已登入與不可用。使用身分／大頭貼，不加勾選徽章或重複已登入文字，並保留可及身分與狀態屬性；不得從按鈕點擊推定已登入，也不得把 observer 錯誤當成已確認的訪客身分。寄信的可寄送／寄送中／已寄出狀態與 auth state 分開追蹤，只有目前 SDK 要求成功後才發布已寄出，並維持明確的重新寄送／更改地址操作。停用已寄出的主要操作；更改地址只重設 UI 狀態／焦點，不清除已接受的 SDK 待登入 Email 快取。重新寄送失敗時保留最後接受的收件者／已寄出狀態，並提供重試。
-- 登入、切換帳戶和登出沿用原有的訪客 localStorage 資料與草稿。App 不初始化 Firestore，儲存庫的 Rules 拒絕所有客戶端存取。
+- 登入、切換帳戶和登出保留訪客 localStorage 資料與草稿。Firestore 只在開發 Auth 與帳戶清單旗標均開啟時延遲初始化，沿用同一 demo Firebase app，以記憶體快取連接 loopback Firestore emulator。
+- Repository 負責帳戶路徑並只更新變更欄位。每個帳戶有單一 reader，顯示伺服器已確認的清單。UID 改變時清除舊 reader 與可見資料。以個別 SDK 寫入 promise 判定儲存完成。尚未確定的輸入在原帳戶的記憶體保留，並在 UI 與 App handlers 限制未開放的操作。
 - Emulator 模式必須設定 `VITE_FIREBASE_USE_EMULATORS=true`、使用 `demo-*` 專案及固定的 loopback Auth／Firestore 端點。`.firebaserc` 預設為 `demo-packinglist-p2`；`scripts/testFirebase.js` 拒絕非預期的專案或端點。測試不得靜默回退至真實服務。只有此受防護的 demo 模式，Auth 才使用 `disableWarnings: true`，避免 SDK 底部 banner 遮住最底部帳戶控制；另外以明確的 console warning 標示 emulator 使用中。真雲端模式不套用此抑制。
 - `firebase.json` 只設定 Firestore 規則與本機 emulators，不含 Firebase Hosting。部署仍需另行授權並明確指定專案；執行本機測試不代表批准雲端規則部署或費用設定變更。
 - Firebase Web SDK 12.19.0 與限定範圍的 app／compat overrides 保留 Node 24.10 相容性。`@firebase/rules-unit-testing` 5.0.2 是僅限開發測試的依賴。針對 cross-spawn 與 vue-i18n 的更新不代表 npm audit 已無問題；剩餘 Firebase／gRPC 及開發工具 advisories 仍需按範圍評估，並在交付前明確接受殘餘風險。

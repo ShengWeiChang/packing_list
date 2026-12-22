@@ -2,6 +2,29 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validChecklist(data) {
+      let fields = ['schemaVersion', 'name', 'startDate', 'endDate', 'order', 'state', 'deletedAt'];
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        && data.schemaVersion is int && data.schemaVersion == 1
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.name.matches('[\\s\\S]*[^\\s][\\s\\S]*')
+        && data.startDate is string && data.startDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && data.endDate is string && data.endDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && data.order is int && data.order >= 0 && data.order <= 9007199254740991
+        && data.state == 'active' && data.deletedAt == null;
+    }
+
+    match /users/{uid}/checklists/{listId} {
+      allow get, list: if owns(uid);
+      allow create: if owns(uid) && validChecklist(request.resource.data);
+      allow update: if owns(uid) && validChecklist(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -145,6 +145,14 @@
     "switchDark": "Switch to dark mode"
   },
   "account": {
+    "checklistsPreview": "Account preview: create blank checklists and rename them. Other checklist actions are available in guest mode.",
+    "checklistsLoading": "Connecting to account checklists…",
+    "checklistsWaiting": "Still waiting for the server to confirm your checklists.",
+    "checklistsReadFailed": "Account checklists could not be loaded.",
+    "checklistsSaving": "Waiting for the server to confirm this change.",
+    "checklistsFinishEdit": "Finish saving or discard your edit before leaving this account.",
+    "discardRenameDraft": "Discard name draft",
+    "checklistsExit": "Return to guest mode",
     "restoring": "Restoring sign-in…",
     "google": "Continue with Google",
     "email": "Email address",

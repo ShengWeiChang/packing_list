@@ -145,6 +145,16 @@ vi.mock('../../source/services/recommendedListService', () => ({
   },
 }));
 
+vi.mock('../../source/services/accountChecklistRepository', () => ({
+  createAccountChecklistSource: () => ({
+    selectionKey: 'test:account',
+    subscribe: (receive) => {
+      receive([{ id: 'account-list', name: 'Account list', order: 0 }]);
+      return () => {};
+    },
+  }),
+}));
+
 import App from '../../source/App.vue';
 
 // -----------------------------------------------------------------------------
@@ -301,6 +311,7 @@ describe('App', () => {
               'isNarrow',
               'checklists',
               'templates',
+              'accountMode',
               'selectedChecklistId',
               'selectedTemplateId',
             ],
@@ -2259,5 +2270,59 @@ describe('App', () => {
       input.remove();
       wrapper.unmount();
     });
+  });
+
+  // Test Case 83: blocks guest reordering, template opening and history dispatch in account mode
+  it('blocks guest reordering, template opening and history dispatch in account mode', async () => {
+    vi.stubEnv('VITE_FIREBASE_ENABLED', 'true');
+    vi.stubEnv('VITE_FIREBASE_ACCOUNT_PREVIEW', 'true');
+    vi.stubEnv('VITE_FIREBASE_USE_EMULATORS', 'true');
+    vi.stubEnv('VITE_FIREBASE_PROJECT_ID', 'demo-packinglist-p2');
+    setInnerWidth(1280);
+    mockCanUndoPackingChange.value = true;
+    mockCanRedoPackingChange.value = true;
+    mockTemplates.value = [{ id: 'guest-template', name: 'Guest template' }];
+    try {
+      const wrapper = createWrapper({
+        stubs: {
+          AccountDialog: {
+            name: 'AccountDialog',
+            emits: ['session-state'],
+            template: '<div />',
+          },
+        },
+      });
+      await flushPromises();
+      wrapper
+        .getComponent({ name: 'AccountDialog' })
+        .vm.$emit('session-state', 'signed-in', 'Test account', '', 'owner');
+      await flushPromises();
+
+      const sidebar = wrapper.getComponent({ name: 'Sidebar' });
+      expect(sidebar.props('accountMode')).toBe(true);
+      expect(sidebar.props('checklists')).toMatchObject([{ id: 'account-list' }]);
+      const settled = vi.fn();
+      sidebar.vm.$emit(
+        'move:checklists',
+        [...mockChecklists.value].reverse(),
+        mockChecklists.value,
+        settled
+      );
+      sidebar.vm.$emit('edit-template', 'guest-template');
+      sidebar.vm.$emit('undo');
+      sidebar.vm.$emit('redo');
+      for (const shiftKey of [false, true]) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey }));
+      }
+      await flushPromises();
+
+      expect(settled).toHaveBeenCalledExactlyOnceWith(false);
+      expect(mockUpdateMultipleChecklists).not.toHaveBeenCalled();
+      expect(mockUndoPackingChange).not.toHaveBeenCalled();
+      expect(mockRedoPackingChange).not.toHaveBeenCalled();
+      expect(wrapper.findComponent({ name: 'TemplateEditor' }).exists()).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

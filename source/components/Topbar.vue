@@ -34,6 +34,7 @@ Created: 2025-09-19
       </button>
 
       <HistoryControls
+        v-if="!accountMode"
         :can-undo="canUndo"
         :can-redo="canRedo"
         :blocked="historyBlocked"
@@ -47,6 +48,7 @@ Created: 2025-09-19
     <button
       class="touch-target rounded-md p-2 hover:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-interactive-focus"
       :aria-label="$t('topbar.newChecklist')"
+      :disabled="createDisabled"
       data-testid="topbar-new"
       @click="$emit('new')"
     >
@@ -69,6 +71,8 @@ import HistoryControls from './HistoryControls.vue';
 
 // Props
 defineProps({
+  accountMode: Boolean,
+  createDisabled: Boolean,
   canUndo: Boolean,
   canRedo: Boolean,
   historyBlocked: Boolean,

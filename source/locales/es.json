@@ -145,6 +145,14 @@
     "switchDark": "Cambiar al modo oscuro"
   },
   "account": {
+    "checklistsPreview": "Vista previa de cuenta: crea listas vacías y cámbiales el nombre. Las demás acciones están disponibles en el modo invitado.",
+    "checklistsLoading": "Conectando con las listas de la cuenta…",
+    "checklistsWaiting": "Todavía se espera que el servidor confirme tus listas.",
+    "checklistsReadFailed": "No se pudieron cargar las listas de la cuenta.",
+    "checklistsSaving": "Esperando la confirmación del servidor para este cambio.",
+    "checklistsFinishEdit": "Guarda o descarta la edición antes de salir de esta cuenta.",
+    "discardRenameDraft": "Descartar el borrador del nombre",
+    "checklistsExit": "Volver al modo invitado",
     "restoring": "Restaurando la sesión…",
     "google": "Continuar con Google",
     "email": "Dirección de correo electrónico",
