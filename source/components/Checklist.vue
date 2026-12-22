@@ -194,6 +194,7 @@ Created: 2025-09-19
           </button>
           <button
             v-if="nameOnly && isEditing && !isSavingEdit && !accountNamePending"
+            ref="cancelEditButton"
             type="button"
             class="touch-target rounded px-2 text-sm text-secondary focus-visible:ring-2 focus-visible:ring-interactive-focus"
             @pointerdown.prevent
@@ -649,6 +650,7 @@ const editedStartDate = ref<unknown>('');
 const editedEndDate = ref<unknown>('');
 const nameInput = ref<HTMLInputElement | null>(null);
 const nameHeading = ref<HTMLElement | null>(null);
+const cancelEditButton = ref<HTMLButtonElement | null>(null);
 const startDateInput = ref<HTMLInputElement | null>(null);
 const endDateInput = ref<HTMLInputElement | null>(null);
 const isComposing = ref(false);
@@ -744,13 +746,7 @@ function handleCompositionStart() {
  */
 function handleCompositionEnd() {
   isComposing.value = false;
-  if (
-    props.commitEditOnBlur &&
-    isEditing.value &&
-    ![nameInput.value, startDateInput.value, endDateInput.value].some(
-      (input) => input === document.activeElement
-    )
-  )
+  if (props.commitEditOnBlur && isEditing.value && !isWithinChecklistEditor(document.activeElement))
     saveEdit();
 }
 
@@ -768,47 +764,40 @@ function handleEnterKey(event: KeyboardEvent) {
   saveEdit();
 }
 
-/**
- * Save edit when focus moves outside the edit area
- * Includes IME composition check for defensive programming
- * @param {FocusEvent} event - Focus change from the edit area.
- */
+/** Check whether focus remains on the current checklist's edit controls. */
+function isWithinChecklistEditor(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    (target === nameInput.value ||
+      target === startDateInput.value ||
+      target === endDateInput.value ||
+      target === cancelEditButton.value ||
+      target.closest('[data-inline-edit-confirm]')?.getAttribute('data-inline-edit-confirm') ===
+        `checklist:${props.checklist.id}`)
+  );
+}
+
+/** Save when focus leaves the edit controls after any IME composition. */
 function handleEditBlur(event: FocusEvent) {
-  if (
-    event.relatedTarget instanceof Element &&
-    event.relatedTarget
-      .closest('[data-inline-edit-confirm]')
-      ?.getAttribute('data-inline-edit-confirm') === `checklist:${props.checklist.id}`
-  )
-    return;
+  if (isWithinChecklistEditor(event.relatedTarget)) return;
   if (props.commitEditOnBlur) {
-    if (
-      ![nameInput.value, startDateInput.value, endDateInput.value].some(
-        (input) => input === event.target
-      )
-    )
-      return;
-    const next = event.relatedTarget;
-    const movingWithinEditor =
-      next &&
-      (next === nameInput.value || next === startDateInput.value || next === endDateInput.value);
-    if (!movingWithinEditor && isEditing.value && !isComposing.value) saveEdit();
+    const fromEditField = [nameInput.value, startDateInput.value, endDateInput.value].some(
+      (input) => input === event.target
+    );
+    if (fromEditField && isEditing.value && !isComposing.value) saveEdit();
     return;
   }
-  // Use a small timeout to allow focus to move to the other input
+  // Wait for the browser to settle focus before deciding whether to save.
   setTimeout(() => {
-    // Check if focus is still within editing elements
-    const activeElement = document.activeElement;
-    const isStillEditing =
-      activeElement === nameInput.value ||
-      activeElement === startDateInput.value ||
-      activeElement === endDateInput.value;
-
-    // Only save if not editing and not in IME composition
-    if (!isStillEditing && isEditing.value && !isComposing.value && !editSaveFailed.value) {
+    if (
+      !isWithinChecklistEditor(document.activeElement) &&
+      isEditing.value &&
+      !isComposing.value &&
+      !editSaveFailed.value
+    ) {
       saveEdit();
     }
-  }, 50); // 50ms: balance between focus transfer reliability and user responsiveness
+  }, 50);
 }
 
 /** Save through the confirmation control after composition has completed. */
@@ -831,12 +820,7 @@ function confirmEdit() {
 function handleConfirmFocusOut(event: FocusEvent) {
   if (!(event.target instanceof Element) || !event.target.matches('[data-inline-edit-confirm]'))
     return;
-  if (
-    [nameInput.value, startDateInput.value, endDateInput.value].includes(
-      event.relatedTarget as HTMLInputElement
-    )
-  )
-    return;
+  if (isWithinChecklistEditor(event.relatedTarget)) return;
   if (isEditing.value && !isComposing.value && !isSavingEdit.value && !editSaveFailed.value)
     void saveEdit();
 }

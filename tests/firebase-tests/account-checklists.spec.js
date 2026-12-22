@@ -357,3 +357,34 @@ for (const mobile of [false, true]) {
     await expect(trigger).toBeFocused();
   });
 }
+
+test('keyboard focus can reach Cancel without saving an account rename', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  await signIn(page, request, email());
+  await createBlank(page);
+  const title = page.getByTestId('checklist-name');
+  await expect(title).toBeVisible();
+  const original = await title.textContent();
+  await title.click();
+
+  const input = page.getByTestId('checklist-name-input');
+  const save = page.getByTestId('checklist-edit-confirm');
+  const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
+  const draft = 'Keep this name unsaved';
+  await input.fill(draft);
+  await page.keyboard.press('Tab');
+  await expect(save).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(cancel).toBeFocused();
+  await expect(input).toHaveValue(draft);
+  await expect(page.getByTestId('sidebar-checklist-item')).toHaveAccessibleName(original.trim());
+  await page.keyboard.press('Enter');
+
+  await expect(title).toHaveText(original);
+  await expect(title).toBeFocused();
+  await page.reload();
+  await expect(title).toHaveText(original);
+});
