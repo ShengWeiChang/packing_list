@@ -14,7 +14,8 @@ Created: 2025-09-19
   <div
     ref="itemRoot"
     :class="[
-      'group cursor-grab rounded-md px-0 py-0.5 transition-all duration-200',
+      { 'cursor-grab': !accountMode },
+      'group rounded-md px-0 py-0.5 transition-all duration-200',
       categoryCompleted ? 'bg-success-state-bg text-success-state-complete' : 'bg-bg-primary',
       isDragging ? 'scale-105 cursor-grabbing opacity-50 shadow-lg' : '',
       { 'touch-item': touchPresentation },
@@ -40,6 +41,7 @@ Created: 2025-09-19
         <input
           :id="`item-${item.id}-packed`"
           :checked="isItemPacked"
+          :disabled="temporary"
           :name="`item-${item.id}-packed`"
           type="checkbox"
           data-testid="item-checkbox"
@@ -84,6 +86,7 @@ Created: 2025-09-19
             },
           ]"
           style="border-radius: 0; box-shadow: inset 0 -2px 0 0 var(--interactive-focus)"
+          @input="reportNameInput"
           @keydown.enter="handleEnterKey"
           @keyup.escape="cancelEdit"
           @compositionstart="handleCompositionStart"
@@ -130,7 +133,7 @@ Created: 2025-09-19
       <!-- Quantity control - Amazon-style stepper -->
       <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
       <div
-        v-if="!touchPresentation"
+        v-if="!touchPresentation && !temporary"
         class="relative ml-1 sm:ml-1.5"
         :class="[
           isEditing || item.quantity > 1 || (item.quantity === 1 && isHovered)
@@ -155,14 +158,15 @@ Created: 2025-09-19
               categoryCompleted ? 'hover:bg-success-state-control-hover' : 'hover:bg-control-hover',
             ]"
             data-testid="item-quantity-decrement"
-            :aria-label="item.quantity === 1 ? $t('common.delete') : $t('item.decreaseQuantity')"
-            :title="item.quantity === 1 ? $t('common.delete') : $t('item.decreaseQuantity')"
-            @click.stop="item.quantity === 1 ? handleDelete() : decrementQuantity()"
+            :disabled="accountMode && item.quantity === 1"
+            :aria-label="deleteOnDecrement ? $t('common.delete') : $t('item.decreaseQuantity')"
+            :title="deleteOnDecrement ? $t('common.delete') : $t('item.decreaseQuantity')"
+            @click.stop="deleteOnDecrement ? handleDelete() : decrementQuantity()"
             @mousedown.prevent
           >
             <!-- Trash icon when quantity is 1 -->
             <AppIcon
-              v-if="item.quantity === 1"
+              v-if="deleteOnDecrement"
               name="delete"
               size="inline"
             />
@@ -194,6 +198,7 @@ Created: 2025-09-19
               categoryCompleted ? 'hover:bg-success-state-control-hover' : 'hover:bg-control-hover',
             ]"
             data-testid="item-quantity-increment"
+            :disabled="accountMode && item.quantity >= VALIDATION.MAX_QUANTITY"
             :aria-label="$t('item.increaseQuantity')"
             :title="$t('item.increaseQuantity')"
             @click.stop="incrementQuantity"
@@ -209,7 +214,7 @@ Created: 2025-09-19
 
       <!-- To-buy icon button -->
       <button
-        v-if="!touchPresentation"
+        v-if="!touchPresentation && !temporary"
         type="button"
         :class="[
           'relative ml-1.5 flex size-9 flex-none items-center justify-center rounded-lg transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-interactive-focus focus-visible:ring-offset-1 sm:ml-2 md:size-6',
@@ -251,7 +256,8 @@ Created: 2025-09-19
       <!-- Overflow menu -->
       <OverflowMenu
         ref="actionsMenu"
-        :inline-actions="touchPresentation"
+        :edit-only="accountMode"
+        :inline-actions="touchPresentation && !temporary"
         :inline-expanded="actionsOpen"
         :inline-controls="`item-${item.id}-actions`"
         :touch-minimal="touchPresentation"
@@ -276,7 +282,7 @@ Created: 2025-09-19
       @before-leave="hideInlineActions"
     >
       <div
-        v-if="touchPresentation && actionsOpen"
+        v-if="touchPresentation && actionsOpen && !temporary"
         class="grid grid-rows-[1fr]"
         data-height-motion
         :inert="!actionsOpen"
@@ -295,14 +301,13 @@ Created: 2025-09-19
                 type="button"
                 class="inline-action"
                 data-testid="item-quantity-decrement"
-                :aria-label="
-                  item.quantity === 1 ? $t('common.delete') : $t('item.decreaseQuantity')
-                "
+                :disabled="accountMode && item.quantity === 1"
+                :aria-label="deleteOnDecrement ? $t('common.delete') : $t('item.decreaseQuantity')"
                 @pointerdown.prevent
-                @click="runInlineAction(item.quantity === 1 ? handleDelete : decrementQuantity)"
+                @click="runInlineAction(deleteOnDecrement ? handleDelete : decrementQuantity)"
               >
                 <AppIcon
-                  :name="item.quantity === 1 ? 'delete' : 'decrease'"
+                  :name="deleteOnDecrement ? 'delete' : 'decrease'"
                   size="inline"
                 />
               </button>
@@ -315,6 +320,7 @@ Created: 2025-09-19
                 type="button"
                 class="inline-action"
                 data-testid="item-quantity-increment"
+                :disabled="accountMode && item.quantity >= VALIDATION.MAX_QUANTITY"
                 :aria-label="$t('item.increaseQuantity')"
                 @pointerdown.prevent
                 @click="runInlineAction(incrementQuantity)"
@@ -355,6 +361,7 @@ Created: 2025-09-19
                 />
               </button>
               <button
+                v-if="!accountMode"
                 type="button"
                 class="inline-action"
                 data-testid="item-action-copy"
@@ -368,6 +375,7 @@ Created: 2025-09-19
                 />
               </button>
               <button
+                v-if="!accountMode"
                 type="button"
                 class="inline-action text-danger-text"
                 data-testid="item-action-delete"
@@ -394,14 +402,17 @@ Created: 2025-09-19
 // ------------------------------------------------------------------------------
 
 import type { PropType } from 'vue';
-import { computed, nextTick, onBeforeUnmount, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import type { ItemDTO } from '../models/contracts';
 import { Item } from '../models/Item';
+import { VALIDATION } from '../utils/constants';
 import { focusEditingInput } from '../utils/focusEditingInput';
 import AppIcon from './AppIcon.vue';
 import type {
+  DraftInput,
   EditCancelled,
+  ReadDraft,
   RetainDraft,
   SaveItemEdit,
   UpdateItemAction,
@@ -414,6 +425,9 @@ import OverflowMenu from './OverflowMenu.vue';
 
 // Props
 const props = defineProps({
+  accountMode: Boolean,
+  draftInput: { type: Function as PropType<DraftInput>, default: undefined },
+  readDraft: { type: Function as PropType<ReadDraft>, default: undefined },
   touchControls: { type: Boolean, default: false },
   actionsOpen: { type: Boolean, default: false },
   commitEditOnBlur: { type: Boolean, default: false },
@@ -475,6 +489,23 @@ const actionsMenu = ref<InstanceType<typeof OverflowMenu> | null>(null);
 const itemRoot = ref<HTMLElement | null>(null);
 const touchActivated = ref(false);
 const touchPresentation = computed(() => props.touchControls || touchActivated.value);
+const temporary = computed(() => props.accountMode && props.newlyCreatedItemId === props.item.id);
+/** Retain raw text even when IME composition delays v-model. */
+function reportNameInput(event: Event) {
+  if (props.accountMode && event.target instanceof HTMLInputElement) {
+    editSaveFailed.value = false;
+    props.draftInput?.('item', props.item.id, 'name', event.target.value);
+  }
+}
+onMounted(() => {
+  const draft = props.readDraft?.('item', props.item.id, 'name');
+  if (temporary.value && !draft) void startEdit();
+  else if (draft !== undefined) {
+    editBaseline = { ...props.item };
+    editedName.value = draft;
+    isEditing.value = true;
+  }
+});
 const isEditing = ref(false);
 const isSavingEdit = ref(false);
 const isSavingPacked = ref(false);
@@ -597,6 +628,13 @@ const pendingButtonVisibilityClass = computed(() => {
     : 'opacity-0 pointer-events-none absolute md:static';
 });
 
+const deleteOnDecrement = computed(() => !props.accountMode && props.item.quantity === 1);
+/** Include the baseline so account writes can patch just the changed field. */
+function updateItem(item: ItemDTO) {
+  if (props.accountMode) emit('update:item', item, props.item);
+  else emit('update:item', item);
+}
+
 const isItemPacked = computed({
   get: () => {
     return props.item.isPacked;
@@ -612,7 +650,7 @@ const isItemPacked = computed({
       checklistId: props.item.checklistId,
       order: props.item.order,
     });
-    emit('update:item', updatedItem);
+    updateItem(updatedItem);
   },
 });
 
@@ -777,7 +815,7 @@ async function startEdit() {
   props.editStarted?.('item', props.item.id);
   editSaveFailed.value = false;
   editBaseline = { ...props.item };
-  editedName.value = props.item.name;
+  editedName.value = props.readDraft?.('item', props.item.id, 'name') ?? props.item.name;
 
   await nextTick();
   cleanupEditingFocus = focusEditingInput(editInput.value);
@@ -823,13 +861,16 @@ async function performSaveEdit() {
   cleanupEditingFocus();
   if (!editBaseline) return;
   const savedDraft = editedName.value;
-  const hasNameChanged = savedDraft.trim() && savedDraft !== editBaseline.name;
+  const hasNameChanged =
+    (props.accountMode || savedDraft.trim()) && savedDraft !== editBaseline.name;
 
   if (hasNameChanged) {
-    const updatedItem = new Item({
-      ...editBaseline,
-      name: savedDraft.trim() || editBaseline.name,
-    });
+    const updatedItem = props.accountMode
+      ? { ...editBaseline, name: savedDraft.trim() }
+      : new Item({
+          ...editBaseline,
+          name: savedDraft.trim() || editBaseline.name,
+        });
     if (props.saveItemEdit) {
       const restoreFocus = document.activeElement === editInput.value;
       let userMovedOn = false;
@@ -875,7 +916,7 @@ async function performSaveEdit() {
   }
   if (gestureFinished) await gestureFinished;
   if (editedName.value !== savedDraft) return;
-  props.editCancelled?.('item', props.item.id);
+  if (!props.accountMode || !hasNameChanged) props.editCancelled?.('item', props.item.id);
   isEditing.value = false;
 }
 
@@ -905,7 +946,7 @@ function togglePending() {
     // If user marks as pending, automatically clear packed state to avoid contradiction
     isPacked: newPending ? false : props.item.isPacked,
   });
-  emit('update:item', updatedItem);
+  updateItem(updatedItem);
 }
 
 /**
@@ -916,7 +957,7 @@ function incrementQuantity() {
     ...props.item,
     quantity: props.item.quantity + 1,
   });
-  emit('update:item', updatedItem);
+  updateItem(updatedItem);
 }
 
 /**
@@ -929,7 +970,7 @@ function decrementQuantity() {
     ...props.item,
     quantity: props.item.quantity - 1,
   });
-  emit('update:item', updatedItem);
+  updateItem(updatedItem);
 }
 
 /**
@@ -967,6 +1008,7 @@ onBeforeUnmount(() => {
   cleanupPendingSaveFocus();
   document.removeEventListener('pointerdown', watchOtherItemGesture, true);
   finishGesture?.();
+  if (props.accountMode) return;
   if (isEditing.value && editBaseline && editedName.value !== editBaseline.name) {
     props.retainDraft?.({ name: editedName.value });
   }

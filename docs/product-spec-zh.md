@@ -95,11 +95,20 @@
 - 登入後返回：從此檢視主動發起的 Google 登入或手動完成的 Email link 登入成功時，關閉帳戶 dialog 並回到主畫面。恢復工作階段或收到其他分頁的 auth-state 變更時，不自動開啟 dialog，也不關閉使用者明確開啟的帳戶檢視。既有外觀與訪客資料 scope 不變。
 - 待登入 Email 隱私：這項便利快取只包含收件 Email，不儲存一次性 action code 或 auth token。Email link 成功完成後清除相符的待登入地址，並保留另一地址較新的要求；成功登出後清除該項目。Google 登入不會消耗尚未完成的 Email link 要求。快取存取及清理失敗不使登入失敗，快取不可用時改為手動輸入。不得從 URL 參數取得收件 Email，也不得從目前登入者推測；Firebase 仍驗證連結與收件者。
 - 工作階段：Firebase SDK 使用 `browserLocalPersistence`，並透過 auth-state observer 恢復目前使用者。應用沒有閒置登出計時器，也不保證固定登入期限；供應商撤銷、清除瀏覽器儲存及 SDK 政策仍會影響登入。
-- 資料邊界：Firestore Rules 只允許擁有者讀取、建立及重新命名清單根文件。預覽只顯示目前帳戶已確認的清單。等待或讀取失敗時提供重試及返回訪客。返回後恢復原本的本機清單和範本。
-- 帳戶編輯：頁面開啟期間，未確認輸入保存在該帳戶的記憶體中。寫入進行中時阻擋從 App 主動切換帳戶。關閉頁面或瀏覽器崩潰可能遺失未確認輸入。預覽期間，日期、分類、物品、排序、範本及清單歷史皆在訪客模式使用。
 - 互動：帳戶入口位於 Sidebar 最底部，在範本、主題與語言控制下方，並以上方水平分隔線區隔，圖示對齊既有輔助控制的 slot。`AccountDialog.vue` 使用以真實 Reka Dialog primitives 建立的本地 `AppDialog.vue` wrapper；登入版面由 shadcn-vue source 調整為專案色彩與間距。Reka 提供 modal 焦點、portal 與關閉行為；App 保留背景／抽屜優先順序與 viewport 整合，Firebase services 則負責身分驗證。帳戶文字提供全部七種支援語系。
 - 範圍與來源：這是僅限登入流程的 UI 採用，不遷移既有清單、範本、overflow menu 或其他 dialog 元件；不新增 React，也不升級 Tailwind。`AccountDialog.vue` 記錄 shadcn-vue login-03 來源與調整，`source/assets/auth/shadcn-license.txt` 則保留上游 MIT notice；兩者必須隨調整後的 source 一起保留。Google 品牌另依 `assets.md` 管理。
 - 設定與證據：見 `testing-guide.md` 的 Firebase 開發預覽章節。Emulator 結果不能證明真實 Google OAuth、信件送達、雲端規則部署或實機行為。
+
+#### Account Checklists 帳戶清單（開發預覽）
+
+- 登入後會開啟目前帳戶獨立的清單空間。訪客清單和範本保留在此瀏覽器，登出後重新顯示。下文的清單與範本操作適用於訪客模式。帳戶模式不支援訪客資料匯入、範本、刪除、複製、移動、排序、批次操作及復原／重做。
+- 帳戶清單與訪客共用清單標題、日期區間、分類卡片及物品列。點選標題或日期即可編輯，兩個日期都必須填寫，結束日不得早於開始日。透過相同的新增按鈕在清單內輸入分類及物品名稱。數量可用加減按鈕調整為 1 到 999，等於 1 時停用減量。
+- 物品有未打包、已打包、待買三種狀態。打包會清除待買，標記待買會取消打包。標記已買只會清除待買，物品仍未打包。
+- 編輯器依可見資料限制新增，每份清單最多 20 個分類，每個分類最多 25 件物品。達上限時顯示提示、保留輸入，只阻擋該處的新增操作。資料不完整或同時編輯可能導致超量，所有記錄都會保留。
+- Firestore 離線時可編輯已載入的資料，或在已知的清單或分類下新增。資料不完整時會提示可能有缺漏，尚未載入所屬分類的物品會顯示名稱和數量。不能依缺漏資料判定清單為空或已全部打包。清單摘要已同步也不保證明細完整。
+- 瀏覽器儲存完好且應用仍可載入時，原帳戶可在 Firestore 離線期間重新載入快取及已提交的變更。恢復連線後 SDK 會繼續傳送。重新整理可能遺失未提交的草稿。預覽不提供離線啟動應用的功能。 一般修改在背景同步，操作時不顯示逐筆同步訊息。需要留意的提示浮在畫面底部，清單維持原位。
+- 寫入遭拒時可檢視已提交的值、修正可編輯欄位後重送，或放棄該筆輸入。重新載入後若遺失個別寫入的確認，即使傳送結束，結果也可能仍不明。移除該筆本機記錄前請先核對清單。移除不會撤銷寫入。仍在待送的寫入無法放棄。
+- 登出或切換帳戶前，須先處理各分頁的草稿與未決變更。若無法確認資料歸屬或完成清理，會阻擋帳戶存取或切換。受阻的 Email link 在有效期限內可以重試。由於完成連結登入前會先清除舊工作階段，若新登入失敗，瀏覽器可能停留在登出狀態。 外部登入身分不符時，須重新輸入原帳戶信箱並明確確認才能兌換連結。
 
 #### Checklist Management 清單管理
 
@@ -469,7 +478,7 @@ packing-list/
 ├── .env.example                      # 選用的僅限開發模式帳戶設定
 ├── .firebaserc                       # 本機 emulator 的安全 demo 專案預設值
 ├── firebase.json                     # Firestore 規則與 loopback emulators；不含 Hosting
-├── firestore.rules                   # 只允許擁有者存取清單根文件
+├── firestore.rules                   # 只允許擁有者存取清單、分類與物品
 ├── playwright.firebase.config.js     # 隔離的 Chromium／WebKit 帳戶／emulator 整合
 ├── .nvmrc                            # 本機開發與 CI 共用的 Node.js 版本
 ├── vercel.json                       # Vercel 部署配置（SPA 路由、快取設定）
@@ -502,6 +511,8 @@ packing-list/
     ├── components/                   # UI元件
     │   ├── AccountAvatar.vue         # 執行期個人圖片與固定尺寸帳戶圖示後備
     │   ├── AccountDialog.vue         # 僅限開發的帳戶登入
+    │   ├── AccountDetails.vue        # 帳戶清單日期、分類與物品
+    │   ├── AccountRecovery.vue       # 核對未決帳戶寫入
     │   ├── AddCategoryButton.vue     # 新增分類按鈕
     │   ├── AddItemButton.vue         # 新增物品按鈕
     │   ├── AppDialog.vue             # 帳戶流程使用的真實 Reka Dialog modal wrapper
@@ -523,7 +534,7 @@ packing-list/
     ├── composables/                  # Vue組合式函數
     │   ├── useMasonryMotion.ts        # 透過 Sortable 動畫處理觀測到的換欄重排
     │   ├── usePackingLists.ts        # 核心業務邏輯組合函數
-    │   ├── useAccountChecklists.ts   # 帳戶清單確認檢視與編輯生命週期
+    │   ├── useAccountChecklists.ts   # 帳戶清單摘要、選取與復原狀態
     │   ├── useTemplates.ts           # 範本 state 與 CRUD 邏輯
     │   ├── useTouchLayout.ts         # Checklist 輸入能力訂閱
     │   └── useVisualViewport.ts      # Modal 表面的可見 viewport 範圍
@@ -559,6 +570,9 @@ packing-list/
     │   ├── storageTypes.ts           # 舊資料解碼保證與 service 邊界型別
     │   ├── dataService.ts            # 抽象資料服務介面
     │   ├── accountChecklistRepository.ts # Emulator 清單路徑、解碼及寫入
+    │   ├── accountDrafts.ts          # 受保護的分頁內明細草稿
+    │   ├── accountRecovery.ts        # 持久保存未確認的輸入
+    │   ├── accountSession.ts         # 跨分頁資料歸屬與工作階段切換
     │   ├── serviceEvents.ts          # 來源變更事件與單筆寫入持久化證據
     │   ├── templateDataService.ts    # 範本 local-view 與 mutation 契約
     │   ├── localStorageService.ts    # 清單 localStorage 實現
@@ -693,7 +707,9 @@ packing-list/
 }
 ```
 
-開發預覽的帳戶根文件位於 `users/{uid}/checklists/{listId}`。DTO 的 `id` 來自 document ID。欄位為 `schemaVersion: 1`、`name`、`YYYY-MM-DD` 格式的 `startDate` 和 `endDate`、非負整數 `order`、`state: active` 及 `deletedAt: null`。改名只更新 `name`。
+開發預覽的帳戶根文件位於 `users/{uid}/checklists/{listId}`。DTO 的 `id` 來自 document ID。欄位為 `schemaVersion: 1`、`name`、`YYYY-MM-DD` 格式的 `startDate` 和 `endDate`、非負整數 `order`、`state: active` 及 `deletedAt: null`。改名只更新 `name`。Firestore Rules 只允許擁有者存取這些文件，並禁止硬刪除。
+
+根文件也可局部更新日期。其下同層的子集合 `categories/{categoryId}` 與 `items/{itemId}` 從路徑取得 `checklistId`，兩者皆儲存 `name`、`order` 與 `deletedAt: null`。物品另存 `categoryId`、`quantity` 及單一 `status`（`unpacked`、`packed` 或 `pending`）。讀取時依狀態推導 `isPacked` 和 `isPending`。並行局部更新會保留無關欄位，同一欄位以最後獲接受的寫入為準。
 
 ### Category 分類模型
 

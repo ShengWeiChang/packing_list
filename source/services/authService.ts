@@ -17,6 +17,14 @@ import {
   signOut,
 } from 'firebase/auth';
 
+import {
+  accountPreview,
+  changeSession,
+  observeSession,
+  popup,
+  reservePopup,
+  setAccountDraft,
+} from './accountSession';
 import { getFirebaseClient } from './firebaseClient';
 
 export const PENDING_EMAIL_KEY = 'packingListEmailForSignIn';
@@ -68,14 +76,20 @@ function discardEmailLink(): void {
 }
 
 export interface AuthService {
-  subscribe(next: (user: User | null) => void, error?: (error: Error) => void): Unsubscribe;
+  setAccountDraft: typeof setAccountDraft;
+  reservePopup: typeof reservePopup;
+  subscribe(
+    next: (user: User | null, quarantined?: boolean) => void,
+    error?: (error: Error) => void,
+    hide?: () => void
+  ): Unsubscribe;
   signInWithGoogle(): Promise<void>;
   sendEmailLink(email: string): Promise<void>;
   getPendingEmail(): string | null;
   isEmailLink(): boolean;
   isInvalidEmailLink(): boolean;
   discardEmailLink(): void;
-  completeEmailLink(email: string): Promise<void>;
+  completeEmailLink(email: string, confirmedReturn?: boolean): Promise<void>;
   signOut(): Promise<void>;
 }
 
@@ -132,13 +146,33 @@ export function getAuthService(): AuthService {
       return false;
     }
   };
+  let session: ReturnType<typeof observeSession> | undefined;
+  let presentedUid: string | null | undefined;
+  const coordinated = async (login?: () => Promise<void>, confirmedReturn = false) => {
+    try {
+      await changeSession(presentedUid, () => signOut(auth), login, confirmedReturn);
+    } finally {
+      await session?.refresh();
+    }
+  };
   return {
-    subscribe: (next, error) => {
+    setAccountDraft,
+    reservePopup,
+    subscribe: (next, error, hide) => {
+      if (accountPreview)
+        session = observeSession(
+          () => hide?.(),
+          (quarantined) => {
+            presentedUid = auth.currentUser?.uid ?? null;
+            next(quarantined ? null : auth.currentUser, quarantined);
+          }
+        );
       const stop = onAuthStateChanged(
         auth,
         (user) => {
           pendingGeneration++;
-          next(user);
+          if (session) session.refresh();
+          else next(user);
         },
         (cause) => {
           pendingGeneration++;
@@ -147,11 +181,18 @@ export function getAuthService(): AuthService {
       );
       return () => {
         pendingGeneration++;
+        session?.stop();
         stop();
       };
     },
     signInWithGoogle: async () => {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      const login = async () => {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      };
+      if (accountPreview) {
+        await popup(login);
+        await session?.refresh();
+      } else await login();
     },
     sendEmailLink: async (email) => {
       const recipient = email.trim();
@@ -175,7 +216,7 @@ export function getAuthService(): AuthService {
       hasEmailLinkContext(new URL(window.location.href)) &&
       !isEmailLink(),
     discardEmailLink,
-    completeEmailLink: async (email) => {
+    completeEmailLink: async (email, confirmedReturn = false) => {
       const current = new URL(window.location.href);
       if (!isEmailLink()) {
         throw Object.assign(new Error('This is not an email sign-in link.'), {
@@ -185,13 +226,18 @@ export function getAuthService(): AuthService {
       // The caller supplies either a confirmed pending address or manual input.
       // Never infer identity from an email query parameter or signed-in user.
       const recipient = email.trim();
-      await signInWithEmailLink(auth, recipient, current.href);
+      const login = async () => {
+        await signInWithEmailLink(auth, recipient, current.href);
+      };
+      if (accountPreview) await coordinated(login, confirmedReturn);
+      else await login();
       clearPendingEmail(recipient);
       if (window.location.href === current.href) discardEmailLink();
     },
     signOut: async () => {
       pendingGeneration++;
-      await signOut(auth);
+      if (accountPreview) await coordinated();
+      else await signOut(auth);
       clearPendingEmail();
     },
   };

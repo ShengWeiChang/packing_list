@@ -24,6 +24,7 @@ Created: 2025-09-19
     <div class="relative mb-3 flex items-center justify-between">
       <div class="flex min-w-0 grow items-center">
         <label
+          v-if="!accountMode"
           :for="`category-${category.id}-packed`"
           class="touch-target mr-1 flex size-9 flex-none items-center justify-center rounded-lg focus-within:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-interactive-focus has-[:focus-visible]:ring-offset-1 md:mr-2 md:size-6"
           :class="{ 'desktop-checkbox-inset': !touchControls }"
@@ -71,6 +72,7 @@ Created: 2025-09-19
             data-testid="category-name-input"
             class="w-full bg-transparent p-1 text-2xl font-semibold leading-snug text-primary focus:outline-none md:text-xl"
             style="box-shadow: inset 0 -2px 0 0 var(--interactive-focus)"
+            @input="reportNameInput"
             @keydown.enter="handleEnterKey"
             @keyup.escape="cancelEdit"
             @blur="handleBlur"
@@ -143,6 +145,7 @@ Created: 2025-09-19
         </button>
 
         <OverflowMenu
+          :edit-only="accountMode"
           :item-id="category.id"
           menu-type="category"
           alignment="left"
@@ -164,6 +167,7 @@ Created: 2025-09-19
 
     <!-- Category Progress Bar -->
     <ProgressBar
+      v-if="!partial"
       :total="sortedItems.length"
       :completed="sortedItems.filter((item) => item.isPacked).length"
       class="mb-3 px-1"
@@ -187,6 +191,7 @@ Created: 2025-09-19
             ref="itemDraggable"
             v-model="draggableItems"
             item-key="id"
+            :disabled="accountMode"
             :delay="200"
             filter="button, input, label, a, [contenteditable], [data-testid=item-inline-actions]"
             :prevent-on-filter="false"
@@ -230,6 +235,9 @@ Created: 2025-09-19
                   :commit-edit-on-blur="commitEditOnBlur"
                   :edit-error-code="editErrorCode"
                   :update-item-action="updateItemAction"
+                  :account-mode="accountMode"
+                  :draft-input="draftInput"
+                  :read-draft="readDraft"
                   :retain-draft="retainDraft"
                   :edit-cancelled="editCancelled"
                   :edit-started="editStarted"
@@ -243,6 +251,7 @@ Created: 2025-09-19
             </template>
             <template #footer>
               <AddItemButton
+                :disabled="temporary || itemLimitReached || (accountMode && !!newlyCreatedItemId)"
                 :category-completed="isCompleted"
                 :touch-controls="touchControls"
                 :suppress-drag-hover="suppressDragHover"
@@ -338,10 +347,12 @@ import AddItemButton from './AddItemButton.vue';
 import AppIcon from './AppIcon.vue';
 import type {
   CategoryPackedChange,
+  DraftInput,
   DragStart,
   EditCancelled,
   ItemDragChange,
   ItemMove,
+  ReadDraft,
   RetainDraft,
   SaveCategoryEdit,
   SaveItemEdit,
@@ -362,6 +373,11 @@ const itemDraggable = useDraggableControls();
 
 // Props
 const props = defineProps({
+  accountMode: Boolean,
+  draftInput: { type: Function as PropType<DraftInput>, default: undefined },
+  readDraft: { type: Function as PropType<ReadDraft>, default: undefined },
+  partial: Boolean,
+  itemLimitReached: Boolean,
   touchControls: { type: Boolean, default: false },
   itemDragActive: { type: Boolean, default: false },
   openItemActionsId: { type: String as PropType<string | null>, default: null },
@@ -445,6 +461,25 @@ const emit = defineEmits<{
 // ------------------------------------------------------------------------------
 
 // Editing state
+const temporary = computed(
+  () => props.accountMode && props.newlyCreatedCategoryId === props.category.id
+);
+/** Retain raw text even when IME composition delays v-model. */
+function reportNameInput(event: Event) {
+  if (props.accountMode && event.target instanceof HTMLInputElement) {
+    editSaveFailed.value = false;
+    props.draftInput?.('category', props.category.id, 'name', event.target.value);
+  }
+}
+onMounted(() => {
+  const draft = props.readDraft?.('category', props.category.id, 'name');
+  if (temporary.value && !draft) void startEdit();
+  else if (draft !== undefined) {
+    editBaseline = { ...props.category };
+    editedName.value = draft;
+    isEditing.value = true;
+  }
+});
 const isEditing = ref(false);
 const isSavingEdit = ref(false);
 const isSavingPacked = ref(false);
@@ -562,13 +597,13 @@ const draggableItems = computed({
 // Completing state
 const isCompleted = computed(() => {
   const items = sortedItems.value;
-  if (!items.length) return false;
+  if (props.partial || !items.length) return false;
   return items.every((i) => i.isPacked);
 });
 
 const isPartiallyCompleted = computed(() => {
   const items = sortedItems.value;
-  if (!items.length) return false;
+  if (props.partial || !items.length) return false;
   return items.some((item) => item.isPacked) && !items.every((item) => item.isPacked);
 });
 
@@ -697,7 +732,8 @@ async function startEdit() {
   props.editStarted?.('category', props.category.id);
   editSaveFailed.value = false;
   editBaseline = { ...props.category };
-  editedName.value = props.category.name;
+  editedName.value =
+    props.readDraft?.('category', props.category.id, 'name') ?? props.category.name;
 
   await nextTick();
   cleanupEditingFocus = focusEditingInput(editInput.value);
@@ -710,13 +746,16 @@ async function saveEdit() {
   if (isSavingEdit.value) return;
   cleanupEditingFocus();
   if (!editBaseline) return;
-  const hasNameChanged = editedName.value.trim() && editedName.value !== editBaseline.name;
+  const hasNameChanged =
+    (props.accountMode || editedName.value.trim()) && editedName.value !== editBaseline.name;
 
   if (hasNameChanged) {
-    const updatedCategory = new Category({
-      ...editBaseline,
-      name: editedName.value.trim(),
-    });
+    const updatedCategory = props.accountMode
+      ? { ...editBaseline, name: editedName.value.trim() }
+      : new Category({
+          ...editBaseline,
+          name: editedName.value.trim(),
+        });
     if (props.saveCategoryEdit) {
       const restoreFocus = document.activeElement === editInput.value;
       isSavingEdit.value = true;
@@ -740,7 +779,7 @@ async function saveEdit() {
   if (editSaveFailed.value) {
     editSaveFailed.value = false;
   }
-  props.editCancelled?.('category', props.category.id);
+  if (!props.accountMode || !hasNameChanged) props.editCancelled?.('category', props.category.id);
   isEditing.value = false;
 }
 
@@ -885,6 +924,7 @@ watch(
 onBeforeUnmount(() => {
   stopCollapsedPreview();
   cleanupDragPreview?.();
+  if (props.accountMode) return;
   if (isEditing.value && editBaseline && editedName.value !== editBaseline.name) {
     props.retainDraft?.({ name: editedName.value });
   }

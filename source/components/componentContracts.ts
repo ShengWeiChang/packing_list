@@ -12,6 +12,9 @@ import type { CategoryDTO, ChecklistDTO, ItemDTO, TemplateDTO } from '../models/
 
 export type TemplateView = DeepReadonly<TemplateDTO>;
 export type EditKind = 'checklist' | 'category' | 'item';
+export type DraftField = 'name' | 'startDate' | 'endDate';
+export type DraftInput = (kind: EditKind, id: string, field: DraftField, value: string) => void;
+export type ReadDraft = (kind: EditKind, id: string, field: DraftField) => string | undefined;
 export type RetainedDraft = { name: string; startDate?: unknown; endDate?: unknown };
 export type RetainDraft = (draft: RetainedDraft) => void;
 export type EditCancelled = (kind: EditKind, id: string) => void;

@@ -6,23 +6,68 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    function validBase(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.name.matches('[\\s\\S]*[^\\s][\\s\\S]*')
+        && data.order is int && data.order >= 0 && data.order <= 9007199254740991
+        && data.deletedAt == null;
+    }
+
+    function validDate(value) {
+      return value is string && (
+        value.matches('[0-9]{4}-((01|03|05|07|08|10|12)-(0[1-9]|[12][0-9]|3[01])|(04|06|09|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))')
+        || value.matches('([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[048]|[2468][048]|[13579][26])00)-02-29')
+      );
+    }
+
     function validChecklist(data) {
       let fields = ['schemaVersion', 'name', 'startDate', 'endDate', 'order', 'state', 'deletedAt'];
-      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields) && validBase(data)
         && data.schemaVersion is int && data.schemaVersion == 1
-        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
-        && data.name.matches('[\\s\\S]*[^\\s][\\s\\S]*')
-        && data.startDate is string && data.startDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
-        && data.endDate is string && data.endDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
-        && data.order is int && data.order >= 0 && data.order <= 9007199254740991
-        && data.state == 'active' && data.deletedAt == null;
+        && validDate(data.startDate) && validDate(data.endDate)
+        && data.startDate <= data.endDate
+        && data.state == 'active';
+    }
+
+    function validCategory(data) {
+      let fields = ['name', 'order', 'deletedAt'];
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields) && validBase(data);
+    }
+
+    function validItem(data) {
+      let fields = ['name', 'quantity', 'categoryId', 'status', 'order', 'deletedAt'];
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields) && validBase(data)
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 999
+        && data.categoryId is string && data.categoryId.matches('[^/]+')
+        && !(data.categoryId in ['.', '..'])
+        && data.status in ['packed', 'pending', 'unpacked'];
     }
 
     match /users/{uid}/checklists/{listId} {
+      function activeRoot() {
+        let root = get(/databases/$(database)/documents/users/$(uid)/checklists/$(listId)).data;
+        return root.state == 'active' && root.deletedAt == null && root.schemaVersion == 1;
+      }
+
       allow get, list: if owns(uid);
       allow create: if owns(uid) && validChecklist(request.resource.data);
       allow update: if owns(uid) && validChecklist(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'startDate', 'endDate']);
+
+      match /categories/{categoryId} {
+        allow get, list: if owns(uid);
+        allow create: if owns(uid) && validCategory(request.resource.data) && activeRoot();
+        allow update: if owns(uid) && validCategory(request.resource.data) && activeRoot()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+      }
+
+      match /items/{itemId} {
+        allow get, list: if owns(uid);
+        allow create: if owns(uid) && validItem(request.resource.data) && activeRoot()
+          && get(/databases/$(database)/documents/users/$(uid)/checklists/$(listId)/categories/$(request.resource.data.categoryId)).data.deletedAt == null;
+        allow update: if owns(uid) && validItem(request.resource.data) && activeRoot()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'quantity', 'status']);
+      }
     }
 
     match /{document=**} {

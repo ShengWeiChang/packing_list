@@ -663,3 +663,25 @@ describe('Signed-in callback choice', () => {
     expect(wrapper.find('[data-testid="account-continue-current"]').exists()).toBe(false);
   });
 });
+
+// Test Case 39: quarantined callbacks require explicit consent without disclosing a saved address
+it('asks for the original account and explicit confirmation before redeeming a quarantined callback', async () => {
+  mocks.service.isEmailLink.mockReturnValue(true);
+  mocks.service.getPendingEmail.mockReturnValue('cached@example.com');
+  const wrapper = render({ props: { visible: true } });
+  notify(null, true);
+  await flushPromises();
+  expect(mocks.service.completeEmailLink).not.toHaveBeenCalled();
+  expect(mocks.service.discardEmailLink).not.toHaveBeenCalled();
+  expect(wrapper.emitted('session-state').at(-1)).toEqual(['restoring', '', '']);
+  const email = wrapper.get('[data-testid="account-email"]');
+  expect(email.element.value).toBe('');
+  await email.setValue('return@example.com');
+  await wrapper.get('form').trigger('submit');
+  expect(wrapper.get('[data-testid="account-switch-warning"]').text()).toBe(
+    'account.confirmReturn'
+  );
+  expect(mocks.service.completeEmailLink).not.toHaveBeenCalled();
+  await wrapper.get('[data-testid="account-switch-confirm"]').trigger('click');
+  expect(mocks.service.completeEmailLink).toHaveBeenCalledWith('return@example.com', true);
+});

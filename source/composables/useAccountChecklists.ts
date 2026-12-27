@@ -1,7 +1,11 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue';
 
 import type { ChecklistDTO } from '../models/contracts';
-import type { AccountChecklistSource } from '../services/accountChecklistRepository';
+import type {
+  AccountChecklistSource,
+  AccountReceipt,
+} from '../services/accountChecklistRepository';
+import { corrections, retained } from '../services/accountDrafts';
 
 interface ChecklistEdit {
   kind: 'create' | 'rename';
@@ -13,7 +17,7 @@ interface ChecklistEdit {
 
 const CONNECTION_WAIT_MS = 8000;
 
-/** Own the confirmed checklist view for one account and retain only open edits across UID changes. */
+/** Own the scoped checklist view for one account and retain only open edits across UID changes. */
 export function useAccountChecklists(openSource: (uid: string) => Promise<AccountChecklistSource>) {
   const uid = ref<string | null>(null);
   const rows = shallowRef<ChecklistDTO[]>([]);
@@ -23,6 +27,12 @@ export function useAccountChecklists(openSource: (uid: string) => Promise<Accoun
   const edit = computed(() => (uid.value ? edits.get(uid.value) : undefined));
   const selected = computed(() => rows.value.find((row) => row.id === selectedId.value));
   const awaitingCreatedId = ref<string | null>(null);
+  const sourceRef = shallowRef<AccountChecklistSource>();
+  const complete = ref(false);
+  const receipts = shallowRef<AccountReceipt[]>([]);
+  const recoveryFailed = ref(false);
+  const hasEdits = computed(() => edits.size > 0 || retained.size > 0 || corrections.size > 0);
+  let stopRecovery: (() => void) | undefined;
   let source: AccountChecklistSource | undefined;
   let stop: (() => void) | undefined;
   let waitTimer: ReturnType<typeof setTimeout> | undefined;
@@ -32,6 +42,9 @@ export function useAccountChecklists(openSource: (uid: string) => Promise<Accoun
     reader++;
     stop?.();
     stop = undefined;
+    stopRecovery?.();
+    stopRecovery = undefined;
+    complete.value = false;
     clearTimeout(waitTimer);
   };
 
@@ -53,12 +66,38 @@ export function useAccountChecklists(openSource: (uid: string) => Promise<Accoun
     try {
       const current = source ?? (await openSource(owner));
       if (attempt !== reader) return;
-      source = current;
-      stop = current.subscribe((confirmed) => {
+      sourceRef.value = source = current;
+      recoveryFailed.value = false;
+      stopRecovery = current.subscribeRecovery?.(
+        (items) => {
+          if (attempt !== reader) return;
+          receipts.value = items;
+          if (
+            items.some(
+              (row) =>
+                row.id === awaitingCreatedId.value && row.kind === 'root' && row.state !== 'pending'
+            )
+          )
+            awaitingCreatedId.value = null;
+        },
+        () => {
+          if (attempt === reader) recoveryFailed.value = true;
+        }
+      );
+      stop = current.subscribe((confirmed, authoritative = true) => {
         if (attempt !== reader) return;
+        complete.value = authoritative;
+        if (!authoritative && !confirmed.length && !rows.value.length) return;
         clearTimeout(waitTimer);
         rows.value = confirmed;
         readState.value = 'ready';
+        if (
+          authoritative &&
+          awaitingCreatedId.value &&
+          !confirmed.some(({ id }) => id === awaitingCreatedId.value) &&
+          receipts.value.some((r) => r.id === awaitingCreatedId.value && r.state === 'rejected')
+        )
+          awaitingCreatedId.value = null;
         if (awaitingCreatedId.value && confirmed.some(({ id }) => id === awaitingCreatedId.value)) {
           selectedId.value = awaitingCreatedId.value;
           awaitingCreatedId.value = null;
@@ -83,7 +122,9 @@ export function useAccountChecklists(openSource: (uid: string) => Promise<Accoun
   function setAccount(nextUid: string | null) {
     if (uid.value === nextUid) return;
     stopReader();
-    source = undefined;
+    sourceRef.value = source = undefined;
+    receipts.value = [];
+    recoveryFailed.value = false;
     rows.value = [];
     selectedId.value = null;
     awaitingCreatedId.value = null;
@@ -116,7 +157,7 @@ export function useAccountChecklists(openSource: (uid: string) => Promise<Accoun
     if (uid.value && edit.value?.state !== 'pending') edits.delete(uid.value);
   }
 
-  /** Use a single SDK acknowledgement and keep the same edit on a definitive rejection. */
+  /** Hand the draft to durable recovery, retaining the raw value on local failure. */
   async function submit(operation: ChecklistEdit, writeName = operation.name) {
     const owner = uid.value;
     const current = source;
@@ -134,7 +175,7 @@ export function useAccountChecklists(openSource: (uid: string) => Promise<Accoun
       return false;
     }
     edits.delete(owner);
-    if (uid.value !== owner) return false;
+    if (uid.value !== owner || source !== current) return false;
     if (pending.kind === 'create') {
       if (rows.value.some(({ id }) => id === pending.id)) {
         selectedId.value = pending.id;
@@ -180,7 +221,7 @@ export function useAccountChecklists(openSource: (uid: string) => Promise<Accoun
     event.returnValue = '';
   };
   watch(
-    () => edits.size > 0,
+    hasEdits,
     (hasEdits) => {
       if (hasEdits) window.addEventListener('beforeunload', warnBeforeUnload);
       else window.removeEventListener('beforeunload', warnBeforeUnload);
@@ -201,6 +242,11 @@ export function useAccountChecklists(openSource: (uid: string) => Promise<Accoun
 
   return {
     rows,
+    source: sourceRef,
+    receipts,
+    complete,
+    hasEdits,
+    recoveryFailed,
     selectedId,
     selected,
     readState,
