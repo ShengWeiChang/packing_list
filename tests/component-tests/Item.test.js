@@ -838,4 +838,27 @@ describe('Item touch editing boundaries', () => {
       w.unmount();
     }
   });
+
+  // Test Case 38: account touch controls keep shopping available without deleting or copying.
+  it('keeps shopping available without deletion or copying in account touch controls', async () => {
+    const item = createMockItem();
+    const w = mount(Item, {
+      props: { item, accountMode: true, touchControls: true, actionsOpen: true },
+      global: { stubs: { OverflowMenu: true } },
+    });
+    try {
+      const decrement = w.get('[data-testid="item-quantity-decrement"]');
+      expect(decrement.element.disabled).toBe(true);
+      await decrement.trigger('click');
+      expect(w.emitted('delete:item')).toBeUndefined();
+      expect(w.find('[data-testid="item-action-copy"]').exists()).toBe(false);
+      expect(w.find('[data-testid="item-action-delete"]').exists()).toBe(false);
+      await w.get('[data-testid="item-pending-toggle"]').trigger('click');
+      expect(w.emitted('update:item')).toEqual([
+        [expect.objectContaining({ isPending: true, isPacked: false }), item],
+      ]);
+    } finally {
+      w.unmount();
+    }
+  });
 });

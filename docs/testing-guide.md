@@ -14,13 +14,13 @@ Applies to this project's stack: Vue 3 + Vite + Vitest + @vue/test-utils + Playw
 
 | Metric             | Value  |
 | ------------------ | ------ |
-| Total tests        | 1113   |
-| Unit tests         | 460    |
-| Component tests    | 390    |
+| Total tests        | 1154   |
+| Unit tests         | 488    |
+| Component tests    | 403    |
 | E2E tests          | 263    |
-| Line coverage      | 87.62% |
-| Statement coverage | 84.77% |
-| Branch coverage    | 75.35% |
+| Line coverage      | 86.64% |
+| Statement coverage | 83.52% |
+| Branch coverage    | 75.47% |
 | Pass rate          | 100%   |
 
 Coverage comes from the Vitest execution report. Test totals include Vitest and the standard Playwright suite.
@@ -31,19 +31,19 @@ Coverage comes from the Vitest execution report. Test totals include Vitest and 
 
 | Layer     | Tool                           | Tests | Purpose                                            |
 | --------- | ------------------------------ | ----- | -------------------------------------------------- |
-| Unit      | Vitest                         | 460   | Pure logic in models, services, composables, utils |
-| Component | Vitest + @vue/test-utils       | 390   | Vue component rendering, events, state             |
+| Unit      | Vitest                         | 488   | Pure logic in models, services, composables, utils |
+| Component | Vitest + @vue/test-utils       | 403   | Vue component rendering, events, state             |
 | E2E       | Playwright + Chromium / WebKit | 263   | Full user flows in browser engines                 |
 
 ### Platform Verification Matrix
 
 | Where                   | Unit / Component                                      | E2E                                                                                                   | How                                                                                                                   |
 | ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Local macOS             | All 460 Unit and 390 Component tests can run locally. | All 263 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
-| Local Linux container   | All 460 Unit and 390 Component tests.                 | All 263 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
+| Local macOS             | All 488 Unit and 403 Component tests can run locally. | All 263 browser executions can run, or select focused tests.                                          | `npm run verify:feature` runs the full feature gate on the Mac; use Vitest or Playwright commands for focused checks. |
+| Local Linux container   | All 488 Unit and 403 Component tests.                 | All 263 browser executions.                                                                           | `sh scripts/ci-container.sh full` runs the feature gate and separate Node container/report contract tests in Docker.  |
 | GitHub Linux CI         | Node container/report contract tests.                 | Six shared Chromium core smoke cases.                                                                 | `sh scripts/ci-container.sh smoke` runs in Docker on each PR.                                                         |
-| GitHub Windows runner   | All 460 Unit and 390 Component tests.                 | All 263 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
-| GitHub macOS runner     | All 460 Unit and 390 Component tests.                 | All 263 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
+| GitHub Windows runner   | All 488 Unit and 403 Component tests.                 | All 263 browser executions.                                                                           | The Windows 2025 job runs `npm run verify:feature` on each PR.                                                        |
+| GitHub macOS runner     | All 488 Unit and 403 Component tests.                 | All 263 browser executions.                                                                           | The macOS job runs `npm run verify:feature` on each PR.                                                               |
 | Android and iOS devices | Not applicable.                                       | No tests on mobile devices; Chromium and WebKit emulate mobile viewports and some touch interactions. | Browser emulation does not provide a mobile operating system.                                                         |
 
 The PR checks `macos-full` and `windows-full` run the full gates; `linux-smoke` runs the six shared core cases. Each full gate uploads available test reports, failure attachments, checkout metadata and Playwright browser versions in its own artifact. Linux smoke does not include the edit-while-dragging regression; use the focused or full container command below to check that scenario on Linux. A separate failure-artifact probe runs when workflows, Docker, test scripts, dependency manifests, patches or Playwright configuration change. Its path filters are maintained in `.github/workflows/failure-artifact-probe.yml`; the workflow can also be run manually after it exists on the default branch. The probe checks a controlled failure and attachment upload, not product behavior. When renaming platform checks, verify the new checks run and update GitHub required status checks; do not make the path-filtered probe globally required.
@@ -98,7 +98,7 @@ tests/
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 460 tests
+├── unit-tests/                          # 488 tests
 │   ├── useTheme.test.js                  # 4 tests
 │   ├── data/                            # 19  tests
 │   │   └── recommendedLists.test.js        # 19  tests
@@ -107,13 +107,16 @@ tests/
 │   │   ├── Category.test.js             #  9  tests
 │   │   ├── Checklist.test.js            # 11  tests
 │   │   └── Template.test.js             #  3  tests
-│   ├── services/                        # 184 tests
+│   ├── services/                        # 212 tests
 │   │   ├── localStorageService.test.js  # 87  tests
 │   │   ├── templateService.test.js      # 15  tests
 │   │   ├── storageTransaction.test.js  # 27  tests
 │   │   ├── recommendedListService.test.js  # 4 tests
 │   │   ├── serviceEvents.test.js       # 4 tests
-│   │   └── authService.test.js         # 47 tests
+│   │   ├── authService.test.js         # 47 tests
+│   │   ├── accountChecklistRepository.test.js # 14 tests
+│   │   ├── accountRecovery.test.js     # 6 tests
+│   │   └── accountSession.test.js      # 8 tests
 │   ├── composables/                     # 107  tests
 │   │   ├── useUndoHistory.test.js       # 6   tests
 │   │   ├── usePackingLists.test.js      # 73  tests
@@ -137,12 +140,12 @@ tests/
 │       ├── cssVars.test.js              #  6  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
-├── component-tests/                     # 390 tests
+├── component-tests/                     # 403 tests
 │   ├── App.test.js                      # 83  tests
 │   ├── PackingCompletionOverlay.test.js # 10  tests
 │   ├── AppIcon.test.js                  #  4  tests
 │   ├── Checklist.test.js                # 46  tests
-│   ├── Item.test.js                     # 37  tests
+│   ├── Item.test.js                     # 38  tests
 │   ├── Sidebar.test.js                  # 37  tests
 │   ├── typedDraggable.test.js           #  7  tests
 │   ├── Category.test.js                 # 32  tests
@@ -155,7 +158,9 @@ tests/
 │   ├── NewChecklistDialog.test.js       # 12  tests
 │   ├── TemplateEditor.test.js           # 16  tests
 │   ├── SaveTemplateDialog.test.js       # 10 tests
-│   ├── AccountDialog.test.js            # 38 tests
+│   ├── AccountDialog.test.js            # 39 tests
+│   ├── AccountDetails.test.js           # 8 tests
+│   ├── AccountRecovery.test.js          # 3 tests
 │   ├── AccountAvatar.test.js            # 3 tests
 │   └── AppDialog.test.js                # 6 tests
 │
@@ -211,19 +216,19 @@ Validation: Local `npm run test:inventory` executes Vitest and Playwright, then 
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
 | scripts/     | 83.97%     | 74.47% | 83.39% |
-| source/      | 72.29%     | 63.89% | 77.93% |
-| components/  | 82.72%     | 75%    | 85.71% |
-| composables/ | 88.32%     | 77.62% | 91.95% |
+| source/      | 71.93%     | 63.29% | 77.47% |
+| components/  | 83.95%     | 77.14% | 86.96% |
+| composables/ | 87.61%     | 75.49% | 91.33% |
 | i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
-| services/    | 95.04%     | 85.22% | 95.53% |
-| utils/       | 96.96%     | 87.4%  | 96.62% |
+| services/    | 84.49%     | 79.14% | 87.08% |
+| utils/       | 96.96%     | 91.85% | 96.62% |
 
 ### By Component
 
 | Component                    | Statements | Lines  | Tests |
 | ---------------------------- | ---------- | ------ | ----- |
-| App.vue                      | 72.29%     | 77.93% | 83    |
+| App.vue                      | 71.93%     | 77.47% | 83    |
 | AppIcon.vue                  | 100%       | 100%   | 4     |
 | AddCategoryButton.vue        | 100%       | 100%   | 2     |
 | AddItemButton.vue            | 100%       | 100%   | 8     |
@@ -232,16 +237,18 @@ Validation: Local `npm run test:inventory` executes Vitest and Playwright, then 
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
 | Sidebar.vue                  | 82.69%     | 84.21% | 37    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
-| Category.vue                 | 80%        | 83.48% | 32    |
-| Checklist.vue                | 71.35%     | 75.75% | 46    |
-| Item.vue                     | 88.65%     | 92.49% | 37    |
+| Category.vue                 | 81.57%     | 84.81% | 32    |
+| Checklist.vue                | 73.5%      | 77.74% | 46    |
+| Item.vue                     | 91.08%     | 94.77% | 38    |
 | NewChecklistDialog.vue       | 95%        | 95.94% | 12    |
 | PackingCompletionOverlay.vue | 97.14%     | 100%   | 10    |
 | SaveTemplateDialog.vue       | 92.72%     | 93.87% | 10    |
 | TemplateEditor.vue           | 93.68%     | 95%    | 16    |
-| AccountDialog.vue            | 91.28%     | 95.71% | 41    |
+| AccountDialog.vue            | 84.71%     | 89.65% | 39    |
 | AccountAvatar.vue            | 100%       | 100%   | 3     |
 | AppDialog.vue                | 100%       | 100%   | 6     |
+| AccountDetails.vue           | 88.35%     | 92.67% | 8     |
+| AccountRecovery.vue          | 93.84%     | 96.22% | 3     |
 
 ### Coverage Metrics Explained
 
@@ -300,11 +307,12 @@ This command starts Auth at `127.0.0.1:9099` and Firestore at `127.0.0.1:8080` w
 
 Report Firebase Rules and dedicated browser runs separately. The totals above cover the standard Vitest and Playwright suites.
 
-- `tests/firebase-tests/accountChecklist.rules.test.js`: Owner get, list, create and name updates succeed. Other accounts, guests, invalid root writes and retired paths are denied.
+- `tests/firebase-tests/accountChecklist.rules.test.js`: Owner get, list, create and name updates succeed. Other accounts, guests, invalid root writes and retired paths are denied. Check dates, category and item access, parent references, quantity 1–999, status and untouched fields. Reject changes to order or category membership and deletion.
 - `tests/firebase-tests/accountFieldConcurrency.test.js`: Isolated X1 SDK case with two offline clients, ordered acknowledgements, a same-field conflict and a move concurrent with a quantity edit on one document.
 - `tests/firebase-tests/providerLink.auth.test.js`: explicitly bound Auth Emulator SDK checks that the same Gmail keeps its UID for Google → Email link and the reverse sequence; uses fabricated tokens and sends no real mail, so real-provider configuration still requires acceptance.
 - `tests/firebase-tests/account-flow.spec.js`: Chromium and Playwright WebKit cover Email link, restored sessions, independent browser sign-in and logout, guest preservation, Chinese dialog keyboard and focus, and the bottom Sidebar account entry. Playwright WebKit does not substitute for native Safari or physical-device testing.
-- `tests/firebase-tests/account-checklists.spec.js`: Guest → A → reload the same ID → B → guest, scoped storage, initial reader wait and retry, pending or rejected writes, and a private draft across a sibling-tab account change. `tests/firebase-tests/account-production.spec.js` checks that production remains guest-only with all Firebase flags set.
+- `tests/firebase-tests/account-checklists.spec.js`: Guest → A → reload the same ID → B → guest, scoped storage, initial reader wait and retry, pending or rejected writes, and a private draft across a sibling-tab account change. `tests/firebase-tests/account-production.spec.js` checks that production remains guest-only with all Firebase flags set. Compare guest and account views with matching data on desktop and at 390px, including shared inline editing and touch controls.
+- In Chromium, verify dates and category edits on the emulator, then block only Firestore. Check the incomplete-data notice, offline additions, pending SDK metadata, blocked sign-out in a second tab and edits across reload. Reconnect and compare server values and category references before discarding unconfirmed records. Reload to check for duplicates and unchanged guest data. Auth remains available. This does not establish offline cold start, browser process recovery or deployed Rules behavior.
 - `tests/component-tests/AppDialog.test.js`: real Reka primitives cover the portal, accessible naming, initial focus, Tab/Escape, focus return, keyboard viewport, and body-style restoration after repeated open/close; browser cases additionally check mobile-drawer scroll ownership, Google artwork, sidebar alignment, and English/Traditional Chinese/Portuguese narrow and short layouts.
 - The browser suite fails on page errors, `window.error`, and unhandled promise rejections.
 - Account feedback includes the current identity and a preview or local storage notice. Verify observer-driven restoring/signed-out/signed-in/unavailable Sidebar labels, including identity/avatar and accessible state without a check badge or repeated signed-in line, plus ready/sending/sent email feedback, failure recovery, a disabled sent main action, explicit resend, and address-change state/focus reset without clearing the accepted pending-email cache. A failed resend must preserve the prior accepted recipient/sent state and remain retryable; do not treat sent as signed in.
@@ -383,7 +391,7 @@ This project uses three layers to balance speed and reliability.
 
 ## 8. Complete Test Inventory
 
-### 8.1 Unit Tests (460 tests)
+### 8.1 Unit Tests (488 tests)
 
 #### 8.1.1 Models (40 tests)
 
@@ -447,7 +455,7 @@ This project uses three layers to balance speed and reliability.
 | 2   | trims its name and round-trips snapshot content  | Serialization        |
 | 3   | rejects a non-string or too-long name            | Name validation      |
 
-#### 8.1.2 Services (133 tests)
+#### 8.1.2 Services (212 tests)
 
 ##### 8.1.2.1 localStorageService.test.js (87 tests)
 
@@ -609,6 +617,40 @@ Scoped events, observer failures and persistence receipts.
 ##### 8.1.2.6 authService.test.js (47 tests)
 
 Firebase configuration, SDK initialization, Email link callbacks and auth races.
+
+##### 8.1.2.7 accountChecklistRepository.test.js (14 tests)
+
+| #    | Test case                                                                                   |
+| ---- | ------------------------------------------------------------------------------------------- |
+| 1–3  | Map packed, pending and unpacked to mutually exclusive states                               |
+| 4–11 | Reject malformed quantities, status, category references, legacy flags and deletion markers |
+| 12   | Send only edited fields and reject unsafe targets or mixed updates                          |
+| 13   | Validate dates and omit the unchanged list name                                             |
+| 14   | Combine repeated quantity edits only for the same target and field                          |
+
+##### 8.1.2.8 accountRecovery.test.js (6 tests)
+
+| #   | Test case                                                                      |
+| --- | ------------------------------------------------------------------------------ |
+| 1   | Block dispatch if the IndexedDB transaction aborts after request success       |
+| 2   | Ignore stale acknowledgements and retain rejected input and independent fields |
+| 3   | Retain independent dates through an older acknowledgement                      |
+| 4   | Reject a stale correction after partial replacement                            |
+| 5   | Keep the latest quantity and label across tabs and reload                      |
+| 6   | Preserve later edits when retrying creation                                    |
+
+##### 8.1.2.9 accountSession.test.js (8 tests)
+
+| #   | Test case                                                                       |
+| --- | ------------------------------------------------------------------------------- |
+| 1   | Quarantine an unmarked cache before starting Firestore                          |
+| 2   | Keep old session handles invalid when the same UID returns                      |
+| 3   | Block link redemption and sign-out while another tab has unresolved input       |
+| 4   | Recheck drafts after termination and restore the original owner on interruption |
+| 5   | Return to guest mode if link redemption fails after sign-out                    |
+| 6   | Require advance reservation and open the Google popup within the user gesture   |
+| 7   | Block unconfirmed login during quarantine                                       |
+| 8   | Block stale identities after logout and recover interrupted sign-in explicitly  |
 
 #### 8.1.3 Composables (110 tests)
 
@@ -942,7 +984,7 @@ Source replacement, teardown, stale async results, account reader retry, UID-pri
 | 3   | retains session selection if storage writes fail                         |
 | 4   | reads the latest preference on storage events and does not write it back |
 
-### 8.2 Component Tests (390 tests)
+### 8.2 Component Tests (403 tests)
 
 #### 8.2.1 App.test.js (83 tests)
 
@@ -1082,7 +1124,7 @@ Source replacement, teardown, stale async results, account reader retry, UID-pri
 | 4   | should show quantity badge when quantity is greater than 1                    | Quantity display             |
 | 5   | should emit "update:item" with isPending=false when completion button clicked | Clear pending                |
 
-#### 8.2.7 Item.test.js (37 tests)
+#### 8.2.7 Item.test.js (38 tests)
 
 | #   | Test                                                                                  |
 | --- | ------------------------------------------------------------------------------------- |
@@ -1123,6 +1165,7 @@ Source replacement, teardown, stale async results, account reader retry, UID-pri
 | 35  | waits for the name save before an inline action and retains a failed draft            |
 | 36  | preserves a failed name draft when another edit entry is activated                    |
 | 37  | keeps the quantity-one delete action in the expanded touch region                     |
+| 38  | Account touch controls allow shopping and prevent deletion or copying                 |
 
 #### 8.2.8 OverflowMenu.test.js (24 tests)
 
@@ -1372,9 +1415,9 @@ Source replacement, teardown, stale async results, account reader retry, UID-pri
 | 6   | preserves vuedraggable add/remove semantics for touchend                      | Completed touch cross-list add/remove                         |
 | 7   | preserves vuedraggable add/remove semantics for drop                          | Completed mouse cross-list add/remove                         |
 
-#### 8.2.18 AccountDialog.test.js (38 tests)
+#### 8.2.18 AccountDialog.test.js (39 tests)
 
-Account state, Email link behavior, feedback, focus and account-switch consent.
+Account state, Email link behavior, feedback, focus and account-switch consent. Quarantined callbacks require explicit confirmation without exposing a remembered address.
 
 #### 8.2.19 AccountAvatar.test.js (3 tests)
 
@@ -1383,6 +1426,23 @@ Image rendering, failure fallback and identity changes.
 #### 8.2.20 AppDialog.test.js (6 tests)
 
 Shared dialog focus, dismissal and interaction boundaries.
+
+#### 8.2.21 AccountDetails.test.js (8 tests)
+
+| #   | Test case                                                                             |
+| --- | ------------------------------------------------------------------------------------- |
+| 1   | Edit known records and add under known parents without treating partial data as empty |
+| 2   | Apply rapid steps and toggles to the latest input before snapshots catch up           |
+| 3   | Retain rows and input over the limit while allowing additions elsewhere               |
+| 4   | Isolate input after local save failure and ignore stale callbacks                     |
+| 5   | Keep drafts readable while the parent is missing                                      |
+| 6   | Preserve newer input when a previous dispatch completes                               |
+| 7   | Validate a date edit against the latest date from another tab                         |
+| 8   | Retry checklist details and ignore retired reader callbacks                           |
+
+#### 8.2.22 AccountRecovery.test.js (3)
+
+Identify items and keep corrections bound to their original tokens across refreshed results. Isolate corrections and recover them when a receipt disappears. Retain an invalid correction and check the current date range before retrying.
 
 ### 8.3 E2E Tests (263 tests)
 

@@ -51,14 +51,32 @@ official Google artwork, development-only account content.
       {{ $t(`account.${message}`) }}
     </p>
     <p
-      v-if="sessionChangeBlocked"
+      v-if="quarantined || handoffBlocked"
+      class="mb-4 text-sm text-danger-text"
+      role="alert"
+      data-testid="account-handoff-blocked"
+    >
+      {{ $t('account.handoffBlocked') }}
+    </p>
+    <button
+      v-if="handoffBlocked && user && emailLink && !offerCurrentAccount && !restoring"
+      type="button"
+      class="touch-target mb-4 w-full rounded-lg border border-border-color-light px-4 py-2 text-sm text-primary"
+      :disabled="busy"
+      data-testid="account-continue-current"
+      @click="continueCurrentAccount"
+    >
+      {{ $t('account.continueCurrent') }}
+    </button>
+    <p
+      v-if="sessionChangeBlocked && !quarantined && !handoffBlocked"
       class="mb-4 text-sm text-secondary"
       role="status"
     >
       {{ $t('account.checklistsFinishEdit') }}
     </p>
     <div
-      v-if="user && !emailLink"
+      v-if="!restoring && user && !emailLink"
       class="space-y-6"
     >
       <div class="space-y-4">
@@ -136,7 +154,7 @@ official Google artwork, development-only account content.
         <button
           type="button"
           class="touch-target flex min-h-11 w-full items-center justify-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-interactive-focus disabled:opacity-50"
-          :disabled="busy"
+          :disabled="busy || !popupReady"
           data-account-google
           data-testid="account-google"
           @click="googleSignIn"
@@ -222,10 +240,12 @@ official Google artwork, development-only account content.
           data-testid="account-switch-warning"
         >
           {{
-            $t('account.switchWarning', {
-              current: user?.email || user?.displayName || user?.uid,
-              next: confirmationEmail,
-            })
+            quarantined
+              ? $t('account.confirmReturn')
+              : $t('account.switchWarning', {
+                  current: user?.email || user?.displayName || user?.uid,
+                  next: confirmationEmail,
+                })
           }}
         </p>
         <button
@@ -338,6 +358,10 @@ const offerCurrentAccount = computed(() =>
 const confirmationEmail = ref('');
 const restoring = ref(true);
 const ready = ref(false);
+const quarantined = ref(false);
+const handoffBlocked = ref(false);
+const popupReady = ref(!props.accountChecklistPreview);
+const sessionBlocked = computed(() => props.sessionChangeBlocked && !quarantined.value);
 const busy = ref(false);
 const automaticSigningIn = ref(false);
 const sendingEmail = ref(false);
@@ -363,6 +387,37 @@ watch(
   { flush: 'sync' }
 );
 
+watch(
+  () => props.sessionChangeBlocked,
+  (dirty) => {
+    if (props.accountChecklistPreview) service?.setAccountDraft(Boolean(dirty));
+  },
+  { flush: 'sync' }
+);
+watch(
+  () =>
+    props.accountChecklistPreview &&
+    ready.value &&
+    props.visible &&
+    !quarantined.value &&
+    !user.value &&
+    !emailLink.value &&
+    !sentEmail.value &&
+    !busy.value,
+  (eligible, _, onCleanup) => {
+    if (!eligible) return;
+    const release = service!.reservePopup((value) => {
+      popupReady.value = value;
+    });
+    onCleanup(() => {
+      release();
+      popupReady.value = false;
+    });
+  }
+);
+const blocked = (cause: unknown) =>
+  (cause as { code?: string })?.code === 'account/handoff-blocked';
+
 const discardCallback = () => {
   service?.discardEmailLink();
   emailLink.value = false;
@@ -373,6 +428,7 @@ const discardCallback = () => {
 };
 const closeDialog = () => {
   dismissedAttempt = true;
+  handoffBlocked.value = false;
   // Firebase's pending SDK operation is not cancellable. Dismiss its UI only;
   // preserve the callback until it settles, and do not reopen on a late error.
   if (!busy.value && (emailLink.value || invalidCallback)) {
@@ -386,6 +442,7 @@ const closeDialog = () => {
 const continueCurrentAccount = () => {
   if (busy.value || !ready.value || !user.value) return;
   discardCallback();
+  handoffBlocked.value = false;
   error.value = '';
   message.value = '';
   // Return to the checklist using the existing dialog/drawer completion path;
@@ -416,13 +473,15 @@ const run = async (action: () => Promise<void>) => {
   if (busy.value || !ready.value) return;
   const version = epoch;
   invalidCallback = false;
+  handoffBlocked.value = false;
   busy.value = true;
   error.value = '';
   message.value = '';
   try {
     await action();
   } catch (cause) {
-    if (!disposed && epoch === version) error.value = errorKey(cause);
+    if (!disposed && blocked(cause)) handoffBlocked.value = true;
+    else if (!disposed && epoch === version) error.value = errorKey(cause);
   } finally {
     if (!disposed && epoch === version) {
       busy.value = false;
@@ -433,13 +492,14 @@ const run = async (action: () => Promise<void>) => {
 // Auth observers can run before the SDK sign-in promise resolves. Completion
 // belongs to this initiated attempt, not to observer epochs or restored sessions.
 const signIn = async (action: () => Promise<void>, automatic = false) => {
-  if (signInInProgress || busy.value || !ready.value || props.sessionChangeBlocked) return;
+  if (signInInProgress || busy.value || !ready.value || sessionBlocked.value) return;
   const startedIdentityVersion = identityVersion;
   const startedUid = observedUid;
   dismissedAttempt = false;
   invalidCallback = false;
   signInInProgress = true;
   automaticSigningIn.value = automatic;
+  handoffBlocked.value = false;
   busy.value = true;
   error.value = '';
   message.value = '';
@@ -450,6 +510,20 @@ const signIn = async (action: () => Promise<void>, automatic = false) => {
       emit('signed-in');
     }
   } catch (cause) {
+    if (!disposed && blocked(cause)) {
+      handoffBlocked.value = true;
+      if (!dismissedAttempt) emit('request-open');
+      return;
+    }
+    if (!disposed && props.accountChecklistPreview && !observedUid && emailLink.value) {
+      // The previous account may already be cleared when link redemption fails.
+      // Leave the guest session usable and the callback available for correction.
+      if (!dismissedAttempt) {
+        error.value = errorKey(cause);
+        emit('request-open');
+      }
+      return;
+    }
     if (!disposed && observedUid !== startedUid && emailLink.value) {
       // A different session won while this callback was in flight. Abandon only
       // the failed local callback, never the newer Firebase session.
@@ -468,7 +542,8 @@ const signIn = async (action: () => Promise<void>, automatic = false) => {
   }
 };
 const prepareSignIn = (action: () => Promise<void>, automatic = false) => {
-  if (props.sessionChangeBlocked) {
+  if (sessionBlocked.value) {
+    handoffBlocked.value = true;
     if (automatic) emit('request-open');
     return;
   }
@@ -476,10 +551,23 @@ const prepareSignIn = (action: () => Promise<void>, automatic = false) => {
   if (props.prepareSessionChange) props.prepareSessionChange(proceed);
   else proceed();
 };
-const googleSignIn = () => prepareSignIn(() => service!.signInWithGoogle());
+const googleSignIn = () => {
+  // Template navigation may defer its continuation until a separate save.
+  // In that case return to this button for a fresh gesture.
+  let clicking = true;
+  prepareSignIn(() => {
+    if (props.accountChecklistPreview && !clicking) {
+      throw Object.assign(new Error('Google sign-in requires a click'), {
+        code: 'auth/popup-blocked',
+      });
+    }
+    return service!.signInWithGoogle();
+  });
+  clicking = false;
+};
 const completeLink = (address: string, automatic = false) => {
   if (busy.value || !ready.value) return;
-  if (needsAccountSwitch(address)) {
+  if (quarantined.value || needsAccountSwitch(address)) {
     confirmationEmail.value = address;
     if (automatic) emit('request-open');
     return;
@@ -489,6 +577,7 @@ const completeLink = (address: string, automatic = false) => {
 const completeConfirmedLink = () => {
   const address = confirmationEmail.value;
   if (!address || address !== email.value.trim()) return;
+  if (quarantined.value) return prepareSignIn(() => service!.completeEmailLink(address, true));
   return prepareSignIn(() => service!.completeEmailLink(address));
 };
 const submitEmail = (event?: Event) => {
@@ -528,6 +617,7 @@ onMounted(() => {
   emit('session-state', 'restoring', '', '');
   try {
     service = getAuthService();
+    if (props.accountChecklistPreview) service.setAccountDraft(Boolean(props.sessionChangeBlocked));
     emailLink.value = service.isEmailLink();
     invalidCallback = service.isInvalidEmailLink();
     if (invalidCallback) {
@@ -541,21 +631,28 @@ onMounted(() => {
       if (!automaticEmail) emit('request-open');
     }
     unsubscribe = service.subscribe(
-      (value) => {
+      (value, locked = false) => {
+        const unchanged =
+          ready.value && observedUid === (value?.uid ?? null) && quarantined.value === locked;
+        quarantined.value = locked;
+        if (locked && !unchanged) emit('request-open');
         const nextUid = value?.uid || null;
         if (nextUid !== observedUid) {
           identityVersion++;
           linkExpanded.value = false;
         }
         observedUid = nextUid;
-        confirmationEmail.value = '';
         emit(
           'session-state',
-          value ? 'signed-in' : 'signed-out',
+          locked ? 'restoring' : value ? 'signed-in' : 'signed-out',
           value?.displayName || value?.email || '',
           photoForUser(value),
           ...(props.accountChecklistPreview && value ? ([value.uid] as const) : ([] as const))
         );
+        restoring.value = false;
+        if (props.accountChecklistPreview && unchanged) return;
+        confirmationEmail.value = '';
+        handoffBlocked.value = false;
         epoch++;
         user.value = value;
         email.value = '';
@@ -564,8 +661,12 @@ onMounted(() => {
         error.value = invalidCallback ? 'invalidLink' : '';
         message.value = '';
         if (!signInInProgress) busy.value = false;
-        restoring.value = false;
         ready.value = true;
+        if (locked && emailLink.value) {
+          // A saved address is neither proof of ownership nor consent to change shared Auth.
+          automaticEmail = null;
+          callbackNeedsEmail.value = true;
+        }
         if (automaticEmail) {
           const address = automaticEmail;
           automaticEmail = null;
@@ -581,6 +682,10 @@ onMounted(() => {
         error.value = 'unavailable';
         emit('session-state', 'unavailable', '', '');
         if (emailLink.value) emit('request-open');
+      },
+      () => {
+        restoring.value = true;
+        emit('session-state', 'restoring', '', '');
       }
     );
   } catch {
@@ -593,6 +698,7 @@ onUnmounted(() => {
   disposed = true;
   epoch++;
   unsubscribe?.();
+  if (props.accountChecklistPreview) service?.setAccountDraft(false);
 });
 </script>
 

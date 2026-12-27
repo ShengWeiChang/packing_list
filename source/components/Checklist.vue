@@ -37,7 +37,7 @@ Created: 2025-09-19
               data-testid="checklist-name-input"
               class="w-full bg-transparent p-1 text-3xl font-bold text-primary focus:outline-none"
               style="box-shadow: inset 0 -2px 0 0 var(--interactive-focus)"
-              @input="reportNameInput"
+              @input="reportInput($event, 'name')"
               @keydown.enter="handleEnterKey"
               @keyup.escape="cancelEdit"
               @compositionstart="handleCompositionStart"
@@ -84,6 +84,7 @@ Created: 2025-09-19
                   type="date"
                   :aria-label="$t('checklist.startDate')"
                   class="w-36 rounded border border-border-color-medium bg-transparent p-1 text-base text-secondary focus:border-interactive-focus focus:outline-none sm:w-auto sm:px-2"
+                  @input="reportInput($event, 'startDate')"
                   @keydown.enter="handleEnterKey"
                   @keyup.escape="cancelEdit"
                 />
@@ -103,6 +104,7 @@ Created: 2025-09-19
                   :min="editedStartDate as string"
                   :aria-label="$t('checklist.endDate')"
                   class="w-36 rounded border border-border-color-medium bg-transparent p-1 text-base text-secondary focus:border-interactive-focus focus:outline-none sm:w-auto sm:px-2"
+                  @input="reportInput($event, 'endDate')"
                   @keydown.enter="handleEnterKey"
                   @keyup.escape="cancelEdit"
                 />
@@ -157,6 +159,7 @@ Created: 2025-09-19
             class="shrink-0"
           >
             <OverflowMenu
+              :edit-only="accountMode"
               :item-id="checklist.id"
               :force-visible="true"
               :use-group-hover="false"
@@ -193,7 +196,7 @@ Created: 2025-09-19
             />
           </button>
           <button
-            v-if="nameOnly && isEditing && !isSavingEdit && !accountNamePending"
+            v-if="(nameOnly || accountMode) && isEditing && !isSavingEdit && !accountNamePending"
             ref="cancelEditButton"
             type="button"
             class="touch-target rounded px-2 text-sm text-secondary focus-visible:ring-2 focus-visible:ring-interactive-focus"
@@ -223,7 +226,7 @@ Created: 2025-09-19
 
       <!-- Progress bar -->
       <ProgressBar
-        v-if="!nameOnly"
+        v-if="!nameOnly && !partial"
         class="px-1"
         :total="items.length"
         :completed="items.filter((item) => item.isPacked).length"
@@ -238,7 +241,7 @@ Created: 2025-09-19
       <PendingItemsCategory
         :items="pendingItemsForDisplay"
         :touch-controls="touchControls"
-        @update:item="$emit('update:item', $event)"
+        @update:item="markBought"
       />
     </div>
 
@@ -248,6 +251,7 @@ Created: 2025-09-19
         ref="categoryDraggable"
         v-model="draggableCategories"
         item-key="id"
+        :disabled="accountMode"
         :delay="200"
         filter="button, input, label, a, [contenteditable], [data-testid=category-items-draggable]"
         :prevent-on-filter="false"
@@ -274,6 +278,8 @@ Created: 2025-09-19
               :key="category.id"
               :data-category-id="category.id"
               :category="category"
+              :partial="partial"
+              :item-limit-reached="fullCategoryIds.includes(category.id)"
               :touch-controls="touchControls"
               :item-drag-active="isDraggingItem"
               :open-item-actions-id="openItemActionsId"
@@ -283,7 +289,7 @@ Created: 2025-09-19
               :drag-preview-reset="dragPreviewReset"
               :suppress-drag-hover="suppressDragHover"
               :show-unpacked-only="showUnpackedOnly"
-              :newly-created-item-id="newlyCreatedItemId"
+              :newly-created-item-id="newItemsByCategory?.[category.id] ?? newlyCreatedItemId"
               :newly-created-category-id="newlyCreatedCategoryId"
               :save-category-edit="saveCategoryEdit"
               :save-item-edit="saveItemEdit"
@@ -292,6 +298,9 @@ Created: 2025-09-19
               :set-category-packed-action="setCategoryPackedAction"
               :wait-for-category-moves="waitForCategoryMoves"
               :update-item-action="updateItemAction"
+              :account-mode="accountMode"
+              :draft-input="draftInput"
+              :read-draft="readDraft"
               :retain-draft="retainDraft"
               :edit-cancelled="editCancelled"
               :edit-started="editStarted"
@@ -315,7 +324,10 @@ Created: 2025-09-19
       </draggable>
 
       <div class="category-item">
-        <AddCategoryButton @click="$emit('create:category')" />
+        <AddCategoryButton
+          :disabled="categoryLimitReached"
+          @click="$emit('create:category')"
+        />
       </div>
     </div>
   </div>
@@ -350,9 +362,11 @@ import AppIcon from './AppIcon.vue';
 import Category from './Category.vue';
 import type {
   CategoryPackedChange,
+  DraftInput,
   DragStart,
   EditCancelled,
   ItemMove,
+  ReadDraft,
   RetainDraft,
   SaveCategoryEdit,
   SaveChecklistEdit,
@@ -381,6 +395,13 @@ const { animationDuration } = useMasonryMotion(categoryDraggable, () => isDraggi
 
 // Props validation
 const props = defineProps({
+  accountMode: Boolean,
+  draftInput: { type: Function as PropType<DraftInput>, default: undefined },
+  readDraft: { type: Function as PropType<ReadDraft>, default: undefined },
+  partial: Boolean,
+  categoryLimitReached: Boolean,
+  newItemsByCategory: { type: Object as PropType<Record<string, string>>, default: undefined },
+  fullCategoryIds: { type: Array as PropType<readonly string[]>, default: () => [] },
   nameOnly: Boolean,
   accountNameDraft: { type: String as PropType<string | undefined>, default: undefined },
   accountNamePending: Boolean,
@@ -476,6 +497,17 @@ const emit = defineEmits<{
 
 const showUnpackedOnly = ref(false);
 const { touchControls } = useTouchLayout();
+/** Forward the current pending row as the account patch baseline. */
+function markBought(item: ItemDTO) {
+  if (props.accountMode)
+    emit(
+      'update:item',
+      item,
+      props.items.find((row) => row.id === item.id)
+    );
+  else emit('update:item', item);
+}
+
 const checklistRoot = ref<HTMLElement | null>(null);
 const openItemActionsId = ref<string | null>(null);
 const dragBaselineItems = ref<Readonly<ItemDTO>[] | null>(null);
@@ -834,9 +866,14 @@ async function startEdit() {
   props.editStarted?.('checklist', props.checklist.id);
   editSaveFailed.value = false;
   editBaseline = { ...props.checklist };
-  editedName.value = props.accountNameDraft ?? props.checklist.name;
-  editedStartDate.value = props.checklist.startDate;
-  editedEndDate.value = props.checklist.endDate;
+  editedName.value =
+    props.accountNameDraft ??
+    props.readDraft?.('checklist', props.checklist.id, 'name') ??
+    props.checklist.name;
+  editedStartDate.value =
+    props.readDraft?.('checklist', props.checklist.id, 'startDate') ?? props.checklist.startDate;
+  editedEndDate.value =
+    props.readDraft?.('checklist', props.checklist.id, 'endDate') ?? props.checklist.endDate;
 
   await nextTick();
   cleanupEditingFocus = focusEditingInput(nameInput.value);
@@ -856,7 +893,9 @@ async function saveEdit() {
   if (hasNameChanged || hasStartDateChanged || hasEndDateChanged) {
     const updatedChecklist = {
       ...editBaseline,
-      name: editedName.value.trim() || t('checklist.untitled'),
+      name: props.accountMode
+        ? editedName.value.trim()
+        : editedName.value.trim() || t('checklist.untitled'),
       startDate: editedStartDate.value,
       endDate: editedEndDate.value,
     };
@@ -891,7 +930,8 @@ async function saveEdit() {
   if (editSaveFailed.value) {
     editSaveFailed.value = false;
   }
-  props.editCancelled?.('checklist', props.checklist.id);
+  if (!props.accountMode || !(hasNameChanged || hasStartDateChanged || hasEndDateChanged))
+    props.editCancelled?.('checklist', props.checklist.id);
   isEditing.value = false;
 }
 
@@ -904,7 +944,7 @@ function cancelEdit() {
   editSaveFailed.value = false;
   props.editCancelled?.('checklist', props.checklist.id);
   isEditing.value = false;
-  if (props.nameOnly) void nextTick(() => nameHeading.value?.focus());
+  if (props.nameOnly || props.accountMode) void nextTick(() => nameHeading.value?.focus());
   editedName.value = props.checklist.name;
   editedStartDate.value = props.checklist.startDate;
   editedEndDate.value = props.checklist.endDate;
@@ -1047,6 +1087,7 @@ watch(editedStartDate, (newStartDate) => {
   if (!editedEndDate.value || (editedEndDate.value as string) < (newStartDate as string)) {
     isAdjustingDates.value = true;
     editedEndDate.value = newStartDate;
+    props.draftInput?.('checklist', props.checklist.id, 'endDate', String(newStartDate));
     nextTick(() => {
       isAdjustingDates.value = false;
     });
@@ -1063,6 +1104,7 @@ watch(editedEndDate, (newEndDate) => {
   if ((newEndDate as string) < (editedStartDate.value as string)) {
     isAdjustingDates.value = true;
     editedEndDate.value = editedStartDate.value;
+    props.draftInput?.('checklist', props.checklist.id, 'endDate', String(editedStartDate.value));
     nextTick(() => {
       isAdjustingDates.value = false;
     });
@@ -1070,20 +1112,34 @@ watch(editedEndDate, (newEndDate) => {
 });
 
 /** Persist the current input in the account scope before any asynchronous save. */
-function reportNameInput(event: Event) {
-  if (props.nameOnly && event.target instanceof HTMLInputElement) {
+function reportInput(event: Event, field: 'name' | 'startDate' | 'endDate') {
+  if (event.target instanceof HTMLInputElement)
+    props.draftInput?.('checklist', props.checklist.id, field, event.target.value);
+  if (field === 'name' && props.nameOnly && event.target instanceof HTMLInputElement) {
     emit('name-input', props.checklist.id, event.target.value);
   }
 }
 
 onMounted(() => {
-  if (props.accountNameDraft !== undefined) void startEdit();
+  if (
+    props.accountNameDraft !== undefined ||
+    (['name', 'startDate', 'endDate'] as const).some(
+      (field) => props.readDraft?.('checklist', props.checklist.id, field) !== undefined
+    )
+  )
+    void startEdit();
 });
 
 watch(
   () => props.accountNamePending,
   (pending, wasPending) => {
-    if (!pending && wasPending && !isSavingEdit.value && props.accountNameDraft === undefined) {
+    if (
+      props.nameOnly &&
+      !pending &&
+      wasPending &&
+      !isSavingEdit.value &&
+      props.accountNameDraft === undefined
+    ) {
       cancelEdit();
     }
   }
@@ -1092,7 +1148,7 @@ watch(
 onBeforeUnmount(() => {
   editorMounted = false;
   cleanupDragPreview?.();
-  if (props.nameOnly) return;
+  if (props.nameOnly || props.accountMode) return;
   if (
     isEditing.value &&
     editBaseline &&

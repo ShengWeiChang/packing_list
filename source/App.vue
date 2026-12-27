@@ -86,7 +86,9 @@ Created: 2025-09-19
             :selected-template-id="guestMode ? templateEditing?.id || null : null"
             :account-mode="!guestMode"
             :create-disabled="accountCreateDisabled"
-            :selection-disabled="!guestMode && Boolean(accountEdit || accountAwaitingCreatedId)"
+            :selection-disabled="
+              !guestMode && Boolean(accountEdit || accountAwaitingCreatedId || detailDraft)
+            "
             :can-undo="canUndoPackingChange"
             :can-redo="canRedoPackingChange"
             :history-blocked="historyBlocked"
@@ -180,7 +182,9 @@ Created: 2025-09-19
         :selected-template-id="guestMode ? templateEditing?.id || null : null"
         :account-mode="!guestMode"
         :create-disabled="accountCreateDisabled"
-        :selection-disabled="!guestMode && Boolean(accountEdit || accountAwaitingCreatedId)"
+        :selection-disabled="
+          !guestMode && Boolean(accountEdit || accountAwaitingCreatedId || detailDraft)
+        "
         :can-undo="canUndoPackingChange"
         :can-redo="canRedoPackingChange"
         :history-blocked="historyBlocked"
@@ -219,86 +223,6 @@ Created: 2025-09-19
       >
         {{ $t('storage.mainHeading') }}
       </h1>
-      <section
-        v-if="!guestMode"
-        class="mb-4 rounded-lg bg-bg-primary p-4 text-sm text-secondary"
-        data-testid="account-checklist-preview"
-      >
-        <p>{{ $t('account.checklistsPreview') }}</p>
-        <p
-          v-if="accountStatus === 'restoring' || accountReadState === 'loading'"
-          role="status"
-        >
-          {{ $t('account.checklistsLoading') }}
-        </p>
-        <p
-          v-else-if="accountReadState === 'waiting' || accountAwaitingCreatedId"
-          role="status"
-        >
-          {{ $t('account.checklistsWaiting') }}
-        </p>
-        <p
-          v-if="accountReadState === 'error'"
-          role="alert"
-        >
-          {{ $t('account.checklistsReadFailed') }}
-        </p>
-        <p
-          v-if="accountEdit?.state === 'pending'"
-          role="status"
-        >
-          {{ $t('account.checklistsSaving') }}
-        </p>
-        <p
-          v-else-if="accountEdit?.state === 'rejected'"
-          role="alert"
-        >
-          {{ $t('common.saveFailed') }}
-        </p>
-        <div v-if="accountRenameEditorUnavailable && accountEdit?.state !== 'pending'">
-          <p>{{ $t('storage.displacedDraft') }}</p>
-          <p
-            class="whitespace-pre-wrap break-words"
-            data-testid="account-retained-rename"
-          >
-            {{ accountEdit?.name }}
-          </p>
-          <button
-            type="button"
-            class="touch-target underline focus-visible:ring-2 focus-visible:ring-interactive-focus"
-            data-testid="account-discard-rename"
-            @click="discardAccountEdit"
-          >
-            {{ $t('account.discardRenameDraft') }}
-          </button>
-        </div>
-        <div
-          v-if="accountMode && (accountReadState !== 'ready' || accountAwaitingCreatedId)"
-          class="mt-2 flex flex-wrap gap-3"
-        >
-          <button
-            v-if="
-              accountReadState === 'waiting' ||
-              accountReadState === 'error' ||
-              accountAwaitingCreatedId
-            "
-            type="button"
-            class="touch-target underline focus-visible:ring-2 focus-visible:ring-interactive-focus"
-            data-testid="account-checklists-retry"
-            @click="retryAccountRead"
-          >
-            {{ $t('storage.retry') }}
-          </button>
-          <button
-            type="button"
-            class="touch-target underline focus-visible:ring-2 focus-visible:ring-interactive-focus"
-            data-testid="account-checklists-exit"
-            @click="openAccountDialog"
-          >
-            {{ $t('account.checklistsExit') }}
-          </button>
-        </div>
-      </section>
       <template v-if="guestMode">
         <section
           v-for="problem in storageProblems"
@@ -441,7 +365,12 @@ Created: 2025-09-19
         {{ $t('checklist.pleaseCreate') }}
       </div>
       <ChecklistComponent
-        v-if="accountMode && accountSelected && !accountRenameEditorUnavailable"
+        v-if="
+          accountMode &&
+          accountSelected &&
+          !accountRenameEditorUnavailable &&
+          !accountSource?.subscribeDetails
+        "
         :key="`${accountScopeVersion}:${accountSelected.id}`"
         :checklist="accountSelected"
         :categories="[]"
@@ -459,6 +388,7 @@ Created: 2025-09-19
       <div
         v-else-if="
           accountMode &&
+          accountComplete &&
           !accountSelected &&
           accountReadState === 'ready' &&
           !accountAwaitingCreatedId
@@ -468,7 +398,155 @@ Created: 2025-09-19
       >
         {{ $t('checklist.pleaseCreate') }}
       </div>
+      <AccountDetails
+        v-if="
+          accountMode &&
+          accountSelected &&
+          accountSource?.subscribeDetails &&
+          !accountRenameEditorUnavailable
+        "
+        :key="accountScopeVersion + ':' + accountSource.selectionKey + ':' + accountSelected.id"
+        :account-name-draft="accountEdit?.kind === 'rename' ? accountEdit.name : undefined"
+        :account-name-pending="accountEdit?.state === 'pending'"
+        :save-name="saveAccountChecklistName"
+        :source="accountSource"
+        :checklist="accountSelected"
+        :summary-incomplete="!accountComplete"
+        :storage-warning-visible="recoveryFailed"
+        notice-target="#account-notices"
+        @name-input="editAccountChecklistName"
+        @cancel-name="discardAccountEdit"
+      />
     </main>
+
+    <Teleport to="body">
+      <section
+        v-if="!guestMode"
+        v-show="!isDialogVisible && !isOverlayVisible"
+        id="account-notices"
+        :inert="isDialogVisible || isOverlayVisible || undefined"
+        class="fixed left-1/2 z-40 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto overscroll-contain rounded-lg text-sm text-secondary"
+        data-testid="account-checklist-preview"
+      >
+        <p
+          v-if="accountStatus === 'restoring' || accountReadState === 'loading'"
+          role="status"
+        >
+          {{ $t('account.checklistsLoading') }}
+        </p>
+        <p
+          v-else-if="accountReadState === 'waiting' || accountAwaitingCreatedId"
+          role="status"
+        >
+          {{ $t('account.checklistsWaiting') }}
+        </p>
+        <p
+          v-if="accountReadState === 'error'"
+          role="alert"
+        >
+          {{ $t('account.checklistsReadFailed') }}
+        </p>
+        <p
+          v-if="accountReadState === 'ready' && !accountComplete"
+          role="status"
+          data-testid="account-incomplete"
+        >
+          {{ $t('account.incomplete') }}
+        </p>
+        <p
+          v-if="recoveryFailed"
+          role="alert"
+        >
+          {{ $t('account.storageFailed') }}
+          <button
+            type="button"
+            class="touch-target underline"
+            @click="retryAccountRead"
+          >
+            {{ $t('storage.retry') }}
+          </button>
+        </p>
+        <AccountRecovery
+          v-else-if="accountSource?.subscribeRecovery"
+          :key="accountScopeVersion"
+          :source="accountSource"
+          :receipts="accountReceipts"
+          :rows="accountRows"
+          :confirmed="accountComplete"
+        />
+        <p
+          v-if="accountEdit?.state === 'rejected'"
+          role="alert"
+        >
+          {{ $t('common.saveFailed') }}
+        </p>
+        <div
+          v-for="entry in detached"
+          :key="entry.key"
+          data-testid="account-displaced-list"
+        >
+          <p>{{ $t('storage.displacedDraft') }}</p>
+          <p
+            v-for="(field, index) in entry.inputs"
+            :key="index"
+            class="whitespace-pre-wrap break-words"
+          >
+            {{ field.value }}
+          </p>
+          <button
+            class="touch-target underline"
+            type="button"
+            :disabled="entry.saving"
+            @click="retained.delete(entry.key)"
+          >
+            {{ $t('account.discardInput') }}
+          </button>
+        </div>
+        <div v-if="accountRenameEditorUnavailable && accountEdit?.state !== 'pending'">
+          <p>{{ $t('storage.displacedDraft') }}</p>
+          <p
+            class="whitespace-pre-wrap break-words"
+            data-testid="account-retained-rename"
+          >
+            {{ accountEdit?.name }}
+          </p>
+          <button
+            type="button"
+            class="touch-target underline focus-visible:ring-2 focus-visible:ring-interactive-focus"
+            data-testid="account-discard-rename"
+            @click="discardAccountEdit"
+          >
+            {{ $t('account.discardRenameDraft') }}
+          </button>
+        </div>
+        <div
+          v-if="accountMode && (accountReadState !== 'ready' || accountAwaitingCreatedId)"
+          class="mt-2 flex flex-wrap gap-3"
+        >
+          <button
+            v-if="
+              accountReadState === 'waiting' ||
+              accountReadState === 'error' ||
+              accountAwaitingCreatedId
+            "
+            type="button"
+            class="touch-target underline focus-visible:ring-2 focus-visible:ring-interactive-focus"
+            data-testid="account-checklists-retry"
+            @click="retryAccountRead"
+          >
+            {{ $t('storage.retry') }}
+          </button>
+          <button
+            type="button"
+            class="touch-target underline focus-visible:ring-2 focus-visible:ring-interactive-focus"
+            data-testid="account-checklists-exit"
+            @click="openAccountDialog"
+          >
+            {{ $t('account.checklistsExit') }}
+          </button>
+        </div>
+      </section>
+    </Teleport>
 
     <!-- New Checklist Dialog -->
     <Teleport to="body">
@@ -476,7 +554,7 @@ Created: 2025-09-19
         v-if="firebaseEnabled"
         :visible="showAccountDialog && !showUnsavedTemplateDialog"
         :account-checklist-preview="accountPreviewEnabled"
-        :session-change-blocked="Boolean(accountEdit)"
+        :session-change-blocked="accountBusy"
         :prepare-session-change="accountPreviewEnabled ? prepareAccountSessionChange : undefined"
         :return-focus="accountReturnFocus"
         @close="showAccountDialog = false"
@@ -621,6 +699,7 @@ import { useAccountChecklists } from './composables/useAccountChecklists';
 import { usePackingLists } from './composables/usePackingLists';
 import { useTemplates } from './composables/useTemplates';
 import type { CategoryDTO, ChecklistDTO, ItemDTO, TemplateDTO } from './models/contracts';
+import { displacedAccountDrafts, draftKey, retained } from './services/accountDrafts';
 import { RecommendedListService } from './services/recommendedListService';
 import type { ChecklistSourceOptions, SeedData } from './services/storageTypes';
 import { STORAGE_KEYS, VALIDATION } from './utils/constants';
@@ -646,6 +725,12 @@ const accountPreviewEnabled =
   import.meta.env.VITE_FIREBASE_USE_EMULATORS === 'true' &&
   import.meta.env.VITE_FIREBASE_ACCOUNT_PREVIEW === 'true' &&
   import.meta.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-');
+const AccountDetails = accountPreviewEnabled
+  ? defineAsyncComponent(() => import('./components/AccountDetails.vue'))
+  : null;
+const AccountRecovery = accountPreviewEnabled
+  ? defineAsyncComponent(() => import('./components/AccountRecovery.vue'))
+  : null;
 const AccountDialog = firebaseEnabled
   ? defineAsyncComponent(() => import('./components/AccountDialog.vue'))
   : null;
@@ -755,6 +840,11 @@ const accountUid = ref<string | null>(null);
 const accountScopeVersion = ref(0);
 const {
   rows: accountRows,
+  source: accountSource,
+  complete: accountComplete,
+  receipts: accountReceipts,
+  recoveryFailed,
+  hasEdits: hasAccountEdits,
   selectedId: accountSelectedId,
   selected: accountSelected,
   readState: accountReadState,
@@ -771,6 +861,28 @@ const {
   const { createAccountChecklistSource } = await import('./services/accountChecklistRepository');
   return createAccountChecklistSource(uid);
 });
+const detailDraft = computed(() =>
+  Boolean(
+    accountSource.value &&
+      accountSelected.value &&
+      retained.has(draftKey(accountSource.value.selectionKey, accountSelected.value.id))
+  )
+);
+const detached = computed(() =>
+  accountSource.value
+    ? displacedAccountDrafts(
+        accountSource.value.selectionKey,
+        accountRenameEditorUnavailable.value ? undefined : accountSelected.value?.id
+      )
+    : []
+);
+const accountBusy = computed(
+  () =>
+    hasAccountEdits.value ||
+    detailDraft.value ||
+    recoveryFailed.value ||
+    accountReceipts.value.length > 0
+);
 const accountMode = computed(() => accountUid.value !== null);
 const guestMode = computed(
   () => !accountPreviewEnabled || (!accountMode.value && accountStatus.value !== 'restoring')
@@ -783,7 +895,7 @@ const accountCreateDisabled = computed(
     !guestMode.value &&
     (!accountMode.value ||
       accountReadState.value !== 'ready' ||
-      Boolean(accountEdit.value || accountAwaitingCreatedId.value))
+      Boolean(accountEdit.value || accountAwaitingCreatedId.value || detailDraft.value))
 );
 const displayedSelection = computed(() =>
   guestMode.value
@@ -1696,7 +1808,7 @@ function buildSourceAwareChecklistName(source: ChecklistSelection['source'], sou
 
 /** Resolve a guest template draft before dispatching a local sign-in. */
 function prepareAccountSessionChange(proceed: () => void) {
-  if (accountEdit.value) return;
+  if (accountBusy.value && accountStatus.value !== 'restoring') return;
   if (guestMode.value && templateEditing.value) {
     void requestTemplateNavigation(proceed);
   } else {
@@ -1874,6 +1986,7 @@ function handleChecklistEdit(checklistId: string) {
 /** Navigate to a checklist only after the template draft is resolved. */
 function handleChecklistSelect(checklistId: string) {
   if (!guestMode.value) {
+    if (detailDraft.value) return;
     selectAccountChecklist(checklistId);
     if (!accountEdit.value && isOverlayVisible.value) isSidebarOpen.value = false;
     return;
@@ -2405,5 +2518,28 @@ watch(
 
 .backdrop {
   background-color: var(--overlay);
+}
+
+#account-notices {
+  pointer-events: none;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  max-height: min(45dvh, 24rem);
+}
+#account-notices:has(button, input) {
+  pointer-events: auto;
+}
+#account-notices:has(> :not([hidden], .sr-only)) {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-primary);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.18);
+}
+
+/* Leave enough scroll room to reach the last control while recovery is open. */
+body:has(#account-notices:not([inert]) button) main::after {
+  display: block;
+  height: calc(min(45dvh, 24rem) + 1rem + env(safe-area-inset-bottom, 0px));
+  content: '';
 }
 </style>

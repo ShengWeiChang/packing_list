@@ -75,7 +75,7 @@ Created: 2025-09-19
         </button>
 
         <button
-          v-if="props.menuType !== 'template'"
+          v-if="!editOnly && props.menuType !== 'template'"
           class="flex w-full items-center px-3 py-2 text-base text-primary hover:bg-interactive-hover focus:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-interactive-focus md:text-sm"
           :data-testid="`overflow-action-copy-${props.menuType}-${props.itemId}`"
           @click="handleCopy"
@@ -90,7 +90,7 @@ Created: 2025-09-19
 
         <!-- Save as Template (checklist only) -->
         <button
-          v-if="props.menuType === 'checklist'"
+          v-if="!editOnly && props.menuType === 'checklist'"
           class="flex w-full items-center px-3 py-2 text-base text-primary hover:bg-interactive-hover focus:bg-interactive-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-interactive-focus md:text-sm"
           :data-testid="`overflow-action-save-template-${props.menuType}-${props.itemId}`"
           @click="handleSaveAsTemplate"
@@ -104,6 +104,7 @@ Created: 2025-09-19
         </button>
 
         <button
+          v-if="!editOnly"
           class="flex w-full items-center px-3 py-2 text-base text-danger-text hover:bg-danger-bg focus:bg-danger-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-danger-focus md:text-sm"
           :data-testid="`overflow-action-delete-${props.menuType}-${props.itemId}`"
           @click="handleDelete"
@@ -137,6 +138,7 @@ import AppIcon from './AppIcon.vue';
 
 // Props
 const props = defineProps({
+  editOnly: Boolean,
   disabled: { type: Boolean, default: false },
   inlineActions: { type: Boolean, default: false },
   inlineExpanded: { type: Boolean, default: false },

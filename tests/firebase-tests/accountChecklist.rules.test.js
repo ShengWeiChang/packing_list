@@ -99,17 +99,99 @@ test('owner cannot create malformed documents or update immutable fields', async
   await assertFails(deleteDoc(reference));
 });
 
-test('owner cannot use child, legacy, user-root or collection-group paths', async () => {
+test('owner cannot use legacy, user-root or collection-group paths', async () => {
   const db = environment.authenticatedContext('account-a').firestore();
   for (const path of [
     'users/account-a',
     'users/account-a/lists/legacy',
     'users/account-a/listMetadata/legacy',
-    'users/account-a/checklists/trip/categories/category',
-    'users/account-a/checklists/trip/items/item',
   ]) {
     await assertFails(getDoc(doc(db, path)));
     await assertFails(setDoc(doc(db, path), root));
   }
   await assertFails(getDocs(collectionGroup(db, 'checklists')));
 });
+
+const category = { name: 'Clothing', order: 0, deletedAt: null };
+const item = { ...category, name: 'Shirt', quantity: 1, categoryId: 'c', status: 'unpacked' };
+const detailPath = 'users/account-a/checklists/details';
+
+test('owner edits dates and independent details, preserving untouched fields', async () => {
+  const db = environment.authenticatedContext('account-a').firestore();
+  const list = doc(db, detailPath);
+  const group = doc(list, 'categories/c');
+  const shirt = doc(list, 'items/i');
+  await assertFails(setDoc(group, category));
+  await assertSucceeds(setDoc(list, root));
+  await assertSucceeds(updateDoc(list, { startDate: '2024-02-29' }));
+  await assertSucceeds(updateDoc(list, { endDate: '2026-12-31' }));
+  for (const endDate of ['2026-02-29', '1900-02-29', '2025-09-31', '2025-20-10', null])
+    await assertFails(updateDoc(list, { endDate }));
+  // Another tab shortens the trip after the first tab opened its date editor.
+  const sibling = doc(environment.authenticatedContext('account-a').firestore(), detailPath);
+  await assertSucceeds(updateDoc(sibling, { endDate: '2026-12-05' }));
+  await assertFails(updateDoc(list, { startDate: '2026-12-08' }));
+  assert.equal((await getDoc(list)).data().startDate, '2024-02-29');
+  await assertSucceeds(updateDoc(list, { startDate: '2026-12-05' }));
+  await assertFails(updateDoc(sibling, { endDate: '2026-12-04' }));
+  await assertFails(setDoc(shirt, item));
+  await assertSucceeds(setDoc(group, category));
+  await assertSucceeds(updateDoc(group, { name: 'Clothes' }));
+  await assertSucceeds(setDoc(shirt, item));
+  await assertSucceeds(updateDoc(shirt, { name: 'Shirts', quantity: 999 }));
+  for (const status of ['pending', 'unpacked', 'packed'])
+    await assertSucceeds(updateDoc(shirt, { status }));
+  assert.deepEqual((await assertSucceeds(getDoc(shirt))).data(), {
+    ...item,
+    name: 'Shirts',
+    quantity: 999,
+    status: 'packed',
+  });
+  for (const target of [group, shirt]) {
+    await assertSucceeds(getDocs(target.parent));
+    await assertFails(deleteDoc(target));
+    for (const patch of [
+      { order: 2 },
+      { name: ' ' },
+      { deletedAt: 1 },
+      { id: 'extra' },
+      { name: 12 },
+    ])
+      await assertFails(updateDoc(target, patch));
+    await assertFails(setDoc(doc(target.parent, 'bad'), { ...category, order: -1 }));
+  }
+  for (const patch of [
+    { quantity: 0 },
+    { quantity: 1000 },
+    { quantity: 1.5 },
+    { quantity: '2' },
+    { categoryId: 'other' },
+    { status: 'bought' },
+    { status: 1 },
+    { isPacked: true },
+  ])
+    await assertFails(updateDoc(shirt, patch));
+  for (const categoryId of ['', 'c/sub', '..', 'missing', false])
+    await assertFails(setDoc(doc(list, 'items/bad'), { ...item, categoryId }));
+});
+
+for (const role of ['guest', 'account-b']) {
+  test(`${role} cannot access account A categories or items`, async () => {
+    const db = (
+      role === 'guest'
+        ? environment.unauthenticatedContext()
+        : environment.authenticatedContext(role)
+    ).firestore();
+    for (const [path, data] of [
+      ['categories/c', category],
+      ['items/i', item],
+    ]) {
+      const target = doc(db, detailPath + '/' + path);
+      await assertFails(getDoc(target));
+      await assertFails(getDocs(target.parent));
+      await assertFails(setDoc(doc(target.parent, 'new'), data));
+      await assertFails(updateDoc(target, { name: 'other' }));
+      await assertFails(deleteDoc(target));
+    }
+  });
+}

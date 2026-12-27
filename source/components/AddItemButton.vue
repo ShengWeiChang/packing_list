@@ -23,6 +23,7 @@ Created: 2025-09-19
           : 'bg-bg-primary hover:bg-interactive-hover',
       { '!py-0 !pl-0': touchControls },
     ]"
+    :disabled="disabled"
     @click="$emit('click')"
     @mouseenter="isHovered = !suppressDragHover"
     @mouseleave="isHovered = false"
@@ -73,6 +74,7 @@ import AppIcon from './AppIcon.vue';
 
 // Props
 const props = defineProps({
+  disabled: Boolean,
   touchControls: { type: Boolean, default: false },
   suppressDragHover: { type: Boolean, default: false },
   categoryCompleted: {
@@ -98,3 +100,10 @@ watch(
   }
 );
 </script>
+
+<style scoped>
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+</style>

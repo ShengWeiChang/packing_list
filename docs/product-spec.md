@@ -95,11 +95,20 @@ Checklist, Category, and Item are the three core data entities of the app. Below
 - Login return: Successful Google login or manually completed Email link login initiated in this view closes the account dialog and returns to the main view. Restoring a session or receiving another tab’s auth-state change does not automatically open the dialog or close an account view the user explicitly opened. The existing appearance and guest data scope remain unchanged.
 - Pending-email privacy: This convenience entry contains only the receiving email, not the one-time action code or an auth token. Successful Email link completion clears a matching pending address while preserving a newer request for another address; successful logout clears the entry. Google login does not consume an outstanding email-link request. Cache access and cleanup failures do not fail authentication, and unavailable cache falls back to manual entry. Never take the receiving email from URL parameters or infer it from the currently signed-in user; Firebase still verifies the link and recipient.
 - Session: The Firebase SDK uses `browserLocalPersistence` and restores the current user through its auth-state observer. There is no application inactivity timer or fixed session-duration guarantee; provider revocation, browser storage removal, and SDK policies still apply.
-- Data boundary: Firestore Rules allow only the owner to read, create, and rename checklist root documents. The preview shows only the signed-in account’s confirmed lists. It offers retry and a return to guest mode while waiting or after a read error. Returning to guest restores the original local checklists and templates.
-- Account edits: Unconfirmed input stays in that account’s memory while the page is open. An in-flight write blocks App-initiated account changes. Closing or crashing the page can lose unconfirmed input. Dates, categories, items, reorder, templates and checklist history remain guest features during the preview.
 - Interaction: The account entry sits at the very bottom of the Sidebar, below template, theme, and language controls, with a horizontal divider above it and its icon aligned to their utility slot. `AccountDialog.vue` uses the local `AppDialog.vue` wrapper backed by real Reka Dialog primitives; the login layout adapts shadcn-vue source to project colors and spacing. Reka supplies modal focus, portal, and dismissal behavior; App retains background/drawer precedence and viewport integration, while Firebase services own authentication. Account text is provided in all seven supported locales.
 - Scope and provenance: This is a login-only UI adoption, not a migration of existing checklist, template, overflow-menu, or other dialog components. It adds neither React nor a Tailwind upgrade. `AccountDialog.vue` records its shadcn-vue login-03 source and adaptations, and `source/assets/auth/shadcn-license.txt` retains the upstream MIT notice; preserve both with adapted source. Google branding remains governed separately by `assets.md`.
 - Setup and evidence: See the Firebase development preview section in `testing-guide.md`. Emulator results do not establish real Google OAuth, email delivery, deployed cloud rules, or physical-device behavior.
+
+#### Account Checklists (Development Preview)
+
+- Sign-in opens a separate workspace for the current account. Guest checklists and templates stay on this browser and reappear after sign-out. The checklist and template workflows below describe guest mode. Account mode excludes guest import, templates, deletion, copying, moving, reordering, batch actions and undo/redo.
+- Account and guest checklists share the title, date range, category cards and item rows. Select the title or dates to edit them. Both dates are required and the end must be on or after the start. Use the same add buttons to enter category and item names inline. The quantity buttons adjust the count from 1 to 999. At 1, decrement is disabled.
+- An item can be unpacked, packed or marked To Buy. Packing clears To Buy and marking To Buy clears packing. Marking an item bought only clears To Buy, leaving it unpacked.
+- The editor limits additions to 20 visible categories per checklist and 25 visible items per category. At the limit it shows a notice, keeps the input and blocks only the affected addition. Partial views or concurrent edits can exceed these limits. All records are retained.
+- When Firestore is offline, edit loaded records or add under known parents. A partial view warns of possible omissions. Items awaiting their category show their name and quantity. Missing data cannot establish an empty or fully packed checklist. Synced summaries do not guarantee complete details.
+- With browser storage intact and the app available, the same account can reload cached data and submitted changes while Firestore is offline. The SDK resumes delivery on reconnection. Unsubmitted drafts can be lost on reload. The preview does not provide offline app startup. Routine edits sync in the background without individual sync messages. Notices that need attention appear at the bottom without moving the checklist.
+- A rejected write exposes the submitted values for review, correction where editable, retry or discard. A lost acknowledgement after reload can leave the result unknown even after delivery ends. Check the checklist before removing that local record. Removal does not undo a write. Pending writes cannot be discarded.
+- Resolve drafts and outstanding changes across tabs before signing out or switching accounts. If ownership or cleanup cannot be verified, account access or switching is blocked. A blocked email link can be tried again while valid. Clearing the old session before link completion means a failed new sign-in can leave the browser signed out. If an external sign-in changes the identity, re-enter the original account email and explicitly confirm before redeeming a link.
 
 #### Checklist Management
 
@@ -469,7 +478,7 @@ packing-list/
 ├── .env.example                      # Optional development-only account configuration
 ├── .firebaserc                       # Safe demo project default for local emulators
 ├── firebase.json                     # Firestore rules and loopback emulators; no Hosting
-├── firestore.rules                   # Owner-only checklist root access
+├── firestore.rules                   # Owner-only checklist, category and item access
 ├── playwright.firebase.config.js     # Isolated Chromium/WebKit account/emulator integration
 ├── .nvmrc                            # Shared Node.js version for local development and CI
 ├── vercel.json                       # Vercel deployment configuration (SPA routing, caching)
@@ -502,6 +511,8 @@ packing-list/
     ├── components/                   # UI components
     │   ├── AccountAvatar.vue         # Runtime profile image with fixed-size account-icon fallback
     │   ├── AccountDialog.vue         # Development-only account sign-in
+    │   ├── AccountDetails.vue        # Account dates, categories and items
+    │   ├── AccountRecovery.vue       # Review unresolved account writes
     │   ├── AddCategoryButton.vue     # Add category button
     │   ├── AddItemButton.vue         # Add item button
     │   ├── AppDialog.vue             # Account-flow modal wrapper over real Reka Dialog primitives
@@ -523,7 +534,7 @@ packing-list/
     ├── composables/                  # Vue composables (state + logic)
     │   ├── useMasonryMotion.ts        # Observed column reflow through Sortable motion
     │   ├── usePackingLists.ts        # Core state and CRUD logic
-    │   ├── useAccountChecklists.ts   # Confirmed account list view and edit lifecycle
+    │   ├── useAccountChecklists.ts   # Account summaries, selection and recovery state
     │   ├── useTemplates.ts           # Template state and CRUD logic
     │   ├── useTouchLayout.ts         # Checklist input-capability subscriptions
     │   └── useVisualViewport.ts      # Visible viewport bounds for modal surfaces
@@ -559,6 +570,9 @@ packing-list/
     │   ├── storageTypes.ts           # Legacy decoder guarantees and service boundary types
     │   ├── dataService.ts            # Abstract data service interface
     │   ├── accountChecklistRepository.ts # Emulator checklist paths, decoding and writes
+    │   ├── accountDrafts.ts          # Protected in-tab detail drafts
+    │   ├── accountRecovery.ts        # Durable records of unconfirmed inputs
+    │   ├── accountSession.ts         # Cross-tab ownership and session changes
     │   ├── serviceEvents.ts          # Source change events and per-write persistence evidence
     │   ├── templateDataService.ts    # Template local-view and mutation contract
     │   ├── localStorageService.ts    # Checklist localStorage implementation
@@ -693,7 +707,9 @@ The examples below describe normal UI-created data. `contracts.ts` and `storageT
 }
 ```
 
-The development account root lives at `users/{uid}/checklists/{listId}`. The document ID supplies the DTO `id`. Its fields are `schemaVersion: 1`, `name`, `startDate` and `endDate` in `YYYY-MM-DD`, non-negative integer `order`, `state: active`, and `deletedAt: null`. Rename patches only `name`.
+The development account root lives at `users/{uid}/checklists/{listId}`. The document ID supplies the DTO `id`. Its fields are `schemaVersion: 1`, `name`, `startDate` and `endDate` in `YYYY-MM-DD`, non-negative integer `order`, `state: active`, and `deletedAt: null`. Rename patches only `name`. Firestore Rules limit these documents to their owner and deny hard deletes.
+
+The root also accepts date patches. Its sibling subcollections `categories/{categoryId}` and `items/{itemId}` derive `checklistId` from the path. Both store `name`, `order` and `deletedAt: null`. Items also store `categoryId`, `quantity` and one `status` (`unpacked`, `packed` or `pending`). The reader derives `isPacked` and `isPending` from that status. Concurrent patches preserve unrelated fields. The last accepted write to a field wins.
 
 ### Category Model
 

@@ -14,6 +14,7 @@ Created: 2025-09-19
     type="button"
     data-testid="add-category-button"
     class="flex min-h-32 w-full cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-border-color-medium bg-bg-primary p-4 shadow-md transition-shadow duration-200 hover:border-border-color-dark hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-interactive-focus focus-visible:ring-offset-2"
+    :disabled="disabled"
     @click="$emit('click')"
   >
     <div class="text-center">
@@ -42,6 +43,15 @@ import AppIcon from './AppIcon.vue';
 // Props & Emits
 // ------------------------------------------------------------------------------
 
+defineProps({ disabled: Boolean });
+
 // Emits
 defineEmits<{ click: [] }>();
 </script>
+
+<style scoped>
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+</style>

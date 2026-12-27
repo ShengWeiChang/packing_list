@@ -14,13 +14,13 @@
 
 | Metric                        | Value  |
 | ----------------------------- | ------ |
-| Total tests 總測試數          | 1113   |
-| Unit tests 單元測試           | 460    |
-| Component tests 組件測試      | 390    |
+| Total tests 總測試數          | 1154   |
+| Unit tests 單元測試           | 488    |
+| Component tests 組件測試      | 403    |
 | E2E tests E2E 測試            | 263    |
-| Line coverage 行覆蓋率        | 87.62% |
-| Statement coverage 語句覆蓋率 | 84.77% |
-| Branch coverage 分支覆蓋率    | 75.35% |
+| Line coverage 行覆蓋率        | 86.64% |
+| Statement coverage 語句覆蓋率 | 83.52% |
+| Branch coverage 分支覆蓋率    | 75.47% |
 | Pass rate 測試通過率          | 100%   |
 
 覆蓋率以 Vitest 執行報告為準。測試總數包含 Vitest 與一般 Playwright 案例。
@@ -31,19 +31,19 @@
 
 | Layer     | Tool                           | Tests | Purpose                                     |
 | --------- | ------------------------------ | ----- | ------------------------------------------- |
-| Unit      | Vitest                         | 460   | models、services、composables、utils 純邏輯 |
-| Component | Vitest + @vue/test-utils       | 390   | Vue 組件渲染、事件、狀態                    |
+| Unit      | Vitest                         | 488   | models、services、composables、utils 純邏輯 |
+| Component | Vitest + @vue/test-utils       | 403   | Vue 組件渲染、事件、狀態                    |
 | E2E       | Playwright + Chromium / WebKit | 263   | 在瀏覽器中檢查完整使用者流程                |
 
 ### Platform Verification Matrix 平台驗證矩陣
 
 | 在哪裡跑              | Unit／Component                                       | E2E                                                               | 怎麼跑                                                                                                   |
 | --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 本機 macOS            | 可在本機跑全部 460 個 Unit 和 390 個 Component 測試。 | 可跑全部 263 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
-| 本機 Linux container  | 全部 460 個 Unit 和 390 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
+| 本機 macOS            | 可在本機跑全部 488 個 Unit 和 403 個 Component 測試。 | 可跑全部 263 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
+| 本機 Linux container  | 全部 488 個 Unit 和 403 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
 | GitHub Linux CI       | Node 容器／報告契約測試。                             | Chromium 的 6 個共用核心 smoke 案例。                             | 每個 PR 以 Docker 執行 `sh scripts/ci-container.sh smoke`。                                              |
-| GitHub Windows runner | 全部 460 個 Unit 和 390 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
-| GitHub macOS runner   | 全部 460 個 Unit 和 390 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
+| GitHub Windows runner | 全部 488 個 Unit 和 403 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
+| GitHub macOS runner   | 全部 488 個 Unit 和 403 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
 | Android 與 iOS 裝置   | 不適用。                                              | 沒有手機實機測試；Chromium 與 WebKit 模擬手機畫面及部分觸控操作。 | 瀏覽器模擬不提供手機作業系統。                                                                           |
 
 PR 的 `macos-full` 和 `windows-full` 執行完整 gate；`linux-smoke` 執行六個共用核心案例。各完整 gate 分別上傳執行時已產生的測試報告、失敗附件、checkout 資訊及 Playwright 瀏覽器版本。Linux smoke 不包含編輯中拖曳另一物品的回歸案例；要在 Linux 檢查此情境，可使用下方 focused 或 full container 指令。獨立的 failure-artifact probe 只在 workflow、Docker、測試腳本、依賴清單、patch 或 Playwright 設定變更時執行。路徑篩選維護於 `.github/workflows/failure-artifact-probe.yml`；該 workflow 存在於預設分支後也可手動執行。probe 檢查受控失敗與附件上傳，不測試產品行為。變更平台 check 名稱時，先確認新 check 能執行，再同步更新 GitHub required status checks；不要將路徑篩選的 probe 設為全域 required。
@@ -98,7 +98,7 @@ tests/
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 460 tests
+├── unit-tests/                          # 488 tests
 │   ├── useTheme.test.js                  # 4 tests
 │   ├── data/                            # 19  tests
 │   │   └── recommendedLists.test.js        # 19  tests
@@ -107,13 +107,16 @@ tests/
 │   │   ├── Category.test.js             #  9  tests
 │   │   ├── Checklist.test.js            # 11  tests
 │   │   └── Template.test.js             #  3  tests
-│   ├── services/                        # 184 tests
+│   ├── services/                        # 212 tests
 │   │   ├── localStorageService.test.js  # 87  tests
 │   │   ├── templateService.test.js      # 15  tests
 │   │   ├── storageTransaction.test.js  # 27  tests
 │   │   ├── recommendedListService.test.js  # 4 tests
 │   │   ├── serviceEvents.test.js       # 4 tests
-│   │   └── authService.test.js         # 47 tests
+│   │   ├── authService.test.js         # 47 tests
+│   │   ├── accountChecklistRepository.test.js # 14 tests
+│   │   ├── accountRecovery.test.js     # 6 tests
+│   │   └── accountSession.test.js      # 8 tests
 │   ├── composables/                     # 107  tests
 │   │   ├── useUndoHistory.test.js       # 6   tests
 │   │   ├── usePackingLists.test.js      # 73  tests
@@ -137,12 +140,12 @@ tests/
 │       ├── cssVars.test.js              #  6  tests
 │       └── verifyFeature.test.js        #  6  tests
 │
-├── component-tests/                     # 390 tests
+├── component-tests/                     # 403 tests
 │   ├── App.test.js                      # 83  tests
 │   ├── PackingCompletionOverlay.test.js # 10  tests
 │   ├── AppIcon.test.js                  #  4  tests
 │   ├── Checklist.test.js                # 46  tests
-│   ├── Item.test.js                     # 37  tests
+│   ├── Item.test.js                     # 38  tests
 │   ├── Sidebar.test.js                  # 37  tests
 │   ├── typedDraggable.test.js           #  7  tests
 │   ├── Category.test.js                 # 32  tests
@@ -155,7 +158,9 @@ tests/
 │   ├── NewChecklistDialog.test.js       # 12  tests
 │   ├── TemplateEditor.test.js           # 16  tests
 │   ├── SaveTemplateDialog.test.js       # 10 tests
-│   ├── AccountDialog.test.js            # 38 tests
+│   ├── AccountDialog.test.js            # 39 tests
+│   ├── AccountDetails.test.js           # 8 tests
+│   ├── AccountRecovery.test.js          # 3 tests
 │   ├── AccountAvatar.test.js            # 3 tests
 │   └── AppDialog.test.js                # 6 tests
 │
@@ -211,19 +216,19 @@ tests/
 | Module       | Statements | Branch | Lines  |
 | ------------ | ---------- | ------ | ------ |
 | scripts/     | 83.97%     | 74.47% | 83.39% |
-| source/      | 72.29%     | 63.89% | 77.93% |
-| components/  | 82.72%     | 75%    | 85.71% |
-| composables/ | 88.32%     | 77.62% | 91.95% |
+| source/      | 71.93%     | 63.29% | 77.47% |
+| components/  | 83.95%     | 77.14% | 86.96% |
+| composables/ | 87.61%     | 75.49% | 91.33% |
 | i18n/        | 96.49%     | 91.37% | 100%   |
 | models/      | 100%       | 100%   | 100%   |
-| services/    | 95.04%     | 85.22% | 95.53% |
-| utils/       | 96.96%     | 87.4%  | 96.62% |
+| services/    | 84.49%     | 79.14% | 87.08% |
+| utils/       | 96.96%     | 91.85% | 96.62% |
 
 ### By Component 各組件覆蓋率
 
 | Component                    | Statements | Lines  | Tests |
 | ---------------------------- | ---------- | ------ | ----- |
-| App.vue                      | 72.29%     | 77.93% | 83    |
+| App.vue                      | 71.93%     | 77.47% | 83    |
 | AppIcon.vue                  | 100%       | 100%   | 4     |
 | AddCategoryButton.vue        | 100%       | 100%   | 2     |
 | AddItemButton.vue            | 100%       | 100%   | 8     |
@@ -232,16 +237,18 @@ tests/
 | PendingItemsCategory.vue     | 100%       | 100%   | 5     |
 | Sidebar.vue                  | 82.69%     | 84.21% | 37    |
 | OverflowMenu.vue             | 87.5%      | 89.81% | 24    |
-| Category.vue                 | 80%        | 83.48% | 32    |
-| Checklist.vue                | 71.35%     | 75.75% | 46    |
-| Item.vue                     | 88.65%     | 92.49% | 37    |
+| Category.vue                 | 81.57%     | 84.81% | 32    |
+| Checklist.vue                | 73.5%      | 77.74% | 46    |
+| Item.vue                     | 91.08%     | 94.77% | 38    |
 | NewChecklistDialog.vue       | 95%        | 95.94% | 12    |
 | PackingCompletionOverlay.vue | 97.14%     | 100%   | 10    |
 | SaveTemplateDialog.vue       | 92.72%     | 93.87% | 10    |
 | TemplateEditor.vue           | 93.68%     | 95%    | 16    |
-| AccountDialog.vue            | 91.28%     | 95.71% | 41    |
+| AccountDialog.vue            | 84.71%     | 89.65% | 39    |
 | AccountAvatar.vue            | 100%       | 100%   | 3     |
 | AppDialog.vue                | 100%       | 100%   | 6     |
+| AccountDetails.vue           | 88.35%     | 92.67% | 8     |
+| AccountRecovery.vue          | 93.84%     | 96.22% | 3     |
 
 ### Coverage Metrics Explained 覆蓋率指標說明
 
@@ -300,11 +307,12 @@ npm run test:firebase
 
 Firebase Rules 與獨立瀏覽器設定的執行結果另外報告。上方統計只包含標準 Vitest 與 Playwright 測試。
 
-- `tests/firebase-tests/accountChecklist.rules.test.js`：擁有者可讀取、列出、建立及改名。其他帳戶、訪客、無效寫入及已退役路徑被拒絕。
+- `tests/firebase-tests/accountChecklist.rules.test.js`：擁有者可讀取、列出、建立及改名。其他帳戶、訪客、無效寫入及已退役路徑被拒絕。 檢查日期、分類與物品存取、父項參照、數量 1–999、狀態及未編輯欄位。拒絕變更順序、變更所屬分類與刪除。
 - `tests/firebase-tests/accountFieldConcurrency.test.js`：隔離的 X1 SDK 案例，驗證兩個離線 client 依序確認、同欄位衝突與同文件移動和數量並行編輯。
 - `tests/firebase-tests/providerLink.auth.test.js`：在明確綁定本機 Auth Emulator 的 SDK 驗證同一個 Gmail 以 Google → Email link 及反方向登入仍維持同 UID；使用虛構 token，不寄送真信，不能取代真實 provider 設定驗收。
 - `tests/firebase-tests/account-flow.spec.js`：Chromium 與 Playwright WebKit 驗證 Email link、登入恢復、獨立瀏覽器登入與登出、訪客資料保留、繁中對話框鍵盤及焦點、Sidebar 底部帳戶入口。Playwright WebKit 無法代替 Safari 或實機。
-- `tests/firebase-tests/account-checklists.spec.js`：訪客 → A → 重載同 ID → B → 訪客、儲存隔離、首次讀取等待及重試、未確認或被拒絕的寫入，以及另一分頁切換帳戶時的草稿隔離。`tests/firebase-tests/account-production.spec.js` 驗證全部 Firebase 旗標打開時正式建置仍是訪客模式。
+- `tests/firebase-tests/account-checklists.spec.js`：訪客 → A → 重載同 ID → B → 訪客、儲存隔離、首次讀取等待及重試、未確認或被拒絕的寫入，以及另一分頁切換帳戶時的草稿隔離。`tests/firebase-tests/account-production.spec.js` 驗證全部 Firebase 旗標打開時正式建置仍是訪客模式。 比對相同資料在訪客和帳戶的桌面與 390px 畫面，驗證共用行內編輯和觸控操作。
+- 在 Chromium 先於模擬器確認日期與分類編輯，再只阻斷 Firestore。檢查資料不完整提示、離線新增、SDK 待確認中繼資料、第二分頁禁止登出及重載前後的編輯。重連後比對伺服器數值與所屬分類，再捨棄未確認紀錄。重載確認無重複資料且訪客資料未變。此時 Auth 仍可用，無法證明完全離線冷啟動、瀏覽器程序復原或已部署 Rules 的行為。
 - `tests/component-tests/AppDialog.test.js`：使用真實 Reka 元件驗證 Portal、可及名稱、初始焦點、Tab／Escape、關閉回焦、虛擬鍵盤 viewport 與重複開關後 body 樣式復原；瀏覽器 suite 另檢查手機抽屜的捲動鎖交接、Google 圖樣、側欄對齊及英／繁中／葡語窄短版面。
 - 瀏覽器套件將頁面錯誤、`window.error` 及未處理的 Promise rejection 視為失敗。
 - 帳戶畫面應呈現登入身分與預覽或本機儲存提示。驗證由 observer 驅動的側欄恢復中／已登出／已登入／不可用標籤，包含身分／大頭貼與可及狀態，不加勾選徽章或重複的已登入文字，以及寄信的可寄送／寄送中／已寄出回饋、失敗復原、停用已寄出的主要操作、明確重新寄送，以及不清除已接受待登入 Email 快取的更改地址狀態／焦點重設。重新寄送失敗須保留先前接受的收件者／已寄出狀態並保持可重試；不得把已寄出當成已登入。
@@ -383,7 +391,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 
 ## 8. Complete Test Inventory 完整測試案例清單
 
-### 8.1 Unit Tests（460）
+### 8.1 Unit Tests（488）
 
 #### 8.1.1 Models（40）
 
@@ -447,7 +455,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 2   | trims its name and round-trips snapshot content  | 序列化     |
 | 3   | rejects a non-string or too-long name            | 名稱驗證   |
 
-#### 8.1.2 Services（184）
+#### 8.1.2 Services（212）
 
 ##### 8.1.2.1 localStorageService.test.js（87）
 
@@ -609,6 +617,40 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 ##### 8.1.2.6 authService.test.js（47）
 
 Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
+
+##### 8.1.2.7 accountChecklistRepository.test.js（14）
+
+| #    | 測試案例                                         |
+| ---- | ------------------------------------------------ |
+| 1–3  | 將 packed、pending、unpacked 對應至互斥狀態      |
+| 4–11 | 拒絕無效數量、狀態、分類參照、舊版旗標與刪除標記 |
+| 12   | 只送出編輯過的欄位，拒絕不安全的目標或混合更新   |
+| 13   | 驗證日期並省略未變動的清單名稱                   |
+| 14   | 只合併同一目標、同一欄位的重複數量編輯           |
+
+##### 8.1.2.8 accountRecovery.test.js（6）
+
+| #   | 測試案例                                   |
+| --- | ------------------------------------------ |
+| 1   | IndexedDB 請求成功後若交易中止，阻止送出   |
+| 2   | 忽略過期確認，保留遭拒的輸入與其他獨立欄位 |
+| 3   | 舊確認不影響獨立日期更新                   |
+| 4   | 局部取代後拒絕過期的修正                   |
+| 5   | 跨分頁及重載保留最新數量與名稱             |
+| 6   | 重新提交建立操作時保留後續修改             |
+
+##### 8.1.2.9 accountSession.test.js（8）
+
+| #   | 測試案例                                                     |
+| --- | ------------------------------------------------------------ |
+| 1   | 啟動 Firestore 前隔離未標示擁有者的快取                      |
+| 2   | 同一 UID 回來後舊工作階段的控制代碼仍失效                    |
+| 3   | 其他分頁有未處理輸入時阻止兌換連結及登出                     |
+| 4   | 終止後再次檢查草稿，中斷時恢復原擁有者的工作階段             |
+| 5   | 登出後兌換連結失敗時回到訪客模式                             |
+| 6   | 要求事先取得切換權限，並在使用者操作當下開啟 Google 彈出視窗 |
+| 7   | 隔離時阻擋未確認的登入                                       |
+| 8   | 登出後阻擋過時 UID，明確驗證後恢復中斷的登入                 |
 
 #### 8.1.3 Composables（110）
 
@@ -942,7 +984,7 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 | 3   | retains session selection if storage writes fail                         |
 | 4   | reads the latest preference on storage events and does not write it back |
 
-### 8.2 Component Tests（390）
+### 8.2 Component Tests（403）
 
 #### 8.2.1 App.test.js（83）
 
@@ -1082,7 +1124,7 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 | 4   | should show quantity badge when quantity > 1                 | 數量顯示       |
 | 5   | should emit "update:item" with isPending=false on completion | 清除 pending   |
 
-#### 8.2.7 Item.test.js（37）
+#### 8.2.7 Item.test.js（38）
 
 | #   | Test                                                                                  |
 | --- | ------------------------------------------------------------------------------------- |
@@ -1123,6 +1165,7 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 | 35  | waits for the name save before an inline action and retains a failed draft            |
 | 36  | preserves a failed name draft when another edit entry is activated                    |
 | 37  | keeps the quantity-one delete action in the expanded touch region                     |
+| 38  | 帳戶觸控操作可切換待買，數量為 1 時停用減量並隱藏刪除與複製                           |
 
 #### 8.2.8 OverflowMenu.test.js（24）
 
@@ -1372,9 +1415,9 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 | 6   | preserves vuedraggable add/remove semantics for touchend                      | 觸控跨清單正常新增／移除              |
 | 7   | preserves vuedraggable add/remove semantics for drop                          | 滑鼠跨清單正常新增／移除              |
 
-#### 8.2.18 AccountDialog.test.js（38）
+#### 8.2.18 AccountDialog.test.js（39）
 
-帳戶狀態、Email link 行為、回饋、焦點及切換帳戶同意。
+帳戶狀態、Email link 行為、回饋、焦點及切換帳戶同意。 隔離期間的登入連結須經確認，不得顯示先前儲存的地址。
 
 #### 8.2.19 AccountAvatar.test.js（3）
 
@@ -1383,6 +1426,23 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 #### 8.2.20 AppDialog.test.js（6）
 
 共用對話框的焦點、關閉與互動邊界。
+
+#### 8.2.21 AccountDetails.test.js（8）
+
+| #   | 測試案例                                             |
+| --- | ---------------------------------------------------- |
+| 1   | 編輯已知紀錄並在已知父項下新增，不將部分資料視為空白 |
+| 2   | 快照尚未更新時依最新輸入連續增減數量及切換狀態       |
+| 3   | 超限時保留資料列及輸入，其他未超限群組仍可新增       |
+| 4   | 本機儲存失敗後隔離輸入，忽略過期回呼                 |
+| 5   | 父項缺失時仍能讀取草稿                               |
+| 6   | 先前送出作業完成時保留較新的輸入                     |
+| 7   | 儲存日期前檢查其他分頁修改的另一個日期               |
+| 8   | 重試清單明細並忽略已退役的讀取回呼                   |
+
+#### 8.2.22 AccountRecovery.test.js（3）
+
+識別物品，重新讀取後仍將修改值綁定於原操作識別。 隔離更正草稿，原收據失效後可取回。 重送前依最新日期檢查區間並保留衝突的更正。
 
 ### 8.3 E2E Tests（263）
 
