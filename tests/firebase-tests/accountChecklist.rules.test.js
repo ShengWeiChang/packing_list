@@ -17,6 +17,7 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 const projectId = 'demo-packinglist-p2';
@@ -195,3 +196,103 @@ for (const role of ['guest', 'account-b']) {
     }
   });
 }
+
+const importId = `import-${'a'.repeat(64)}`;
+const importManifest = { segmentVersion: 1, total: 2, cursor: 0, state: 'building' };
+
+test('import manifest requires a reserved ID, starts at zero and preserves its layout', async () => {
+  const db = environment.authenticatedContext('import-manifest-owner').firestore();
+  const manifests = collection(db, 'users/import-manifest-owner/imports');
+  const manifest = doc(manifests, importId);
+  await assertFails(getDocs(manifests));
+  await assertFails(setDoc(doc(manifests, 'ordinary-id'), importManifest));
+  for (const data of [
+    { ...importManifest, cursor: 1 },
+    { ...importManifest, total: -1 },
+    { ...importManifest, total: 1.5 },
+    { ...importManifest, segmentVersion: 2 },
+    { ...importManifest, state: 'published', total: 0 },
+    { ...importManifest, extra: true },
+  ]) {
+    await assertFails(setDoc(manifest, data));
+  }
+  await assertSucceeds(setDoc(manifest, importManifest));
+  assert.deepEqual((await assertSucceeds(getDoc(manifest))).data(), importManifest);
+  await assertFails(updateDoc(manifest, { cursor: 2 }));
+  await assertFails(updateDoc(manifest, { cursor: 1, total: 3 }));
+  await assertFails(updateDoc(manifest, { cursor: 1, segmentVersion: 2 }));
+  await assertFails(updateDoc(manifest, { cursor: 1, state: 'published' }));
+  await assertFails(deleteDoc(manifest));
+});
+
+test('import remains private until the complete cursor and root are published together', async () => {
+  const uid = 'import-owner';
+  const db = environment.authenticatedContext(uid).firestore();
+  const lists = collection(db, `users/${uid}/checklists`);
+  const destination = doc(lists, importId);
+  const manifest = doc(db, `users/${uid}/imports/${importId}`);
+  const group = doc(destination, 'categories/c');
+  const shirt = doc(destination, 'items/i');
+
+  await assertSucceeds(setDoc(doc(lists, 'ordinary'), root));
+  await assertFails(setDoc(destination, root));
+  await assertSucceeds(setDoc(manifest, importManifest));
+  await assertFails(setDoc(group, category));
+  const early = writeBatch(db);
+  early.set(destination, root);
+  early.update(manifest, { state: 'published' });
+  await assertFails(early.commit());
+
+  const missingParent = writeBatch(db);
+  missingParent.set(shirt, item);
+  missingParent.update(manifest, { cursor: 1 });
+  await assertFails(missingParent.commit());
+  const first = writeBatch(db);
+  first.set(group, category);
+  first.update(manifest, { cursor: 1 });
+  await assertSucceeds(first.commit());
+  assert.deepEqual(
+    (await assertSucceeds(getDocs(lists))).docs.map(({ id }) => id),
+    ['ordinary']
+  );
+  await assertFails(updateDoc(group, { name: 'Before publication' }));
+  await assertFails(setDoc(shirt, item));
+
+  // The production publisher groups up to 25 item writes under one category.
+  const second = writeBatch(db);
+  for (let index = 0; index < 25; index += 1) {
+    second.set(doc(shirt.parent, index === 0 ? shirt.id : `item-${index}`), {
+      ...item,
+      order: index,
+    });
+  }
+  second.update(manifest, { cursor: 2 });
+  await assertSucceeds(second.commit());
+  for (const target of [group, shirt]) {
+    await assertFails(getDoc(target));
+    await assertFails(getDocs(target.parent));
+  }
+  for (const context of [
+    environment.authenticatedContext('other-import-account'),
+    environment.unauthenticatedContext(),
+  ]) {
+    const otherDb = context.firestore();
+    await assertFails(getDoc(doc(otherDb, manifest.path)));
+    await assertFails(updateDoc(doc(otherDb, manifest.path), { state: 'published' }));
+    await assertFails(getDoc(doc(otherDb, group.path)));
+  }
+
+  await assertFails(updateDoc(manifest, { state: 'published' }));
+  await assertFails(setDoc(destination, root));
+  const publish = writeBatch(db);
+  publish.set(destination, root);
+  publish.update(manifest, { state: 'published' });
+  await assertSucceeds(publish.commit());
+  assert.equal((await assertSucceeds(getDocs(lists))).size, 2);
+  assert.equal((await assertSucceeds(getDocs(shirt.parent))).size, 25);
+  assert.deepEqual((await assertSucceeds(getDoc(group))).data(), category);
+  await assertSucceeds(updateDoc(shirt, { status: 'packed' }));
+  await assertSucceeds(updateDoc(destination, { name: 'Edited copy' }));
+  await assertFails(updateDoc(manifest, { state: 'building' }));
+  await assertFails(deleteDoc(manifest));
+});
