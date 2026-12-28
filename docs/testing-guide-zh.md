@@ -14,13 +14,13 @@
 
 | Metric                        | Value  |
 | ----------------------------- | ------ |
-| Total tests 總測試數          | 1154   |
-| Unit tests 單元測試           | 488    |
+| Total tests 總測試數          | 1177   |
+| Unit tests 單元測試           | 511    |
 | Component tests 組件測試      | 403    |
 | E2E tests E2E 測試            | 263    |
-| Line coverage 行覆蓋率        | 86.64% |
-| Statement coverage 語句覆蓋率 | 83.52% |
-| Branch coverage 分支覆蓋率    | 75.47% |
+| Line coverage 行覆蓋率        | 85.88% |
+| Statement coverage 語句覆蓋率 | 82.57% |
+| Branch coverage 分支覆蓋率    | 75.12% |
 | Pass rate 測試通過率          | 100%   |
 
 覆蓋率以 Vitest 執行報告為準。測試總數包含 Vitest 與一般 Playwright 案例。
@@ -31,7 +31,7 @@
 
 | Layer     | Tool                           | Tests | Purpose                                     |
 | --------- | ------------------------------ | ----- | ------------------------------------------- |
-| Unit      | Vitest                         | 488   | models、services、composables、utils 純邏輯 |
+| Unit      | Vitest                         | 511   | models、services、composables、utils 純邏輯 |
 | Component | Vitest + @vue/test-utils       | 403   | Vue 組件渲染、事件、狀態                    |
 | E2E       | Playwright + Chromium / WebKit | 263   | 在瀏覽器中檢查完整使用者流程                |
 
@@ -39,11 +39,11 @@
 
 | 在哪裡跑              | Unit／Component                                       | E2E                                                               | 怎麼跑                                                                                                   |
 | --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 本機 macOS            | 可在本機跑全部 488 個 Unit 和 403 個 Component 測試。 | 可跑全部 263 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
-| 本機 Linux container  | 全部 488 個 Unit 和 403 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
+| 本機 macOS            | 可在本機跑全部 511 個 Unit 和 403 個 Component 測試。 | 可跑全部 263 次瀏覽器執行，也可只選重點案例。                     | `npm run verify:feature` 在 Mac 跑完整功能 gate；開發時可用 Vitest 或 Playwright 指令跑重點檢查。        |
+| 本機 Linux container  | 全部 511 個 Unit 和 403 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | 使用 Docker 執行 `sh scripts/ci-container.sh full`，包含功能 gate 與另外執行的 Node 容器／報告契約測試。 |
 | GitHub Linux CI       | Node 容器／報告契約測試。                             | Chromium 的 6 個共用核心 smoke 案例。                             | 每個 PR 以 Docker 執行 `sh scripts/ci-container.sh smoke`。                                              |
-| GitHub Windows runner | 全部 488 個 Unit 和 403 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
-| GitHub macOS runner   | 全部 488 個 Unit 和 403 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
+| GitHub Windows runner | 全部 511 個 Unit 和 403 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | Windows 2025 job 在每個 PR 執行 `npm run verify:feature`。                                               |
+| GitHub macOS runner   | 全部 511 個 Unit 和 403 個 Component 測試。           | 全部 263 次瀏覽器執行。                                           | macOS job 在每個 PR 執行 `npm run verify:feature`。                                                      |
 | Android 與 iOS 裝置   | 不適用。                                              | 沒有手機實機測試；Chromium 與 WebKit 模擬手機畫面及部分觸控操作。 | 瀏覽器模擬不提供手機作業系統。                                                                           |
 
 PR 的 `macos-full` 和 `windows-full` 執行完整 gate；`linux-smoke` 執行六個共用核心案例。各完整 gate 分別上傳執行時已產生的測試報告、失敗附件、checkout 資訊及 Playwright 瀏覽器版本。Linux smoke 不包含編輯中拖曳另一物品的回歸案例；要在 Linux 檢查此情境，可使用下方 focused 或 full container 指令。獨立的 failure-artifact probe 只在 workflow、Docker、測試腳本、依賴清單、patch 或 Playwright 設定變更時執行。路徑篩選維護於 `.github/workflows/failure-artifact-probe.yml`；該 workflow 存在於預設分支後也可手動執行。probe 檢查受控失敗與附件上傳，不測試產品行為。變更平台 check 名稱時，先確認新 check 能執行，再同步更新 GitHub required status checks；不要將路徑篩選的 probe 設為全域 required。
@@ -98,7 +98,7 @@ tests/
 │   ├── typecheckInfrastructure.test.ts   # Strict inference and component contracts
 │   └── fixtures/                        # Typed probe and deliberately invalid inputs
 │
-├── unit-tests/                          # 488 tests
+├── unit-tests/                          # 511 tests
 │   ├── useTheme.test.js                  # 4 tests
 │   ├── data/                            # 19  tests
 │   │   └── recommendedLists.test.js        # 19  tests
@@ -107,16 +107,18 @@ tests/
 │   │   ├── Category.test.js             #  9  tests
 │   │   ├── Checklist.test.js            # 11  tests
 │   │   └── Template.test.js             #  3  tests
-│   ├── services/                        # 212 tests
+│   ├── services/                        # 235 tests
 │   │   ├── localStorageService.test.js  # 87  tests
 │   │   ├── templateService.test.js      # 15  tests
 │   │   ├── storageTransaction.test.js  # 27  tests
 │   │   ├── recommendedListService.test.js  # 4 tests
 │   │   ├── serviceEvents.test.js       # 4 tests
-│   │   ├── authService.test.js         # 47 tests
+│   │   ├── authService.test.js         # 50 tests
 │   │   ├── accountChecklistRepository.test.js # 14 tests
 │   │   ├── accountRecovery.test.js     # 6 tests
-│   │   └── accountSession.test.js      # 8 tests
+│   │   ├── accountSession.test.js      # 10 tests
+│   │   ├── guestImportSource.test.js   # 14 tests
+│   │   └── guestImportAttempts.test.js # 4 tests
 │   ├── composables/                     # 107  tests
 │   │   ├── useUndoHistory.test.js       # 6   tests
 │   │   ├── usePackingLists.test.js      # 73  tests
@@ -307,11 +309,11 @@ npm run test:firebase
 
 Firebase Rules 與獨立瀏覽器設定的執行結果另外報告。上方統計只包含標準 Vitest 與 Playwright 測試。
 
-- `tests/firebase-tests/accountChecklist.rules.test.js`：擁有者可讀取、列出、建立及改名。其他帳戶、訪客、無效寫入及已退役路徑被拒絕。 檢查日期、分類與物品存取、父項參照、數量 1–999、狀態及未編輯欄位。拒絕變更順序、變更所屬分類與刪除。
+- `tests/firebase-tests/accountChecklist.rules.test.js`：擁有者可讀取、列出、建立及改名。其他帳戶、訪客、無效寫入及已退役路徑被拒絕。 檢查日期、分類與物品存取、父項參照、數量 1–999、狀態及未編輯欄位。拒絕變更順序、變更所屬分類與刪除。 匯入規則也驗證限擁有者的任務、隱藏暫存明細、拒絕提前發布及原子發布。
 - `tests/firebase-tests/accountFieldConcurrency.test.js`：隔離的 X1 SDK 案例，驗證兩個離線 client 依序確認、同欄位衝突與同文件移動和數量並行編輯。
 - `tests/firebase-tests/providerLink.auth.test.js`：在明確綁定本機 Auth Emulator 的 SDK 驗證同一個 Gmail 以 Google → Email link 及反方向登入仍維持同 UID；使用虛構 token，不寄送真信，不能取代真實 provider 設定驗收。
 - `tests/firebase-tests/account-flow.spec.js`：Chromium 與 Playwright WebKit 驗證 Email link、登入恢復、獨立瀏覽器登入與登出、訪客資料保留、繁中對話框鍵盤及焦點、Sidebar 底部帳戶入口。Playwright WebKit 無法代替 Safari 或實機。
-- `tests/firebase-tests/account-checklists.spec.js`：訪客 → A → 重載同 ID → B → 訪客、儲存隔離、首次讀取等待及重試、未確認或被拒絕的寫入，以及另一分頁切換帳戶時的草稿隔離。`tests/firebase-tests/account-production.spec.js` 驗證全部 Firebase 旗標打開時正式建置仍是訪客模式。 比對相同資料在訪客和帳戶的桌面與 390px 畫面，驗證共用行內編輯和觸控操作。
+- `tests/firebase-tests/account-checklists.spec.js`：訪客 → A → 重載同 ID → B → 訪客、儲存隔離、首次讀取等待及重試、未確認或被拒絕的寫入，以及另一分頁切換帳戶時的草稿隔離。`tests/firebase-tests/account-production.spec.js` 驗證全部 Firebase 旗標打開時正式建置仍是訪客模式。 比對相同資料在訪客和帳戶的桌面與 390px 畫面，驗證共用行內編輯和觸控操作。 訪客移轉案例驗證日期與物品保留、成功後移除相符的本機來源、保留後續帳戶編輯、移轉中斷時的跨帳戶隔離及 Email link 的瀏覽器範圍。 另驗證原分頁登出後仍開著閒置登入視窗時，另一分頁可用實際 Email action link 完成登入。 另驗證未使用的 Email 連結在移交後保留有效紀錄，已移交內容從暫存移除。重載也會清除過期請求。
 - 在 Chromium 先於模擬器確認日期與分類編輯，再只阻斷 Firestore。檢查資料不完整提示、離線新增、SDK 待確認中繼資料、第二分頁禁止登出及重載前後的編輯。重連後比對伺服器數值與所屬分類，再捨棄未確認紀錄。重載確認無重複資料且訪客資料未變。此時 Auth 仍可用，無法證明完全離線冷啟動、瀏覽器程序復原或已部署 Rules 的行為。
 - `tests/component-tests/AppDialog.test.js`：使用真實 Reka 元件驗證 Portal、可及名稱、初始焦點、Tab／Escape、關閉回焦、虛擬鍵盤 viewport 與重複開關後 body 樣式復原；瀏覽器 suite 另檢查手機抽屜的捲動鎖交接、Google 圖樣、側欄對齊及英／繁中／葡語窄短版面。
 - 瀏覽器套件將頁面錯誤、`window.error` 及未處理的 Promise rejection 視為失敗。
@@ -391,7 +393,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 
 ## 8. Complete Test Inventory 完整測試案例清單
 
-### 8.1 Unit Tests（488）
+### 8.1 Unit Tests（511）
 
 #### 8.1.1 Models（40）
 
@@ -455,7 +457,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 | 2   | trims its name and round-trips snapshot content  | 序列化     |
 | 3   | rejects a non-string or too-long name            | 名稱驗證   |
 
-#### 8.1.2 Services（212）
+#### 8.1.2 Services（235）
 
 ##### 8.1.2.1 localStorageService.test.js（87）
 
@@ -614,7 +616,7 @@ npm run verify:feature -- --docs # 僅文件驗證；會報告跳過的測試與
 
 資料來源事件、監聽者錯誤與持久化回執。
 
-##### 8.1.2.6 authService.test.js（47）
+##### 8.1.2.6 authService.test.js（50）
 
 Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 
@@ -639,7 +641,7 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 | 5   | 跨分頁及重載保留最新數量與名稱             |
 | 6   | 重新提交建立操作時保留後續修改             |
 
-##### 8.1.2.9 accountSession.test.js（8）
+##### 8.1.2.9 accountSession.test.js（10）
 
 | #   | 測試案例                                                     |
 | --- | ------------------------------------------------------------ |
@@ -651,6 +653,16 @@ Firebase 設定、SDK 初始化、Email link 回呼與登入競態。
 | 6   | 要求事先取得切換權限，並在使用者操作當下開啟 Google 彈出視窗 |
 | 7   | 隔離時阻擋未確認的登入                                       |
 | 8   | 登出後阻擋過時 UID，明確驗證後恢復中斷的登入                 |
+| 9   | 另一分頁要求登入時，釋放閒置的 Google 預留                   |
+| 10  | 另一分頁要求登入時，保留已啟動的 Google 彈窗鎖               |
+
+##### 8.1.2.10 guestImportSource.test.js（14）
+
+來源驗證、專案隔離、帳戶保留、確認後清理、版本變更、舊登入連結，以及本機儲存失敗後重試。
+
+##### 8.1.2.11 guestImportAttempts.test.js（4）
+
+Email 請求過期、逐來源清理、延遲寄送與本機資料毀損。
 
 #### 8.1.3 Composables（110）
 

@@ -21,7 +21,15 @@ official Google artwork, development-only account content.
         user && (!emailLink || offerCurrentAccount) ? 'account.accountTitle' : 'account.signInTitle'
       )
     "
-    :description="emailLink || user ? undefined : $t('account.signInDescription')"
+    :description="
+      emailLink || user
+        ? undefined
+        : $t(
+            accountChecklistPreview
+              ? 'account.signInImportDescription'
+              : 'account.signInDescription'
+          )
+    "
     :close-label="$t('account.close')"
     :return-focus="returnFocus"
     test-id="account"
@@ -319,7 +327,7 @@ import type { User } from 'firebase/auth';
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 
 import googleLogo from '../assets/auth/google-g.svg';
-import { getAuthService } from '../services/authService';
+import { getAuthService, type GuestImportSignIn } from '../services/authService';
 import AccountAvatar from './AccountAvatar.vue';
 import AppDialog from './AppDialog.vue';
 
@@ -333,7 +341,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   'request-open': [];
-  'signed-in': [];
+  'signed-in': [result?: GuestImportSignIn];
   'continue-current': [];
   'session-state': [
     status: 'restoring' | 'signed-in' | 'signed-out' | 'unavailable',
@@ -491,7 +499,7 @@ const run = async (action: () => Promise<void>) => {
 
 // Auth observers can run before the SDK sign-in promise resolves. Completion
 // belongs to this initiated attempt, not to observer epochs or restored sessions.
-const signIn = async (action: () => Promise<void>, automatic = false) => {
+const signIn = async (action: () => Promise<GuestImportSignIn | void>, automatic = false) => {
   if (signInInProgress || busy.value || !ready.value || sessionBlocked.value) return;
   const startedIdentityVersion = identityVersion;
   const startedUid = observedUid;
@@ -504,10 +512,11 @@ const signIn = async (action: () => Promise<void>, automatic = false) => {
   error.value = '';
   message.value = '';
   try {
-    await action();
+    const result = await action();
     if (!disposed) {
       emailLink.value = false;
-      emit('signed-in');
+      if (result) emit('signed-in', result);
+      else emit('signed-in');
     }
   } catch (cause) {
     if (!disposed && blocked(cause)) {
@@ -541,7 +550,7 @@ const signIn = async (action: () => Promise<void>, automatic = false) => {
     }
   }
 };
-const prepareSignIn = (action: () => Promise<void>, automatic = false) => {
+const prepareSignIn = (action: () => Promise<GuestImportSignIn | void>, automatic = false) => {
   if (sessionBlocked.value) {
     handoffBlocked.value = true;
     if (automatic) emit('request-open');
@@ -591,11 +600,11 @@ const submitEmail = (event?: Event) => {
     const version = epoch;
     sendingEmail.value = true;
     try {
-      await service!.sendEmailLink(address);
+      const importRetained = await service!.sendEmailLink(address);
       if (!disposed && epoch === version) {
         if (emailLink.value) discardCallback();
         sentEmail.value = address;
-        message.value = 'sent';
+        message.value = importRetained === false ? 'sentWithoutGuestImport' : 'sent';
       }
     } finally {
       if (!disposed && epoch === version) sendingEmail.value = false;

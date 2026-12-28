@@ -201,3 +201,52 @@ it('does not readmit a stale UID after a completed sign-out', async () => {
   expect(publish).toHaveBeenLastCalledWith(false);
   expect((await session.openAccountSession('B')).active()).toBe(true);
 });
+
+/** Provide a locally controlled receiver for a sibling's notification.
+ * @returns {object} Channel with a message handler and tracked cleanup.
+ */
+function mockBroadcastChannel() {
+  const channel = { onmessage: null, close: vi.fn() };
+  vi.stubGlobal(
+    'BroadcastChannel',
+    class {
+      /** @returns {object} The channel controlled by this test. */
+      constructor() {
+        return channel;
+      }
+    }
+  );
+  return channel;
+}
+
+// Test Case 9: An idle popup yields and queues again behind its sibling
+it('yields and requeues an idle popup reservation on a sibling handoff', async () => {
+  auth.currentUser = null;
+  await observer.refresh();
+  const channel = mockBroadcastChannel();
+  const ready = vi.fn();
+  const cancel = session.reservePopup(ready);
+  channel.onmessage();
+  await vi.waitFor(() => expect(ready.mock.calls).toEqual([[true], [false], [true]]));
+  cancel();
+  await vi.waitFor(() => expect(channel.close).toHaveBeenCalledOnce());
+});
+
+// Test Case 10: Once Google actually starts, a sibling cannot release its operation
+it('holds the Google reservation throughout an active popup', async () => {
+  auth.currentUser = null;
+  await observer.refresh();
+  const channel = mockBroadcastChannel();
+  const ready = vi.fn();
+  const cancel = session.reservePopup(ready);
+  const { promise, resolve } = Promise.withResolvers();
+  const attempt = session.popup(() => promise);
+  channel.onmessage();
+  await Promise.resolve();
+  expect(channel.close).not.toHaveBeenCalled();
+  expect(ready).toHaveBeenLastCalledWith(true);
+  resolve();
+  await attempt;
+  await vi.waitFor(() => expect(channel.close).toHaveBeenCalledOnce());
+  cancel();
+});

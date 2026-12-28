@@ -6,14 +6,17 @@ export const openAccount = async (page) => {
   await page.getByTestId('sidebar-account').click();
   await expect(page.getByTestId('account-dialog')).toBeVisible();
 };
-export const latestEmailTarget = async (request, email) => {
+export const latestEmailAction = async (request, email) => {
   const response = await request.get(`${emulator}/oobCodes`);
   expect(response.ok()).toBeTruthy();
   const { oobCodes } = await response.json();
   const code = oobCodes.filter((entry) => entry.email === email).at(-1);
   expect(code).toBeTruthy();
-  // Auth Emulator stores the action URL, just as the email would deliver it.
-  const action = new URL(code.oobLink);
+  return code.oobLink;
+};
+export const latestEmailTarget = async (request, email) => {
+  // Construct the app callback when the test needs to inspect it before navigating.
+  const action = new URL(await latestEmailAction(request, email));
   const target = new URL(action.searchParams.get('continueUrl'));
   for (const key of ['apiKey', 'mode', 'oobCode'])
     target.searchParams.set(key, action.searchParams.get(key));

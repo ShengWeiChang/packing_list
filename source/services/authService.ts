@@ -8,6 +8,7 @@ License: MIT (SPDX: MIT)
 
 import type { Unsubscribe, User } from 'firebase/auth';
 import {
+  ActionCodeURL,
   GoogleAuthProvider,
   isSignInWithEmailLink,
   onAuthStateChanged,
@@ -26,8 +27,36 @@ import {
   setAccountDraft,
 } from './accountSession';
 import { getFirebaseClient } from './firebaseClient';
+import {
+  clearGuestEmailAttempt,
+  type GuestImportCapture,
+  pruneGuestEmailAttempts,
+  readGuestEmailAttempt,
+  saveGuestEmailAttempt,
+} from './guestImportAttempts';
+import { admitGuestImport, captureGuestImport } from './guestImportSource';
+import { withStorageLock } from './storageTransaction';
 
 export const PENDING_EMAIL_KEY = 'packingListEmailForSignIn';
+const IMPORT_ATTEMPT_PARAM = 'guestImportAttempt';
+export type GuestImportSignIn = { uid: string; captureFailed: boolean };
+
+/** Identify the browser-local import request from the SDK callback. */
+function callbackAttempt(url: URL): string | null {
+  try {
+    // The emulator and hosted redirect may already have merged the continuation
+    // parameters into the callback URL.
+    const redirected = url.searchParams.get(IMPORT_ATTEMPT_PARAM);
+    if (redirected) return redirected;
+    const continuation = ActionCodeURL.parseLink(url.href)?.continueUrl;
+    if (!continuation) return null;
+    const target = new URL(continuation);
+    return target.origin === url.origin ? target.searchParams.get(IMPORT_ATTEMPT_PARAM) : null;
+  } catch {
+    return null;
+  }
+}
+
 let pendingGeneration = 0;
 let discardedLink: string | null = null;
 
@@ -51,7 +80,15 @@ function discardEmailLink(): void {
   const current = new URL(window.location.href);
   if (!hasEmailLinkContext(current)) return;
   discardedLink = current.href;
-  for (const key of ['apiKey', 'oobCode', 'mode', 'continueUrl', 'tenantId', 'lang']) {
+  for (const key of [
+    'apiKey',
+    'oobCode',
+    'mode',
+    'continueUrl',
+    'tenantId',
+    'lang',
+    IMPORT_ATTEMPT_PARAM,
+  ]) {
     current.searchParams.delete(key);
   }
   for (const key of ['link', 'deep_link_id']) {
@@ -83,13 +120,13 @@ export interface AuthService {
     error?: (error: Error) => void,
     hide?: () => void
   ): Unsubscribe;
-  signInWithGoogle(): Promise<void>;
-  sendEmailLink(email: string): Promise<void>;
+  signInWithGoogle(): Promise<GuestImportSignIn | void>;
+  sendEmailLink(email: string): Promise<boolean | void>;
   getPendingEmail(): string | null;
   isEmailLink(): boolean;
   isInvalidEmailLink(): boolean;
   discardEmailLink(): void;
-  completeEmailLink(email: string, confirmedReturn?: boolean): Promise<void>;
+  completeEmailLink(email: string, confirmedReturn?: boolean): Promise<GuestImportSignIn | void>;
   signOut(): Promise<void>;
 }
 
@@ -137,6 +174,19 @@ function clearPendingEmail(expectedEmail?: string): void {
  */
 export function getAuthService(): AuthService {
   const { auth } = getFirebaseClient();
+  const project = auth.app?.options.projectId ?? '';
+  const importEnabled = accountPreview && project.startsWith('demo-');
+  if (importEnabled) void withStorageLock(() => pruneGuestEmailAttempts(project)).catch(() => {});
+  const recordImport = async (user: User | undefined, capture: GuestImportCapture | null) => {
+    if (!user || auth.currentUser !== user) return;
+    try {
+      if (!capture) return { uid: user.uid, captureFailed: true };
+      await admitGuestImport(user.uid, capture);
+      return { uid: user.uid, captureFailed: false };
+    } catch {
+      return { uid: user.uid, captureFailed: true };
+    }
+  };
   const isEmailLink = () => {
     if (window.location.href === discardedLink) return false;
     try {
@@ -148,6 +198,19 @@ export function getAuthService(): AuthService {
   };
   let session: ReturnType<typeof observeSession> | undefined;
   let presentedUid: string | null | undefined;
+  let admittingImport = false;
+  // A locally initiated login is presented only after durable admission or a
+  // reported local failure. Restored sessions take the normal observer path.
+  const withImportAdmission = async <T>(login: () => Promise<T>): Promise<T> => {
+    if (!importEnabled) return login();
+    admittingImport = true;
+    try {
+      return await login();
+    } finally {
+      admittingImport = false;
+      await session?.refresh();
+    }
+  };
   const coordinated = async (login?: () => Promise<void>, confirmedReturn = false) => {
     try {
       await changeSession(presentedUid, () => signOut(auth), login, confirmedReturn);
@@ -164,6 +227,7 @@ export function getAuthService(): AuthService {
           () => hide?.(),
           (quarantined) => {
             presentedUid = auth.currentUser?.uid ?? null;
+            if (admittingImport && presentedUid && !quarantined) return;
             next(quarantined ? null : auth.currentUser, quarantined);
           }
         );
@@ -185,28 +249,47 @@ export function getAuthService(): AuthService {
         stop();
       };
     },
-    signInWithGoogle: async () => {
-      const login = async () => {
-        await signInWithPopup(auth, new GoogleAuthProvider());
-      };
-      if (accountPreview) {
-        await popup(login);
-        await session?.refresh();
-      } else await login();
-    },
+    signInWithGoogle: () =>
+      withImportAdmission(async () => {
+        // Start snapshot capture without awaiting it before the popup's user gesture.
+        const capture = importEnabled ? captureGuestImport().catch(() => null) : null;
+        let user: User | undefined;
+        const login = async () => {
+          user = (await signInWithPopup(auth, new GoogleAuthProvider()))?.user;
+        };
+        if (accountPreview) {
+          await popup(login);
+          if (!importEnabled) await session?.refresh();
+        } else await login();
+        if (capture) return recordImport(user, await capture);
+      }),
     sendEmailLink: async (email) => {
       const recipient = email.trim();
       const generation = ++pendingGeneration;
       const requestingUser = auth.currentUser;
       const current = new URL(window.location.href);
       // A user-entered return URL is never accepted. Drop auth codes and hashes.
-      const returnUrl = `${current.origin}${current.pathname}`;
+      const returnUrl = new URL(current.origin);
+      returnUrl.pathname = current.pathname;
+      const capture = importEnabled ? await captureGuestImport().catch(() => null) : null;
+      const token = importEnabled ? crypto.randomUUID() : null;
+      if (token) returnUrl.searchParams.set(IMPORT_ATTEMPT_PARAM, token);
       await sendSignInLinkToEmail(auth, recipient, {
-        url: returnUrl,
+        url: returnUrl.href,
         handleCodeInApp: true,
       });
-      if (pendingGeneration === generation && auth.currentUser === requestingUser) {
+      const isCurrent = () =>
+        pendingGeneration === generation && auth.currentUser === requestingUser;
+      if (isCurrent()) {
         savePendingEmail(recipient);
+        if (token) {
+          try {
+            await saveGuestEmailAttempt(project, token, recipient, capture, isCurrent);
+          } catch {
+            // The link is already sent and remains usable when capture could not be retained.
+            return false;
+          }
+        }
       }
     },
     getPendingEmail,
@@ -215,25 +298,37 @@ export function getAuthService(): AuthService {
       window.location.href !== discardedLink &&
       hasEmailLinkContext(new URL(window.location.href)) &&
       !isEmailLink(),
-    discardEmailLink,
-    completeEmailLink: async (email, confirmedReturn = false) => {
-      const current = new URL(window.location.href);
-      if (!isEmailLink()) {
-        throw Object.assign(new Error('This is not an email sign-in link.'), {
-          code: 'auth/invalid-action-code',
-        });
-      }
-      // The caller supplies either a confirmed pending address or manual input.
-      // Never infer identity from an email query parameter or signed-in user.
-      const recipient = email.trim();
-      const login = async () => {
-        await signInWithEmailLink(auth, recipient, current.href);
-      };
-      if (accountPreview) await coordinated(login, confirmedReturn);
-      else await login();
-      clearPendingEmail(recipient);
-      if (window.location.href === current.href) discardEmailLink();
+    discardEmailLink: () => {
+      const token = importEnabled ? callbackAttempt(new URL(window.location.href)) : null;
+      if (token) void clearGuestEmailAttempt(project, token);
+      discardEmailLink();
     },
+    completeEmailLink: (email, confirmedReturn = false) =>
+      withImportAdmission(async () => {
+        const current = new URL(window.location.href);
+        if (!isEmailLink()) {
+          throw Object.assign(new Error('This is not an email sign-in link.'), {
+            code: 'auth/invalid-action-code',
+          });
+        }
+        // The caller supplies either a confirmed pending address or manual input.
+        // Never infer identity from an email query parameter or signed-in user.
+        const recipient = email.trim();
+        const token = importEnabled ? callbackAttempt(current) : null;
+        const stored = token ? readGuestEmailAttempt(project, token) : null;
+        const attempt = stored?.recipient.toLowerCase() === recipient.toLowerCase() ? stored : null;
+        let user: User | undefined;
+        const login = async () => {
+          user = (await signInWithEmailLink(auth, recipient, current.href))?.user;
+        };
+        if (accountPreview) await coordinated(login, confirmedReturn);
+        else await login();
+        const result = attempt ? await recordImport(user, attempt.capture) : undefined;
+        if (token && stored) void clearGuestEmailAttempt(project, token);
+        clearPendingEmail(recipient);
+        if (window.location.href === current.href) discardEmailLink();
+        return result;
+      }),
     signOut: async () => {
       pendingGeneration++;
       if (accountPreview) await coordinated();

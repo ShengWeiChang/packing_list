@@ -210,7 +210,8 @@ describe('Auth SDK operations', () => {
     window.history.replaceState(
       {},
       '',
-      '/packing?returnTo=https://elsewhere.test&email=other@test.invalid#private'
+      window.location.origin +
+        '//packing?returnTo=https://elsewhere.test&email=other@test.invalid#private'
     );
     const { getAuthService, PENDING_EMAIL_KEY } = await import(
       '../../../source/services/authService'
@@ -218,7 +219,7 @@ describe('Auth SDK operations', () => {
     const service = getAuthService();
     await service.sendEmailLink('  person@test.invalid  ');
     expect(sdk.sendSignInLinkToEmail).toHaveBeenCalledWith(sdk.auth, 'person@test.invalid', {
-      url: `${window.location.origin}/packing`,
+      url: `${window.location.origin}//packing`,
       handleCodeInApp: true,
     });
     expect(localStorage.setItem).toHaveBeenCalledWith(PENDING_EMAIL_KEY, 'person@test.invalid');
@@ -597,5 +598,139 @@ describe('Pending request cancellation', () => {
     firstDelivered();
     await first;
     expect(service.getPendingEmail()).toBe('second@test.invalid');
+  });
+});
+
+describe('Preview guest import admission', () => {
+  const capture = vi.fn();
+  const admit = vi.fn();
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_FIREBASE_USE_EMULATORS', 'true');
+    vi.stubEnv('VITE_FIREBASE_PROJECT_ID', 'demo-guest-import');
+    sdk.auth.app = { options: { projectId: 'demo-guest-import' } };
+    vi.doMock('../../../source/services/accountSession', () => ({
+      accountPreview: true,
+      changeSession: async (_expected, _logout, login) => login?.(),
+      popup: (login) => login(),
+      observeSession: (_hide, publish) => ({
+        refresh: async () => publish(false),
+        stop: vi.fn(),
+      }),
+      reservePopup: vi.fn(),
+      setAccountDraft: vi.fn(),
+    }));
+    vi.doMock('../../../source/services/guestImportSource', () => ({
+      captureGuestImport: capture,
+      admitGuestImport: admit,
+    }));
+  });
+
+  afterEach(() => {
+    delete sdk.auth.app;
+    vi.doUnmock('../../../source/services/accountSession');
+    vi.doUnmock('../../../source/services/guestImportSource');
+  });
+
+  // Test Case 48: Starts Google immediately and admits only for the returned account
+  it('starts Google immediately and admits only for the returned account', async () => {
+    let resolveCapture;
+    let finishAdmission;
+    admit.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishAdmission = resolve;
+      })
+    );
+    capture.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveCapture = resolve;
+      })
+    );
+    const snapshot = { raw: null, day: '2026-12-27' };
+    const user = { uid: 'google-visitor' };
+    sdk.onAuthStateChanged.mockReturnValue(vi.fn());
+    sdk.signInWithPopup.mockImplementationOnce(async () => {
+      sdk.auth.currentUser = user;
+      sdk.onAuthStateChanged.mock.calls[0][1](user);
+      return { user };
+    });
+    const { getAuthService } = await import('../../../source/services/authService');
+    const service = getAuthService();
+    const presented = vi.fn();
+    service.subscribe(presented);
+    const signingIn = service.signInWithGoogle();
+
+    expect(sdk.signInWithPopup).toHaveBeenCalledOnce();
+    expect(admit).not.toHaveBeenCalled();
+    expect(presented).not.toHaveBeenCalled();
+    resolveCapture(snapshot);
+    await vi.waitFor(() => expect(admit).toHaveBeenCalledExactlyOnceWith(user.uid, snapshot));
+    expect(presented).not.toHaveBeenCalled();
+    finishAdmission();
+    await expect(signingIn).resolves.toEqual({ uid: user.uid, captureFailed: false });
+    expect(presented).toHaveBeenCalledExactlyOnceWith(user, false);
+  });
+
+  // Test Case 49: Preserves older valid Email attempts and their captured source
+  it('preserves an older valid email link capture when another link is sent', async () => {
+    const older = {
+      raw: '{"checklists":[{"id":"trip","name":"Older version"}]}',
+      day: '2026-12-27',
+    };
+    const newer = {
+      raw: '{"checklists":[{"id":"trip","name":"Newer version"}]}',
+      day: '2026-12-28',
+    };
+    storedValues.set('packingListApp', newer.raw);
+    capture.mockResolvedValueOnce(older).mockResolvedValueOnce(newer);
+    const { getAuthService } = await import('../../../source/services/authService');
+    const service = getAuthService();
+    await service.sendEmailLink('older@example.com');
+    await service.sendEmailLink('newer@example.com');
+
+    const firstUrl = new URL(sdk.sendSignInLinkToEmail.mock.calls[0][2].url);
+    firstUrl.searchParams.set('mode', 'signIn');
+    firstUrl.searchParams.set('oobCode', 'synthetic-code');
+    window.history.replaceState({}, '', firstUrl);
+    sdk.isSignInWithEmailLink.mockReturnValue(true);
+    const user = { uid: 'email-visitor' };
+    sdk.signInWithEmailLink.mockImplementationOnce(async () => {
+      sdk.auth.currentUser = user;
+      return { user };
+    });
+
+    await expect(service.completeEmailLink('older@example.com')).resolves.toEqual({
+      uid: user.uid,
+      captureFailed: false,
+    });
+    expect(admit).toHaveBeenCalledExactlyOnceWith(user.uid, older);
+    expect(service.getPendingEmail()).toBe('newer@example.com');
+  });
+
+  // Test Case 50: Never store moved guest content after the email send resolves late
+  it('does not restore a moved guest snapshot when email delivery completes later', async () => {
+    const snapshot = {
+      raw: '{"checklists":[{"id":"trip","name":"Synthetic trip"}]}',
+      day: '2026-12-28',
+    };
+    storedValues.set('packingListApp', snapshot.raw);
+    capture.mockResolvedValueOnce(snapshot);
+    const { promise, resolve } = Promise.withResolvers();
+    sdk.sendSignInLinkToEmail.mockReturnValueOnce(promise);
+    const { getAuthService } = await import('../../../source/services/authService');
+    const sending = getAuthService().sendEmailLink('synthetic@example.test');
+    await vi.waitFor(() => expect(sdk.sendSignInLinkToEmail).toHaveBeenCalledOnce());
+
+    storedValues.set('packingListApp', '{"checklists":[]}');
+    resolve();
+    await sending;
+
+    const attempt = [...storedValues.entries()].find(([key]) =>
+      key.startsWith('packingListGuestImportAttempt:')
+    );
+    expect(JSON.parse(attempt[1])).toMatchObject({
+      recipient: 'synthetic@example.test',
+      capture: { raw: null, day: snapshot.day },
+    });
   });
 });

@@ -43,27 +43,89 @@ service cloud.firestore {
         && data.status in ['packed', 'pending', 'unpacked'];
     }
 
+    function checklistPath(uid, id) {
+      return /databases/$(database)/documents/users/$(uid)/checklists/$(id);
+    }
+
+    function importPath(uid, id) {
+      return /databases/$(database)/documents/users/$(uid)/imports/$(id);
+    }
+
+    function importId(id) {
+      return id.matches('import-[a-f0-9]{64}');
+    }
+
+    function validImport(data) {
+      let fields = ['segmentVersion', 'total', 'cursor', 'state'];
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        && data.segmentVersion is int && data.segmentVersion == 1
+        && data.total is int && data.total >= 0 && data.total <= 9007199254740991
+        && data.cursor is int && data.cursor >= 0 && data.cursor <= data.total
+        && (data.state == 'building' || (data.state == 'published' && data.cursor == data.total));
+    }
+
+    function staging(uid, id) {
+      let manifest = get(importPath(uid, id)).data;
+      let next = getAfter(importPath(uid, id)).data;
+      return !existsAfter(checklistPath(uid, id))
+        && manifest.state == 'building' && next.state == 'building'
+        && next.cursor == manifest.cursor + 1;
+    }
+
+    function publishing(uid, id) {
+      let manifest = get(importPath(uid, id)).data;
+      return manifest.state == 'building' && manifest.cursor == manifest.total
+        && getAfter(importPath(uid, id)).data.state == 'published';
+    }
+
+    // The destination ID identifies the source version. Segment version and total
+    // are immutable. Only the cursor or the final publication state may change.
+    match /users/{uid}/imports/{id} {
+      allow get: if owns(uid) && importId(id);
+      allow create: if owns(uid) && importId(id) && validImport(request.resource.data)
+        && request.resource.data.cursor == 0 && request.resource.data.state == 'building'
+        && !existsAfter(checklistPath(uid, id));
+      allow update: if owns(uid) && importId(id) && validImport(request.resource.data)
+        && resource.data.state == 'building' && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cursor'])
+            && request.resource.data.cursor == resource.data.cursor + 1
+            && !existsAfter(checklistPath(uid, id)))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+            && request.resource.data.state == 'published' && resource.data.cursor == resource.data.total
+            && !exists(checklistPath(uid, id)) && existsAfter(checklistPath(uid, id))));
+    }
+
     match /users/{uid}/checklists/{listId} {
       function activeRoot() {
-        let root = get(/databases/$(database)/documents/users/$(uid)/checklists/$(listId)).data;
-        return root.state == 'active' && root.deletedAt == null && root.schemaVersion == 1;
+        let root = get(checklistPath(uid, listId)).data;
+        return exists(checklistPath(uid, listId))
+          && root.state == 'active' && root.deletedAt == null && root.schemaVersion == 1;
+      }
+
+      function canReadDetails() {
+        return owns(uid) && (!importId(listId) || activeRoot());
+      }
+
+      function canCreateDetails() {
+        return owns(uid) && (activeRoot() || (importId(listId) && staging(uid, listId)));
       }
 
       allow get, list: if owns(uid);
-      allow create: if owns(uid) && validChecklist(request.resource.data);
+      allow create: if owns(uid) && validChecklist(request.resource.data)
+        && (!importId(listId) || publishing(uid, listId));
       allow update: if owns(uid) && validChecklist(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'startDate', 'endDate']);
 
       match /categories/{categoryId} {
-        allow get, list: if owns(uid);
-        allow create: if owns(uid) && validCategory(request.resource.data) && activeRoot();
+        allow get, list: if canReadDetails();
+        allow create: if canCreateDetails() && validCategory(request.resource.data);
         allow update: if owns(uid) && validCategory(request.resource.data) && activeRoot()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
       }
 
       match /items/{itemId} {
-        allow get, list: if owns(uid);
-        allow create: if owns(uid) && validItem(request.resource.data) && activeRoot()
+        allow get, list: if canReadDetails();
+        allow create: if canCreateDetails() && validItem(request.resource.data)
           && get(/databases/$(database)/documents/users/$(uid)/checklists/$(listId)/categories/$(request.resource.data.categoryId)).data.deletedAt == null;
         allow update: if owns(uid) && validItem(request.resource.data) && activeRoot()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'quantity', 'status']);

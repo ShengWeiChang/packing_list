@@ -222,20 +222,55 @@ const clearSession = async (account: string) => {
 
 let reservation: (() => void) | undefined;
 export const reservePopup = (ready: (available: boolean) => void) => {
-  const controller = new window.AbortController();
   const { key } = environment();
-  void navigator.locks
-    .request(key + ':auth', { signal: controller.signal }, async () => {
-      if (controller.signal.aborted || owner() || stopping() || uid()) return;
-      await new Promise<void>((release) => {
-        reservation = release;
-        controller.signal.addEventListener('abort', releasePopup, { once: true });
-        ready(true);
-      });
-      ready(false);
-    })
-    .catch(() => ready(false));
-  return () => controller.abort();
+  const channel = new BroadcastChannel(key + ':auth-reservation');
+  let listening = true;
+  let controller: AbortController | undefined;
+
+  void (async () => {
+    try {
+      while (listening) {
+        const request = new window.AbortController();
+        controller = request;
+        let held: (() => void) | undefined;
+        let yielded = false;
+        channel.onmessage = () => {
+          // popup() keeps ownership when it has already started the SDK call.
+          if (held && reservation !== held) return;
+          yielded = true;
+          request.abort();
+        };
+        await navigator.locks
+          .request(key + ':auth', { signal: request.signal }, async () => {
+            if (request.signal.aborted || owner() || stopping() || uid()) return;
+            await new Promise<void>((release) => {
+              held = release;
+              reservation = release;
+              request.signal.addEventListener(
+                'abort',
+                () => {
+                  if (reservation === release) releasePopup();
+                },
+                { once: true }
+              );
+              ready(true);
+            });
+          })
+          .catch(() => {});
+        if (listening) ready(false);
+        // The Email request is already queued. If it fails without changing
+        // identity, give this still-open dialog its Google action back.
+        if (!yielded) break;
+      }
+    } finally {
+      channel.close();
+    }
+  })();
+
+  return () => {
+    listening = false;
+    controller?.abort();
+  };
 };
 const releasePopup = () => {
   reservation?.();
@@ -248,9 +283,11 @@ export const popup = async (action: () => Promise<void>) => {
   try {
     await action();
     await gate(async () => {
-      if (owner() !== '' || !uid()) return;
+      const account = uid();
+      if (owner() || !account) return;
       await checkEmpty();
-      setOwner(uid());
+      if (uid() !== account) throw blocked();
+      setOwner(account);
     });
   } finally {
     release();
@@ -265,8 +302,8 @@ export const changeSession = async (
 ) => {
   const { key } = environment();
   releasePopup();
-  await navigator.locks.request(key + ':auth', { ifAvailable: true }, async (lock) => {
-    if (!lock) throw blocked();
+  const perform = async (lock: Lock | null) => {
+    if (!lock) return false;
     await gate(async () => {
       if (uid() !== expected) throw blocked();
       const previous = owner();
@@ -306,5 +343,24 @@ export const changeSession = async (
         setOwner(uid());
       }
     });
-  });
+    return true;
+  };
+  const authLock = key + ':auth';
+  if (await navigator.locks.request(authLock, { ifAvailable: true }, perform)) return;
+  if (!login) throw blocked();
+
+  // A sibling may be showing an idle Google button. Ask those tabs to yield,
+  // while keeping the same exclusive lock for every real auth operation.
+  const channel = new BroadcastChannel(key + ':auth-reservation');
+  const signal = window.AbortSignal.timeout(1500);
+  try {
+    const acquired = navigator.locks.request(authLock, { signal }, perform);
+    channel.postMessage(null);
+    if (!(await acquired)) throw blocked();
+  } catch (cause) {
+    if (signal.aborted && cause === signal.reason) throw blocked();
+    throw cause;
+  } finally {
+    channel.close();
+  }
 };

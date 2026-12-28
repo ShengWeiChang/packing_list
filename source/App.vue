@@ -454,6 +454,36 @@ Created: 2025-09-19
           {{ $t('account.incomplete') }}
         </p>
         <p
+          v-if="guestImportRunning"
+          role="status"
+          data-testid="guest-import-pending"
+        >
+          {{ $t('account.guestImportRunning') }}
+        </p>
+        <p
+          v-if="guestImportFailed"
+          role="alert"
+          data-testid="guest-import-error"
+        >
+          {{ $t('account.guestImportFailed') }}
+          <button
+            type="button"
+            class="touch-target underline"
+            @click="retryGuestImports"
+          >
+            {{ $t('storage.retry') }}
+          </button>
+        </p>
+        <p
+          v-if="
+            accountUid && guestImportSignIn?.uid === accountUid && guestImportSignIn.captureFailed
+          "
+          role="alert"
+          data-testid="guest-import-capture-error"
+        >
+          {{ $t('account.guestImportCaptureFailed') }}
+        </p>
+        <p
           v-if="recoveryFailed"
           role="alert"
         >
@@ -700,6 +730,7 @@ import { usePackingLists } from './composables/usePackingLists';
 import { useTemplates } from './composables/useTemplates';
 import type { CategoryDTO, ChecklistDTO, ItemDTO, TemplateDTO } from './models/contracts';
 import { displacedAccountDrafts, draftKey, retained } from './services/accountDrafts';
+import type { GuestImportSignIn } from './services/authService';
 import { RecommendedListService } from './services/recommendedListService';
 import type { ChecklistSourceOptions, SeedData } from './services/storageTypes';
 import { STORAGE_KEYS, VALIDATION } from './utils/constants';
@@ -883,6 +914,76 @@ const accountBusy = computed(
     recoveryFailed.value ||
     accountReceipts.value.length > 0
 );
+const guestImportSignIn = ref<GuestImportSignIn>();
+const guestImportRunning = ref(false);
+const guestImportFailed = ref(false);
+const guestImportRevision = ref(0);
+const retryGuestImports = () => guestImportRevision.value++;
+
+if (accountPreviewEnabled) {
+  watch([accountUid, guestImportSignIn, guestImportRevision], ([uid], _, onCleanup) => {
+    guestImportRunning.value = false;
+    guestImportFailed.value = false;
+    if (!uid) return;
+
+    let active = true;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === journalKey && event.newValue) retryGuestImports();
+    };
+    let journalKey: string | undefined;
+    onCleanup(() => {
+      active = false;
+      window.removeEventListener('online', retryGuestImports);
+      window.removeEventListener('storage', onStorage);
+    });
+    window.addEventListener('online', retryGuestImports);
+    void (async () => {
+      const [
+        { listGuestImports, finishGuestImport, guestImportJournalKey },
+        { publishGuestImport },
+        { openAccountSession },
+      ] = await Promise.all([
+        import('./services/guestImportSource'),
+        import('./services/guestImportPublisher'),
+        import('./services/accountSession'),
+      ]);
+      if (!active) return;
+      journalKey = guestImportJournalKey(uid);
+      window.addEventListener('storage', onStorage);
+      const pending = await listGuestImports(uid);
+      if (!active || !pending.length) return;
+      const session = await openAccountSession(uid);
+      const isCurrent = () => active && session.active();
+      if (!isCurrent()) return;
+      guestImportRunning.value = true;
+      for (const snapshot of pending) {
+        if (!isCurrent()) break;
+        try {
+          await publishGuestImport(session.db, uid, snapshot, isCurrent);
+          if (isCurrent())
+            await finishGuestImport(
+              uid,
+              snapshot.id,
+              () => {
+                invalidateHistoryForUnsupportedChange();
+                void initialize();
+              },
+              isCurrent
+            );
+        } catch {
+          if (isCurrent()) guestImportFailed.value = true;
+        }
+      }
+    })()
+      .catch(() => {
+        if (active) guestImportFailed.value = true;
+      })
+      .finally(() => {
+        if (active) guestImportRunning.value = false;
+      });
+  });
+}
+
 const accountMode = computed(() => accountUid.value !== null);
 const guestMode = computed(
   () => !accountPreviewEnabled || (!accountMode.value && accountStatus.value !== 'restoring')
@@ -916,8 +1017,10 @@ const updateAccountSession = (
   accountPhotoUrl.value = status === 'signed-in' ? photoUrl : '';
   const nextUid = accountPreviewEnabled && status === 'signed-in' ? (uid ?? null) : null;
   if (nextUid !== accountUid.value) {
+    if (!nextUid) void initialize();
     accountScopeVersion.value++;
     accountUid.value = nextUid;
+    if (guestImportSignIn.value?.uid !== nextUid) guestImportSignIn.value = undefined;
     setAccount(nextUid);
     if (!nextUid && showAccountDialog.value) {
       accountReturnFocus.value =
@@ -947,7 +1050,8 @@ const openAccountDialog = () => {
   showAccountDialog.value = true;
 };
 // A completed login returns to the existing checklist, including on mobile.
-const finishAccountSignIn = async () => {
+const finishAccountSignIn = async (result?: GuestImportSignIn) => {
+  if (result) guestImportSignIn.value = result;
   const returningFromDrawer = isOverlayVisible.value;
   const focusSelector = isMobileViewport.value
     ? '[data-testid="topbar-toggle"]'
